@@ -6,9 +6,9 @@ const {begin,complete,db,fpsSchema}=require('./airwallex-order-store');
 
 const qrMethods=Object.freeze({
  fps:{flow:'webqr',minutes:10},
- alipaycn:{flow:'qrcode',minutes:10},
- alipayhk:{flow:'qrcode',minutes:10},
- wechatpay:{flow:'qrcode',minutes:120}
+ alipaycn:{flow:'qrcode',minutes:10,mobileMinutes:10},
+ alipayhk:{flow:'qrcode',minutes:10,mobileMinutes:10},
+ wechatpay:{flow:'qrcode',minutes:120,mobileMinutes:5}
 });
 const supportsQr=type=>typeof type==='string'&&Object.hasOwn(qrMethods,type);
 const idPattern=/^[A-Za-z0-9_-]{6,120}$/;
@@ -25,7 +25,8 @@ async function request(config,path,body){
   const error=await response.json().catch(()=>({}));
   const code=String(error.code||'');
   console.warn('[Airwallex QR]',{status:response.status,code:/^[a-z0-9_]{1,64}$/i.test(code)?code:'unknown'});
-  throw fail('Airwallex could not prepare or verify the QR payment.',response.status===409?409:503);
+  throw Object.assign(fail('Airwallex could not prepare or verify the payment.',response.status===409?409:503),
+   {upstreamStatus:response.status});
  }
  return response.json();
 }
@@ -56,7 +57,57 @@ async function verify(id,order,type='fps'){
  return {paid:true,paymentIntentId:id,amountCents:s.totalCents,currency:'HKD',mode:config.mode};
 }
 
-async function prepare(order,type='fps'){
+function mobilePaymentMethod(type,os){
+ if(!qrMethods[type]?.mobileMinutes||!['android','ios'].includes(os))return null;
+ return {flow:'mobile_web',...(type==='wechatpay'?{}:{os_type:os})};
+}
+
+function paymentAction(config,type,confirmation,now){
+ const action=confirmation.next_action;
+ const time=Date.parse(confirmation.latest_payment_attempt?.created_at||confirmation.updated_at||'');
+ const started=Number.isFinite(time)?Math.min(time,now):now;
+ if(action?.type==='render_qrcode'&&typeof action.qrcode==='string'&&action.qrcode&&action.qrcode.length<=2048){
+  return {text:action.qrcode,expiresAt:started+qrMethods[type].minutes*60000};
+ }
+ if(qrMethods[type]?.mobileMinutes&&action?.type==='redirect'&&action.method==='GET'&&typeof action.url==='string'&&action.url.length<=4096){
+  try{
+   const url=new URL(action.url);
+   const onProvider=url.origin===new URL(config.base).origin&&url.pathname.startsWith('/pa/redirect/');
+   const onWechat=type==='wechatpay'&&url.origin==='https://wx.tenpay.com';
+   if((onProvider||onWechat)&&!url.username&&!url.password){
+    return {redirectUrl:url.href,expiresAt:started+qrMethods[type].mobileMinutes*60000};
+   }
+  }catch{}
+ }
+ throw fail('Airwallex did not return a valid payment action.',502);
+}
+
+async function confirmPayment(config,id,s,type,previous,mobileOs){
+ const keyParts=[id,previous?.expiresAt||0];
+ const endpoint=encodeURIComponent(id)+'/confirm';
+ const qr={flow:qrMethods[type].flow};
+ const mobile=mobilePaymentMethod(type,mobileOs);
+ const confirm=(details,key)=>request(config,endpoint,{
+  request_id:requestId('confirm',key),payment_method:{type,[type]:details}
+ });
+ if(!mobile)return confirm(qr,keyParts);
+ try{
+  return await confirm(mobile,keyParts);
+ }catch(error){
+  // A timeout or conflict may have created a payable session. Only use the
+  // QR fallback after an explicit provider rejection and a status check.
+  if(![400,403,422].includes(error.upstreamStatus))throw error;
+  const current=await lookup(config,id);
+  confirmBinding(current,id,s,type);
+  if(current.status==='SUCCEEDED')return current;
+  const flow=current.latest_payment_attempt?.payment_method?.[type]?.flow;
+  const resumingQr=current.status==='REQUIRES_CUSTOMER_ACTION'&&flow===qr.flow;
+  if(current.status!=='REQUIRES_PAYMENT_METHOD'&&!resumingQr)throw error;
+  return confirm(qr,[...keyParts,'qr-fallback']);
+ }
+}
+
+async function prepare(order,type='fps',mobileOs){
  if(!supportsQr(type))throw fail('Unsupported QR payment method.',422);
  const config=configuration();
  if(summary(order).orderId.length>64)throw fail('Invalid order number.',422);
@@ -93,19 +144,13 @@ async function prepare(order,type='fps'){
  if(!['REQUIRES_PAYMENT_METHOD','REQUIRES_CUSTOMER_ACTION'].includes(intent.status)){
   return {id,totalCents:s.totalCents,pending:true};
  }
- const key=requestId('confirm',[id,previous?.expiresAt||0]);
- const confirmation=await request(config,encodeURIComponent(id)+'/confirm',{
-  request_id:key,payment_method:{type,[type]:{flow:qrMethods[type].flow}}
- });
- const action=confirmation.next_action;
- if(action?.type!=='render_qrcode'||typeof action.qrcode!=='string'||!action.qrcode||action.qrcode.length>2048){
-  throw fail('Airwallex did not return a payment QR code.',502);
+ const confirmation=await confirmPayment(config,id,s,type,previous,mobileOs);
+ if(confirmation.status==='SUCCEEDED'){
+  confirmBinding(confirmation,id,s,type);
+  return {id,paid:true,totalCents:s.totalCents};
  }
- // The same attempt ID is reused if a request is interrupted or runs concurrently.
- const attemptTime=Date.parse(confirmation.latest_payment_attempt?.created_at||confirmation.updated_at||'');
- const expiresAt=(Number.isFinite(attemptTime)?Math.min(attemptTime,now):now)+qrMethods[type].minutes*60000;
- const qr={text:action.qrcode,expiresAt};
- const [stored]=await sql`UPDATE tsun_airwallex_orders SET fps_qr=${JSON.stringify(qr)}::jsonb
+ const payment=paymentAction(config,type,confirmation,now);
+ const [stored]=await sql`UPDATE tsun_airwallex_orders SET fps_qr=${JSON.stringify(payment)}::jsonb
   WHERE merchant_order_id=${s.orderId} AND payment_link_id=${id} AND payment_kind=${type} AND status='pending'
   AND (fps_qr IS NULL OR (fps_qr->>'expiresAt')::bigint<=${now})
   RETURNING fps_qr`;

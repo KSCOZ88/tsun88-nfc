@@ -16,6 +16,12 @@
  function msg(a,b){return zh()?a:b;}
  function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
  function preview(){return location.hostname.endsWith('.vercel.app');}
+ function mobileOS(){
+  const agent=navigator.userAgent;
+  if(/Android/i.test(agent))return 'android';
+  if(/iPhone|iPad|iPod/i.test(agent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return 'ios';
+  return '';
+ }
  function checkoutOrder(){return typeof currentOrder==='undefined'?null:currentOrder;}
  function directMethod(order){return order?.airwallexQrMethod||(order?.airwallexFpsStarted?'fps':null);}
  function pendingAirwallex(order){return Boolean((order?.airwallexSessionId||order?.airwallexSessionKind||directMethod(order))&&order.paymentStatus!=='paid');}
@@ -53,7 +59,10 @@
   const qrImage=el('img');
   const qrInstructions=el('p');
   const qrStatus=el('p');qrStatus.setAttribute('role','status');
-  qrBox.append(qrInstructions,qrImage,qrStatus);
+  const saveQr=el('a','secondary tsun-save-payment-code');
+  saveQr.download='8TSUN8-payment-code.png';
+  saveQr.hidden=true;
+  qrBox.append(qrInstructions,qrImage,saveQr,qrStatus);
   const changeMethod=el('button','secondary tsun-method-recover');
   changeMethod.type='button';
   changeMethod.addEventListener('click',()=>switchPayment('card'));
@@ -73,6 +82,8 @@
   let qrTimer;
   let qrOrder;
   let qrExpires=0;
+  let checkingSession;
+  const os=mobileOS();
   const qrEndpoint=method=>'/api/airwallex-create-session?channel=fps&paymentMethod='+encodeURIComponent(method);
   const nodes=[];
   for(const choice of available){
@@ -98,6 +109,8 @@
    if(active)selected=available.find(choice=>choice.qr===active)?.id||selected;
    if(!available.some(choice=>choice.id===selected))selected='card';
    const choice=available.find(choice=>choice.id===selected);
+   const mobileWallet=Boolean(os&&choice?.qr&&choice.qr!=='fps');
+   const resumedWallet=Boolean(active&&order.airwallexWalletRedirect);
    heading.textContent=msg('選擇付款方式','Choose a payment method');
    subtitle.textContent=msg('安全加密付款 · Secure checkout','Secure checkout · Choose how to pay');
    continueButton.textContent=msg('確認付款','Continue to payment');
@@ -115,6 +128,13 @@
     continueButton.textContent=qrOrder===order&&Date.now()>=qrExpires
      ?msg('更新付款二維碼','Refresh payment QR code')
      :msg('顯示付款二維碼','Show '+choice.en+' QR code');
+    if(mobileWallet&&(resumedWallet||!pending||qrOrder!==order)){
+     subtitle.textContent=msg('確認後前往 '+choice.zh+'。付款後會返回此訂單核對。','Continue to '+choice.en+'. We’ll check this order when you return.');
+     continueButton.textContent=msg('前往 '+choice.zh,'Continue to '+choice.en);
+    }
+    if(os&&choice.qr==='fps'){
+     subtitle.textContent=msg('儲存付款二維碼，再用支援相簿匯入的銀行 App 付款。','Save the FPS code and import it in a supported banking app.');
+    }
    }else if(pending){
     subtitle.textContent=msg('此訂單已有付款連結。更換付款方式時，系統會先核對並關閉原連結。',
       'This order has a payment link. We’ll check and close it before you switch payment methods.');
@@ -126,14 +146,18 @@
     }else if(choice?.qr)continueButton.textContent=msg('顯示付款二維碼','Show '+choice.en+' QR code');
    }
    if(recover){
-    recover.hidden=!pending||Boolean(active)||!order.airwallexSessionId;
+    recover.hidden=!pending||(Boolean(active)&&!resumedWallet)||!order.airwallexSessionId;
     recover.disabled=openingPayment;
     recover.textContent=msg('查詢 Airwallex 付款狀態','Check Airwallex payment status');
    }
    foot.textContent=msg('付款由安全支付服務商處理','Payments processed securely');
-   qrInstructions.textContent=msg('請在付款 App 確認金額後付款。','Check the amount in your app before approving payment.');
+   qrInstructions.textContent=os
+    ?msg('儲存或長按二維碼。在支援相簿匯入的付款 App 選取圖片，核對金額後付款。','Save or press and hold the QR code. Import it in a supported payment app and check the amount before paying.')
+    :msg('請在付款 App 確認金額後付款。','Check the amount in your app before approving payment.');
    qrImage.alt=msg('付款二維碼','Payment QR code');
-   qrBox.hidden=!active||qrOrder!==order;
+   qrBox.hidden=!active||qrOrder!==order||resumedWallet;
+   saveQr.textContent=msg('儲存付款二維碼','Save payment QR code');
+   saveQr.hidden=qrBox.hidden||!os||qrImage.hidden||!saveQr.hasAttribute('href');
    changeMethod.hidden=!pending;
    changeMethod.disabled=openingPayment;
    changeMethod.textContent=msg('更換付款方式','Change payment method');
@@ -148,6 +172,7 @@
   async function checkQr(order){
    if(order!==checkoutOrder()||!directMethod(order)||order.paymentStatus==='paid'||!document.getElementById('checkout')?.classList.contains('active'))return;
    const sessionId=order.airwallexSessionId;
+   if(!sessionId||checkingSession===sessionId)return;
    if(Date.now()>=qrExpires){
     qrImage.hidden=true;
     qrStatus.textContent=msg('二維碼已過期。可更新二維碼或等待付款確認。',
@@ -156,6 +181,7 @@
    }
    try{
     if(document.visibilityState==='visible'){
+     checkingSession=sessionId;
      const {id,customerEmail,items}=order;
      const response=await fetch('/api/airwallex-confirm-session',{method:'POST',
       headers:{'Content-Type':'application/json'},
@@ -168,7 +194,11 @@
      }
     }
    }catch{}
-   if(order.airwallexSessionId===sessionId&&Date.now()<qrExpires+2*60*1000)qrTimer=setTimeout(()=>checkQr(order),10000);
+   finally{if(checkingSession===sessionId)checkingSession=undefined;}
+   if(order.airwallexSessionId===sessionId&&Date.now()<qrExpires+2*60*1000){
+    clearTimeout(qrTimer);
+    qrTimer=setTimeout(()=>checkQr(order),10000);
+   }
   }
   async function switchPayment(next){
    const order=checkoutOrder();
@@ -200,12 +230,14 @@
     delete order.airwallexFpsStarted;
     delete order.airwallexQrMethod;
     delete order.airwallexSelectedMethod;
+    delete order.airwallexWalletRedirect;
     order.airwallexCheckoutPending=false;
     order.airwallexFpsAttempt=result.attempt;
     updateStoredOrder(order);
     history.replaceState({},document.title,'/?checkout_resume='+encodeURIComponent(id));
     qrOrder=null;
     qrImage.removeAttribute('src');
+    saveQr.removeAttribute('href');
     selected=next;
     warning.textContent='';
     refresh();
@@ -220,23 +252,36 @@
     refresh();
    }
   }
-  async function openQr(order,choice){
+  async function openDirectPayment(order,choice){
    clearTimeout(qrTimer);
    order.airwallexQrMethod=choice.qr;order.airwallexSelectedMethod=choice.id;
    if(choice.qr==='fps')order.airwallexFpsStarted=true;
    updateStoredOrder(order);
-   const response=await fetch(qrEndpoint(choice.qr),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order})});
+   const response=await fetch(qrEndpoint(choice.qr),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order,mobileOs:os})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok||!result.id)throw Error(result.error||'QR payment is temporarily unavailable.');
    if(order!==checkoutOrder())return;
    order.airwallexSessionId=result.id;order.airwallexCheckoutPending=true;
+   if(result.redirectUrl)order.airwallexWalletRedirect=true;
+   else if(result.qrImage)delete order.airwallexWalletRedirect;
    updateStoredOrder(order);
    const resume='/?recover=1&order_id='+encodeURIComponent(order.id);
    history.replaceState({},document.title,resume+(fpsTest?'&fps_direct=1':''));
    if(result.paid){location.assign('/?recover=1&order_id='+encodeURIComponent(order.id));return;}
    qrOrder=order;qrExpires=result.expiresAt||Date.now()+60000;
+   if(result.redirectUrl){
+    if(!/^https:\/\/(?:api\.airwallex\.com|wx\.tenpay\.com)\//i.test(result.redirectUrl))throw Error('Invalid Airwallex payment URL');
+    location.assign(result.redirectUrl);
+    return;
+   }
    qrImage.hidden=!result.qrImage;
-   if(result.qrImage)qrImage.src=result.qrImage;
+   saveQr.removeAttribute('href');
+   if(result.qrImage){
+    qrImage.src=result.qrImage;
+    if(os&&result.qrImage.startsWith('data:image/png;base64,'))saveQr.href=result.qrImage;
+    if(os&&choice.qr!=='fps')warning.textContent=msg('未能直接開啟付款 App。可儲存二維碼付款或更換付款方式。',
+     'The app could not be opened directly. Save the QR code or choose another payment method.');
+   }
    qrStatus.textContent=msg('等待付款確認…','Waiting for payment confirmation…');
    refresh();
    qrBox.scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -285,7 +330,7 @@
        'QR payment is temporarily unavailable. Try again or choose another payment method.');
       return;
      }
-     await startAirwallexCheckout(choice.id,direct?order=>openQr(order,choice):undefined);
+     await startAirwallexCheckout(choice.id,direct?order=>openDirectPayment(order,choice):undefined);
     }
     finally{openingPayment=false;refresh();}
    }else if(choice.provider==='paypal'){
@@ -311,6 +356,9 @@
   refresh();
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   panel.addEventListener('focusin',refresh);
+  document.addEventListener('visibilitychange',()=>{
+   if(os&&qrOrder&&document.visibilityState==='visible')void checkQr(qrOrder);
+  });
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

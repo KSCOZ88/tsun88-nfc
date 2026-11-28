@@ -1,0 +1,141 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {PNG} = require('pngjs');
+const checkout = require('../server/airwallex-checkout');
+const store = require('../server/airwallex-order-store');
+
+process.env.VERCEL_ENV = 'production';
+process.env.AIRWALLEX_PAYMENT_LINKS_ENABLED = 'true';
+process.env.AIRWALLEX_API_KEY = 'fake-test-key';
+process.env.AIRWALLEX_CLIENT_ID = 'fake-test-client';
+process.env.AIRWALLEX_ACCOUNT_ID = 'acct_fake_test';
+
+const order = {id:'TS-TEST-MOBILE', customerEmail:'test@example.com', items:[{decorItems:{front:[],back:[]}}]};
+const intentId = 'int_FAKE_012345';
+const config = checkout.configuration();
+const {binding} = checkout.summary(order);
+const returnUrl = 'https://www.8tsun8.com/?recover=1&order_id=TS-TEST-MOBILE';
+const alipayUrl = 'https://api.airwallex.com/pa/redirect/hk/fake-intent';
+const wechatUrl = 'https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=fake';
+const qrAction = {type:'render_qrcode', qrcode:'synthetic payment reference'};
+
+let fixture;
+store.begin = async currentOrder => ({
+ s:checkout.summary(currentOrder), attempt:0, existing:fixture.stored,
+ sql:async (strings, ...values) => {
+  assert.match(strings.join(''),/UPDATE tsun_airwallex_orders SET fps_qr=/);
+  fixture.stored.fps_qr = JSON.parse(values[0]);
+  return [{fps_qr:fixture.stored.fps_qr}];
+ }
+});
+store.complete = async (_lease, link) => {fixture.stored = {payment_link_id:link.paymentLinkId};};
+
+const {prepare,verify} = require('../server/airwallex-fps');
+const endpoint = require('../server/airwallex-fps-endpoint');
+
+function mockProvider(type, {url=alipayUrl, rejectMobile, statusAfterRejection, failMobileNetwork} = {}){
+ const intent = {
+  id:intentId, status:'REQUIRES_PAYMENT_METHOD', currency:'HKD', amount:299,
+  merchant_order_id:order.id, metadata:{order_binding:binding,checkout_method:'8tsun8_'+type}
+ };
+ fixture = {calls:[], intent};
+ global.fetch = async (urlString, options={}) => {
+  const path = new URL(urlString).pathname;
+  if(path.endsWith('/authentication/login'))return Response.json({token:'fake-token'});
+  const body = options.body && JSON.parse(options.body);
+  fixture.calls.push({path,body});
+  if(path.endsWith('/create')){
+   assert.equal(body.amount,299);
+   assert.equal(body.return_url,type==='fps'?undefined:returnUrl);
+   return Response.json(intent);
+  }
+  if(path.endsWith('/confirm')){
+   const details = body.payment_method[type];
+   assert.equal(body.payment_method.type,type);
+   if(details.flow==='mobile_web'){
+    if(failMobileNetwork)throw Error('Network timeout');
+    if(rejectMobile){
+     intent.status = statusAfterRejection || 'REQUIRES_PAYMENT_METHOD';
+     return Response.json({code:'payment_method_not_enabled'},{status:rejectMobile});
+    }
+   }
+   intent.status = 'REQUIRES_CUSTOMER_ACTION';
+   intent.latest_payment_attempt = {payment_method:{type,[type]:details}};
+   return Response.json({...intent,next_action:details.flow==='mobile_web'?{type:'redirect',method:'GET',url}:qrAction});
+  }
+  assert.ok(path.endsWith('/'+intent.id));
+  return Response.json(intent);
+ };
+ return fixture;
+}
+
+for(const [type, os, url, details] of [
+ ['alipaycn','android',alipayUrl,{flow:'mobile_web',os_type:'android'}],
+ ['alipayhk','ios',alipayUrl,{flow:'mobile_web',os_type:'ios'}],
+ ['wechatpay','ios',wechatUrl,{flow:'mobile_web'}],
+]){
+ test(type+' uses mobile redirect and rechecks the original payment on return',async()=>{
+  const provider = mockProvider(type,{url});
+  const first = await prepare(order,type,os);
+  assert.equal(first.id,intentId);
+  assert.equal(first.redirectUrl,url);
+  assert.equal(first.text,undefined);
+  const calls=provider.calls.filter(call=>call.path.endsWith('/confirm'));
+  assert.deepEqual(calls.map(call=>call.body.payment_method[type]),[details]);
+  assert.deepEqual(await prepare(order,type,os),first);
+  assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
+  await assert.rejects(verify(intentId,order,type),/not confirmed/);
+  provider.intent.status='SUCCEEDED';
+  provider.intent.latest_payment_attempt.captured_amount=299;
+  assert.equal((await verify(intentId,order,type)).paid,true);
+  provider.intent.latest_payment_attempt.captured_amount=1;
+  await assert.rejects(verify(intentId,order,type),/captured amount/);
+ });
+}
+
+test('desktop wallet and mobile FPS preserve the existing QR method',async()=>{
+ for(const [type,os,flow] of [['alipayhk',undefined,'qrcode'],['fps','ios','webqr']]){
+  const provider=mockProvider(type);
+  assert.equal((await prepare(order,type,os)).text,qrAction.qrcode);
+  assert.deepEqual(provider.calls.find(call=>call.path.endsWith('/confirm')).body.payment_method[type],{flow});
+ }
+});
+
+test('a confirmed unavailable mobile flow falls back to the same order’s QR',async()=>{
+ const provider=mockProvider('wechatpay',{rejectMobile:400});
+ assert.equal((await prepare(order,'wechatpay','android')).text,qrAction.qrcode);
+ assert.deepEqual(provider.calls.map(call=>call.path.split('/').at(-1)),['create','confirm',intentId,'confirm']);
+ const confirms=provider.calls.filter(call=>call.path.endsWith('/confirm'));
+ assert.notEqual(confirms[0].body.request_id,confirms[1].body.request_id);
+ assert.deepEqual(confirms.map(call=>call.body.payment_method.wechatpay.flow),['mobile_web','qrcode']);
+});
+
+test('an uncertain session or network error may not trigger a second payment action',async()=>{
+ for(const options of [{rejectMobile:409},{rejectMobile:400,statusAfterRejection:'REQUIRES_CUSTOMER_ACTION'},{failMobileNetwork:true}]){
+  const provider=mockProvider('wechatpay',options);
+  await assert.rejects(prepare(order,'wechatpay','android'));
+  assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
+ }
+});
+
+test('reject a redirect outside the provider’s payment endpoints',async()=>{
+ for(const url of ['https://api.airwallex.com.evil.example/pa/redirect/a','https://user@wx.tenpay.com/pay','https://api.airwallex.com/account/my-payment']){
+  mockProvider('wechatpay',{url});
+  await assert.rejects(prepare(order,'wechatpay','ios'),/valid payment action/);
+ }
+ assert.equal(config.mode,'live');
+});
+
+test('mobile FPS exposes a PNG with a white quiet zone for import from a phone',async()=>{
+ mockProvider('fps');
+ const response = {setHeader(){}, status(status){this.code=status;return this;}, json(body){this.body=body;}};
+ await endpoint({method:'POST',headers:{origin:'https://www.8tsun8.com'},query:{paymentMethod:'fps'},body:{order,mobileOs:'android'}},response);
+ assert.equal(response.code,200);
+ assert.match(response.body.qrImage,/^data:image\/png;base64,/);
+ const pixels=PNG.sync.read(Buffer.from(response.body.qrImage.split(',')[1],'base64'));
+ assert.equal(pixels.width,pixels.height);
+ assert.deepEqual(Array.from(pixels.data.subarray(0,4)),[255,255,255,255]);
+ assert.deepEqual(Array.from(pixels.data.subarray((20*pixels.width+20)*4,(20*pixels.width+21)*4)),[0,0,0,255]);
+});
