@@ -58,7 +58,7 @@ test('paid database record is flagged for existing server verification, never cl
  assert.throws(()=>restore('stripe',{order_snapshot:{id:'TS-OTHER'}},id),{status:401});
 });
 test('return endpoint rejects wrong origins, GET and missing capabilities before database access',async()=>{
- const endpoint=require('../api/checkout-resume');
+ const endpoint=require('../server/checkout-resume-endpoint');
  for(const [method,origin,expected] of [['GET','https://www.8tsun8.com',405],['POST','https://example.com',403],['POST','https://www.8tsun8.com',401]]){
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(v){this.code=v;return this;},json(v){this.body=v;return this;}};
   await endpoint({method,headers:{origin},body:{provider:'airwallex',orderId:id,token:'bad'}},res);
@@ -66,4 +66,11 @@ test('return endpoint rejects wrong origins, GET and missing capabilities before
   assert.match(res.headers['Cache-Control'],/no-store/);
   assert.equal(res.body.order,undefined);
  }
+});
+test('existing checkout API routes recovery without creating a payment session',async()=>{
+ const endpoint=require('../api/create-checkout-session');
+ const res={setHeader(){},status(value){this.code=value;return this;},json(value){this.body=value;return this;}};
+ await endpoint({method:'POST',query:{action:'resumeCheckout'},headers:{origin:'https://www.8tsun8.com'},body:{provider:'airwallex',orderId:id,token:'invalid'}},res);
+ assert.equal(res.code,401);
+ assert.match(res.body.error,/Return link/);
 });

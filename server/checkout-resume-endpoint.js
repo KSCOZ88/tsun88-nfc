@@ -7,7 +7,7 @@ module.exports=async(req,res)=>{
  try{
   const body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
   if(JSON.stringify(body).length>1600)return res.status(413).json({error:'Invalid return request.'});
-  const order=await require('../server/checkout-return').recover(body.provider,body.orderId,body.token);
+  const order=await require('./checkout-return').recover(body.provider,body.orderId,body.token);
   return res.status(200).json({order});
  }catch(error){
   const status=error.status||503;

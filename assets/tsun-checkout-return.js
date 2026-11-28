@@ -24,7 +24,7 @@ async function restoreReturnedCheckout(orderId,provider){
  const token=new URLSearchParams(location.search).get('checkout_token');
  if(!order&&token){
   try{
-   const response=await fetch('/api/checkout-resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId,provider,token}),signal:AbortSignal.timeout(12000)});
+   const response=await fetch('/api/create-checkout-session?action=resumeCheckout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId,provider,token}),signal:AbortSignal.timeout(12000)});
    const result=await response.json();
    if(!response.ok||result.order?.id!==orderId)throw Error('Checkout recovery failed');
    order=result.order;updateStoredOrder(order);
