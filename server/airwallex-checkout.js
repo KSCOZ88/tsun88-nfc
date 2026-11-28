@@ -87,9 +87,8 @@ console.error('[Airwallex Checkout Error]', {
 }
 function expectedMeta(s){return {order_id:s.orderId,order_binding:s.binding,item_count:String(s.itemCount),decor_count:String(s.decorCount),total_cents:String(s.totalCents)};}
 async function createSession(config,req,order,attempt){
-  const s=summary(order),origin=siteBase(req);
+  const s=summary(order);
   if(s.orderId.length>64)throw fail('Invalid order number.');
-  const qs='&order_id='+encodeURIComponent(s.orderId);
   const requestId=createHash('sha256').update(JSON.stringify(['unionpay',s.binding,attempt])).digest('hex');
   const lineItems=[{price:{currency:'HKD',unit_amount:299,pricing_model:'PER_UNIT',product:{name:'8TSUN8 NFC Pet Tag'}},quantity:s.itemCount}];
   if(s.decorCount)lineItems.push({price:{currency:'HKD',unit_amount:3,pricing_model:'PER_UNIT',product:{name:'8TSUN8 Tag Charms'}},quantity:s.decorCount});
@@ -98,8 +97,8 @@ async function createSession(config,req,order,attempt){
     line_items:lineItems,metadata:expectedMeta(s),customer_data:{email:s.email,country_code:'HK',type:'INDIVIDUAL'},
     payment_intent_data:{merchant_order_id:s.orderId},
     payment_options:{auto_capture:true,payment_method_save:{mode:'DISABLED'},payment_method_types:['card'],allowed_card_networks:['unionpay']},
-    success_url:origin+'/?airwallex_return=success'+qs,
-    back_url:origin+'/?recover=1'+qs
+    success_url:require('./checkout-return').forOrder('airwallex',order),
+    back_url:require('./checkout-return').forOrder('airwallex',order)
   });
   if(typeof data.id!=='string'||!sessionIdPattern.test(data.id))throw fail('Airwallex 没有返回有效订单编号',502);
   checkSession(config,data,data.id,s);

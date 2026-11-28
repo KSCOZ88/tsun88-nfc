@@ -48,7 +48,8 @@ function mockProvider(type, {url=alipayUrl, rejectMobile, statusAfterRejection, 
   fixture.calls.push({path,body});
   if(path.endsWith('/create')){
    assert.equal(body.amount,299);
-   assert.equal(body.return_url,type==='fps'?undefined:returnUrl);
+   if(type==='fps')assert.equal(body.return_url,undefined);
+   else{const u=new URL(body.return_url);assert.equal(u.origin+u.pathname+'?recover=1&order_id='+u.searchParams.get('order_id'),returnUrl);require('../server/checkout-return').verify(u.searchParams.get('checkout_token'),'airwallex',order.id);}
    return Response.json(intent);
   }
   if(path.endsWith('/confirm')){

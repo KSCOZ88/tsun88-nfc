@@ -24,7 +24,7 @@ async function request(config,path,body){
  if(!response.ok){
   const error=await response.json().catch(()=>({}));
   const code=String(error.code||'');
-  console.warn('[Airwallex QR]',{status:response.status,code:/^[a-z0-9_]{1,64}$/i.test(code)?code:'unknown'});
+  console.warn('[Airwallex QR]',{status:response.status,code:/^[a-z0-9_]{1,64}$/i.test(code)?code:'unknown',method:body?.payment_method?.type||'lookup',flow:body?.payment_method?.[body?.payment_method?.type]?.flow||''});
   throw Object.assign(fail('Airwallex could not prepare or verify the payment.',response.status===409?409:503),
    {upstreamStatus:response.status});
  }
@@ -124,7 +124,7 @@ async function prepare(order,type='fps',mobileOs){
   intent=await request(config,'create',{
    request_id:requestId('create',identity),
    amount:s.totalCents/100,currency:'HKD',merchant_order_id:s.orderId,
-   ...(type==='fps'?{}:{return_url:'https://www.8tsun8.com/?recover=1&order_id='+encodeURIComponent(s.orderId)}),
+   ...(type==='fps'?{}:{return_url:require('./checkout-return').forOrder('airwallex',order)}),
    metadata:{order_binding:s.binding,checkout_method:'8tsun8_'+type}
   });
   id=intent.id;
