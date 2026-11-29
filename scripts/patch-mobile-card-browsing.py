@@ -119,7 +119,7 @@ style = """<style id="mobile-card-browsing">
   #customize .base-series-head{flex-wrap:wrap}
   #customize .face-hint,#customize .base-series-tip{display:none}
   #customize .mobile-swipe-hint{
-    display:flex;width:max-content;align-items:center;gap:6px;padding:5px 10px;
+    display:flex;width:100%;box-sizing:border-box;justify-content:center;align-items:center;gap:8px;padding:8px 12px;
     border-radius:20px;background:#eaf5fb;
     margin:0 0 8px;font-size:13px;font-weight:700;color:#365f70;
   }
