@@ -84,9 +84,10 @@
   }
 
   async function request(query, body) {
-    const response = await fetch(endpoint + query, body ? {
+    if (!body) return window.readMerchantJson(endpoint + query);
+    const response = await fetch(endpoint + query, {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
-    } : {});
+    });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       throw Object.assign(new Error('Order review unavailable'), {status: response.status, code: data.error});

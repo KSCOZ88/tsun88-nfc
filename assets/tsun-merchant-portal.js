@@ -6,7 +6,6 @@
   const login = byId('merchantPortalLogin');
   if (!home || !login) return;
   const status = byId('merchantPortalStatus');
-  const retry = byId('merchantPortalRetry');
   const form = byId('merchantPortalForm');
   const key = byId('merchantPortalKey');
   const signIn = byId('merchantPortalSignIn');
@@ -44,20 +43,36 @@
     window.dispatchEvent(new CustomEvent('tsun-language-change', {detail: {locale}}));
   }
 
-  async function request(body) {
+  async function fetchJson(url, options) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
-      const response = await fetch('/api/order-email?merchantPreview=1', {
-        signal: controller.signal,
-        ...(body && {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
-      });
-      const data = await response.json();
-      if (!response.ok) throw Object.assign(new Error(data.error), {status: response.status});
-      return data;
+      const response = await fetch(url, {...options, signal: controller.signal});
+      if (response.ok) return await response.json();
+      const data = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(data.error), {status: response.status, code: data.error});
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  window.readMerchantJson = async url => {
+    try {
+      return await fetchJson(url);
+    } catch (error) {
+      const transient = !error.status || [408, 500, 502, 503, 504].includes(error.status);
+      if (!transient) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return fetchJson(url);
+    }
+  };
+
+  function request(body) {
+    const url = '/api/order-email?merchantPreview=1';
+    if (!body) return window.readMerchantJson(url);
+    return fetchJson(url, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
   }
 
   function open(result) {

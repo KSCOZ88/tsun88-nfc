@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Publish the assembled site with cacheable media separate from the HTML."""
+import base64
+import hashlib
+from pathlib import Path
+import re
+import shutil
+
+output = Path("dist")
+media = output / "assets" / "store-media"
+media.mkdir(parents=True, exist_ok=True)
+shutil.copytree("assets", output / "assets", dirs_exist_ok=True)
+for pattern in ("*.html", "policies.css", "policies.js", "fps-qr.jpeg"):
+    for file in Path(".").glob(pattern):
+        shutil.copy2(file, output / file.name)
+
+suffixes = {
+    "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png",
+    "audio/mpeg": "mp3", "video/mp4": "mp4", "font/woff2": "woff2",
+}
+data_uri = re.compile(r"data:(" + "|".join(suffixes) + r");base64,([a-zA-Z0-9+/=]+)")
+voice_pcm = re.compile(r'"pcm":"([a-zA-Z0-9+/=]+)"')
+
+
+def media_url(encoded, suffix):
+    content = base64.b64decode(encoded, validate=True)
+    file = media / (hashlib.sha256(content).hexdigest()[:24] + "." + suffix)
+    if not file.exists():
+        file.write_bytes(content)
+    return "/assets/store-media/" + file.name
+
+
+def replace_once(source, old, new):
+    if source.count(old) != 1:
+        raise SystemExit(f"Storefront build anchor missing or ambiguous: {old[:100]}")
+    return source.replace(old, new, 1)
+
+
+path = output / "index.html"
+page = path.read_text(encoding="utf-8")
+# Standalone SVG exports use these masks as inline images. Browsers disallow
+# network requests from an SVG opened as an image for canvas export.
+decor = re.search(r"const DECOR_ASSETS=\{[^\n]+\};", page)
+if not decor:
+    raise SystemExit("Decoration assets missing")
+page = (data_uri.sub(lambda m: media_url(m[2], suffixes[m[1]]), page[:decor.start()])
+        + decor[0] + data_uri.sub(lambda m: media_url(m[2], suffixes[m[1]]), page[decor.end():]))
+page = voice_pcm.sub(lambda m: '"pcmUrl":"' + media_url(m[1], "pcm") + '"', page)
+page = replace_once(page, "// The embedded PCM keeps the downloaded HTML fully self-contained.",
+                    "// Download each dog's voice when it is played.")
+
+# Resume Web Audio in the original click handler, then load the selected clip.
+# Recheck the ticket after the request so rapid taps never replay a stale clip.
+page = replace_once(page, "function sampleFor(name){", "async function sampleFor(name){")
+page = replace_once(page, "const bytes=atob(voice.pcm),frames=bytes.length/2;",
+                    "const bytes=await loadVoicePcm(voice.pcmUrl),frames=bytes.length/2;")
+page = replace_once(page, "function speak(dog,ticket){", "async function speak(dog,ticket){")
+page = replace_once(page, "source.buffer=sampleFor(dog.name);", "source.buffer=sample;")
+page = replace_once(page, "      const source=context.createBufferSource(),gain=context.createGain();",
+                    """      const sample=await sampleFor(dog.name);
+      if(ticket!==serial||!enabled||document.hidden||context.state!=='running')return;
+      const source=context.createBufferSource(),gain=context.createGain();""")
+page = replace_once(page, "else speak(dog,ticket);", "else speak(dog,ticket).catch(()=>{});")
+page = replace_once(page, "function begin(){\n      if(ticket!==serial||document.hidden)return;",
+                    "async function begin(){\n      if(ticket!==serial||document.hidden)return;")
+page = replace_once(page, "const bytes=atob(voice.pcm);",
+                    """const bytes=await loadVoicePcm(voice.pcmUrl);
+          if(ticket!==serial||document.hidden||context.state!=='running')return;""")
+page = re.sub(r"bytes\.charCodeAt\((i\*2(?:\+1)?)\)", r"bytes[\1]", page)
+page = replace_once(page, "</head>", """<script>
+async function loadVoicePcm(url){
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Voice audio unavailable');
+  return new Uint8Array(await response.arrayBuffer());
+}
+</script>
+</head>""")
+page = replace_once(page, "const data=sceneAssets[field],mime=data.slice(5,data.indexOf(';'));",
+                    """const data=sceneAssets[field];
+    if(!data.startsWith('data:'))return data;
+    const mime=data.slice(5,data.indexOf(';'));""")
+path.write_text(page, encoding="utf-8")
+print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.iterdir())} external media files.")
