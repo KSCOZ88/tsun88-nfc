@@ -98,9 +98,22 @@ for target in ("firstError", "input?"):
     assert source.count(call) == 1
     source = source.replace(call, updated)
 
-swipe_hint = '<p class="mobile-swipe-hint"><span class="swipe-en">Swipe</span><span class="swipe-zh">左右滑動</span> <span aria-hidden="true">↔</span></p>'
+swipe_hint = '<div class="mobile-swipe-hint"><button type="button" data-swipe-step="-1" aria-label="上一页">‹</button><span class="swipe-en">Swipe</span><span class="swipe-zh">左右滑動</span> <span aria-hidden="true">↔</span><button type="button" data-swipe-step="1" aria-label="下一页">›</button></div>'
 source = source.replace('<div class="breed-library" id="breedLibrary">', swipe_hint + '<div class="breed-library" id="breedLibrary">', 1)
 source = source.replace("  panes[0].before(rail);", "  panes[0].insertAdjacentHTML('beforebegin', " + repr(swipe_hint) + ");\n  panes[0].before(rail);", 1)
+
+# Reuse the book reader for the identity captured when a moving tag is tapped.
+source = source.replace("return {start:startFlow,stop:stopFlow};", "return {start:startFlow,stop:stopFlow,openByBase:key=>openSelectedProfile(entries.findIndex(entry=>entry.key===key))};", 1)
+source = source.replace("lastX:event.clientX,axis:null};", "lastX:event.clientX,axis:null,base:event.target.closest('.ts-wave-tag')?.dataset.tagBase};", 1)
+source = source.replace("    if(waveGesture?.id===event.pointerId)endWaveDrag();", """    const gesture=waveGesture;
+    if(gesture?.id!==event.pointerId)return;
+    endWaveDrag();
+    if(type==='pointerup' && !gesture.axis && gesture.base &&
+       Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<8){
+      ensureProfileLibrary();
+      bookShelfFlow.openByBase(gesture.base);
+    }""", 1)
+source = source.replace("#tsunIntroScene .ts-wave-tag{pointer-events:none}", "#tsunIntroScene .ts-wave-tag{pointer-events:auto;cursor:pointer}", 1)
 
 style = """<style id="mobile-card-browsing">
 .base-series-rail,.breed-column{display:contents}
@@ -119,10 +132,16 @@ style = """<style id="mobile-card-browsing">
   #customize .base-series-head{flex-wrap:wrap}
   #customize .face-hint,#customize .base-series-tip{display:none}
   #customize .mobile-swipe-hint{
-    display:flex;width:100%;box-sizing:border-box;justify-content:center;align-items:center;gap:8px;padding:8px 12px;
+    display:flex;width:100%;box-sizing:border-box;justify-content:center;align-items:center;gap:8px;padding:0 4px;touch-action:pan-y pinch-zoom;user-select:none;
     border-radius:20px;background:#eaf5fb;
     margin:0 0 8px;font-size:13px;font-weight:700;color:#365f70;
   }
+  #customize .mobile-swipe-hint button{
+    min-width:44px;min-height:44px;border:0;background:transparent;
+    color:inherit;font-size:24px;cursor:pointer;
+  }
+  #customize .mobile-swipe-hint button:first-child{margin-inline-end:auto}
+  #customize .mobile-swipe-hint button:last-child{margin-inline-start:auto}
   html[lang="en"] .mobile-swipe-hint .swipe-zh,
   html[lang="zh-Hant"] .mobile-swipe-hint .swipe-en{display:none}
   #customize .mobile-swipe-hint:has(+ #breedLibrary>.breed-column:only-child){display:none}
@@ -136,6 +155,40 @@ script = """<script>
 (() => {
   const mobile = matchMedia('(max-width:760px)');
   const positions = new WeakMap();
+  function move(bar, step){
+    const rail=bar.nextElementSibling;
+    const width=rail.children[1]?.offsetLeft;
+    if(!width)return;
+    const index=Math.round(rail.scrollLeft/width)+step;
+    const column=rail.children[index];
+    if(column)rail.scrollTo({left:column.offsetLeft,behavior:'instant'});
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-swipe-step]');
+    if(button)move(button.parentElement,Number(button.dataset.swipeStep));
+  });
+  let drag;
+  document.addEventListener('pointerdown',event=>{
+    const bar=event.target.closest('.mobile-swipe-hint');
+    if(bar && event.isPrimary && event.button===0){
+      drag={bar,id:event.pointerId,x:event.clientX,y:event.clientY};
+    }
+  });
+  document.addEventListener('pointercancel',event=>{
+    if(drag?.id===event.pointerId)drag=null;
+  });
+  document.addEventListener('pointerup',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const {bar,x,y}=drag;
+    drag=null;
+    const dx=event.clientX-x;
+    if(Math.abs(dx)<25 || Math.abs(dx)<=Math.abs(event.clientY-y))return;
+    move(bar,dx<0?1:-1);
+    // A swipe starting on an arrow can also produce a compatibility click.
+    const suppress=click=>{if(click.target.closest('.mobile-swipe-hint')===bar)click.stopImmediatePropagation();};
+    document.addEventListener('click',suppress,true);
+    setTimeout(()=>document.removeEventListener('click',suppress,true),0);
+  });
   document.addEventListener('scroll', event => {
     const rail = event.target;
     if (!rail.matches?.('#breedLibrary,.base-series-rail') || !mobile.matches || !rail.clientWidth) return;
