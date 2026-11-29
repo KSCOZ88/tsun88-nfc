@@ -31,7 +31,22 @@ replace(
     '<div class="ts-book-series" id="tsunBookSeriesButtons" role="group" aria-labelledby="tsunBookSeriesTitle">',
 )
 
+# Translate the opening as soon as its markup is parsed, before the rest of
+# the document loads. Keep the original strings for in-session language changes.
+replace('window.TsunI18n={t,english,traditional,setLocale,watch,', 'window.TsunI18n={t,english,traditional,setLocale,watch,prepare(root){walk(root);updateControls();},')
+replace('<div id="tsunEnterGate" class="ts-journey"', '<div id="tsunEnterGate" class="ts-journey" data-initial-language')
+opening_end = '  <div class="ts-journey-announcement" id="tsunJourneyAnnouncement" role="status" aria-live="polite"></div>\n</div>'
+replace(opening_end, opening_end + """
+<script>
+{
+  const opening = document.getElementById('tsunEnterGate');
+  window.TsunI18n.prepare(opening);
+  opening.removeAttribute('data-initial-language');
+}
+</script>""")
+
 replace('</head>', """<style>
+#tsunEnterGate[data-initial-language]{visibility:hidden}
 .ts-book-series-title{margin:14px 0 6px;text-align:center;font-size:16px;color:#24495d}
 html[lang="en"] .ts-series-zh,html[lang="zh-Hant"] .ts-series-en{display:none}
 #tsunEnterGate .ts-profile-story{height:auto;overflow:visible}
