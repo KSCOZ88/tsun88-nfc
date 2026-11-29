@@ -14,6 +14,11 @@ disclosure = """
  toggle.className = 'mobile-selector-toggle';
  const current = document.createElement('strong');
  const action = document.createElement('span');
+ const actionLabel = document.createElement('span');
+ const chevron = document.createElement('span');
+ chevron.className = 'mobile-selector-chevron';
+ chevron.setAttribute('aria-hidden', 'true');
+ action.append(actionLabel, chevron);
  toggle.append(current, action);
  dock.prepend(toggle);
  tabs.id = 'mobile-builder-steps';
@@ -28,9 +33,10 @@ disclosure = """
   current.textContent = (index + 1) + '/4 · ' + labels[index];
   const expanded = dock.classList.contains('selectors-open');
   const hasFilters = index < 2;
-  action.textContent = expanded ? (chinese ? '收起 ▴' : 'Close ▴')
-   : hasFilters ? (chinese ? '步驟與篩選 ▾' : 'Steps & filters ▾')
-   : (chinese ? '切換步驟 ▾' : 'Steps ▾');
+  actionLabel.textContent = expanded ? (chinese ? '收起' : 'Close')
+   : hasFilters ? (chinese ? '步驟與篩選' : 'Steps & filters')
+   : (chinese ? '切換步驟' : 'Steps');
+  chevron.textContent = expanded ? '▴' : '▾';
   toggle.setAttribute('aria-expanded', String(expanded));
   const ids = [tabs.id];
   for (const slot of slots) {
@@ -77,6 +83,8 @@ style = """<style>
  #customize .mobile-builder-nav:not(.selectors-open)>.mobile-builder-submenu{display:none!important}
  #customize .controls>.mobile-builder-nav:not(.selectors-open){padding:0 8px}
  #customize .mobile-selector-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;border:0;background:white;color:#25495b;cursor:pointer;text-align:start;font:inherit}
+ #customize .mobile-selector-toggle>span{display:flex;align-items:center;gap:6px}
+ #customize .mobile-selector-toggle .mobile-selector-chevron{font-size:24px;line-height:1}
  #customize .mobile-selector-toggle strong{font-size:14px}
  #customize .mobile-selector-toggle span{font-size:13px;color:#365f70}
 }
