@@ -193,7 +193,12 @@ script = """<script>
   let drag;
   document.addEventListener('pointerdown',event=>{
     const bar=event.target.closest('.mobile-swipe-hint');
-    if(bar && !event.target.matches('.mobile-swipe-track') && event.isPrimary && event.button===0){
+    if(bar && event.isPrimary && event.button===0){
+      if(event.target.matches('.mobile-swipe-track')){
+        // Treat the track as a relative swipe surface, independent of thumb position.
+        event.preventDefault();
+        event.target.setPointerCapture(event.pointerId);
+      }
       drag={bar,id:event.pointerId,x:event.clientX,y:event.clientY};
     }
   });
@@ -205,8 +210,8 @@ script = """<script>
     const {bar,x,y}=drag;
     drag=null;
     const dx=event.clientX-x;
-    if(Math.abs(dx)<25 || Math.abs(dx)<=Math.abs(event.clientY-y))return;
-    move(bar,dx<0?1:-1);
+    if(Math.abs(dx)<18 || Math.abs(dx)<=Math.abs(event.clientY-y))return;
+    move(bar,event.target.matches('.mobile-swipe-track') ? Math.sign(dx) : -Math.sign(dx));
     // A swipe starting on an arrow can also produce a compatibility click.
     const suppress=click=>{if(click.target.closest('.mobile-swipe-hint')===bar)click.stopImmediatePropagation();};
     document.addEventListener('click',suppress,true);
