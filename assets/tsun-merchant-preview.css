@@ -2,7 +2,7 @@
   touch-action: manipulation;
 }
 
-html[data-merchant-preview="locked"] body > :not(#merchantLogin):not(script):not(style) {
+html[data-merchant-preview="locked"] body > :not(#merchantLogin):not(#merchantBuilderLoading):not(script):not(style) {
   visibility: hidden;
 }
 
@@ -209,10 +209,6 @@ html[data-merchant-preview="locked"] body > :not(#merchantLogin):not(script):not
 
 #merchantLogin input {
   width: 100%;
-}
-
-[data-merchant-orders] body > :is(.app, footer, .site-footer) {
-  display: none !important;
 }
 
 #merchantOrderReview {
@@ -533,30 +529,128 @@ html[data-merchant-preview="locked"] body > :not(#merchantLogin):not(script):not
   margin: 0;
 }
 
-.merchant-review-language {
-  display: inline-flex;
+body.merchant-portal {
+  margin: 0;
+  background: #f5fafb;
+  color: #234250;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.merchant-portal [hidden] {
+  display: none !important;
+}
+
+.merchant-portal-header {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: .15rem;
-  padding: .2rem;
-  border: 1px solid #c9dde3;
-  border-radius: 2rem;
+  gap: .75rem;
+  flex-wrap: wrap;
+  padding: .75rem max(1rem, calc((100% - 72rem) / 2));
+  background: white;
+  border-bottom: 1px solid #dce8eb;
+}
+
+.merchant-portal-header > a {
+  color: inherit;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-decoration: none;
+}
+
+.merchant-portal-header-actions,
+.merchant-portal-menu {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.merchant-portal-card {
+  width: min(30rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  margin: clamp(1rem, 8vh, 5rem) auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #dce8eb;
+  border-radius: 1rem;
   background: white;
 }
 
-.merchant-review-language button {
-  min-height: 2.5rem;
-  padding: .35rem .8rem;
-  border: 0;
-  border-radius: 2rem;
-  background: transparent;
-  color: #235060;
-  cursor: pointer;
+.merchant-portal-card h1 {
+  margin: 0 0 1rem;
+}
+
+.merchant-portal-card form {
+  display: grid;
+  gap: .65rem;
+}
+
+.merchant-portal-card input,
+.merchant-portal button,
+.merchant-portal-menu .primary {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #c9dde3;
+  border-radius: .65rem;
+  padding: .5rem .75rem;
+  background: white;
+  color: inherit;
   font: inherit;
-  font-size: .9rem;
+}
+
+.merchant-portal button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.merchant-portal .primary {
+  background: #214c5e;
+  color: white;
   font-weight: 650;
 }
 
-.merchant-review-language button[aria-pressed="true"] {
-  background: #dceff5;
-  color: #163b4b;
+.merchant-portal-menu .primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.merchant-portal-card a:not(.primary) {
+  color: #17604e;
+}
+
+#merchantPortalStatus:empty {
+  display: none;
+}
+
+#merchantPortalRetry {
+  display: inline-block;
+  margin-top: .65rem;
+}
+
+
+#merchantBuilderLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  padding: 2rem 1rem;
+  background: #f5fafb;
+  color: #234250;
+  text-align: center;
+}
+
+#merchantBuilderLoading a {
+  display: block;
+  margin-top: .75rem;
+}
+
+.merchant-artwork-frame {
+  position: fixed;
+  top: 0;
+  left: -1200px;
+  width: 1000px;
+  height: 800px;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
 }

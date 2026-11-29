@@ -47,7 +47,7 @@
     },
     {
       "source": "/merchant",
-      "destination": "/index.html"
+      "destination": "/merchant-portal.html"
     },
     {
       "source": "/merchant-profile",
@@ -55,6 +55,14 @@
     },
     {
       "source": "/merchant/orders",
+      "destination": "/merchant-portal.html"
+    },
+    {
+      "source": "/merchant/new",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/merchant/render",
       "destination": "/index.html"
     }
   ],
@@ -129,6 +137,57 @@
         {
           "key": "Content-Security-Policy",
           "value": "connect-src 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/merchant-portal.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "connect-src 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/merchant/new",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "connect-src 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/merchant/render",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "connect-src 'self'; form-action 'self'; frame-ancestors 'self'"
         },
         {
           "key": "Referrer-Policy",

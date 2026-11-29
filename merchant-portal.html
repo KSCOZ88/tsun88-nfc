@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="only light">
+  <title>8TSUN8 商家後台</title>
+  <link rel="stylesheet" href="/assets/tsun-merchant-preview.css">
+  <script src="/assets/tsun-merchant-product-labels.js" defer></script>
+  <script src="/assets/tsun-merchant-order-review.js" defer></script>
+  <script src="/assets/tsun-merchant-portal.js" defer></script>
+</head>
+<body class="merchant-portal">
+  <header class="merchant-portal-header">
+    <a href="/merchant">8TSUN8</a>
+    <div class="merchant-portal-header-actions">
+      <button id="merchantPortalLanguage" type="button">English</button>
+      <button id="merchantPortalLogout" type="button" hidden>登出</button>
+    </div>
+  </header>
+  <main id="merchantPortalHome">
+    <section id="merchantPortalLogin" class="merchant-portal-card" aria-labelledby="merchantPortalTitle">
+      <h1 id="merchantPortalTitle">商家登入</h1>
+      <form id="merchantPortalForm" method="post">
+        <label for="merchantPortalKey" id="merchantPortalKeyLabel">商家存取金鑰</label>
+        <input id="merchantPortalKey" type="password" autocomplete="current-password" maxlength="64" required>
+        <button id="merchantPortalSignIn" type="submit" class="primary" disabled>登入</button>
+      </form>
+      <p id="merchantPortalStatus" role="status">正在連線…</p>
+      <a id="merchantPortalRetry" href="">重新載入</a>
+    </section>
+    <section id="merchantPortalMenu" class="merchant-portal-card" aria-labelledby="merchantPortalMenuTitle" hidden>
+      <h1 id="merchantPortalMenuTitle">商家後台</h1>
+      <nav class="merchant-portal-menu">
+        <a id="merchantPortalNew" class="primary" href="/merchant/new">建立免付款訂單</a>
+        <a id="merchantPortalHistory" href="/merchant/orders">訂單歷史</a>
+        <a id="merchantPortalSales" href="/merchant/orders?view=sales">銷售分析</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

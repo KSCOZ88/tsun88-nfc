@@ -21,8 +21,7 @@
     }, {capture: true});
     return;
   }
-  if (route !== '/merchant' && route !== '/merchant/orders') return;
-  const isOrders = route === '/merchant/orders';
+  if (route !== '/merchant/new' && route !== '/merchant/render') return;
 
   const localeKey = 'tsun88.merchant.locale';
   try {
@@ -113,7 +112,9 @@
   homeLink.href = '/';
   homeLink.className = 'merchant-home-link';
   homeLink.translate = false;
-  topNav.querySelector('button[data-go="home"]').replaceWith(homeLink);
+  const homeButton = topNav.querySelector('button[data-go="home"]');
+  if (homeButton) homeButton.replaceWith(homeLink);
+  else topNav.prepend(homeLink);
   const nameBackLink = homeLink.cloneNode();
   nameBackLink.className = 'secondary merchant-name-back';
   byId('name').querySelector('button[data-go="home"]').replaceWith(nameBackLink);
@@ -177,7 +178,6 @@
   function lock(available = true) {
     signedIn = false;
     document.documentElement.dataset.merchantPreview = 'locked';
-    if (isOrders) byId('merchantOrderReview').hidden = true;
     if (!dialog.open) dialog.showModal();
     byId('merchantSignIn').disabled = !available;
     if (!available) byId('merchantLoginStatus').textContent = local(
@@ -189,8 +189,7 @@
     document.documentElement.dataset.merchantPreview = 'active';
     merchantNav.hidden = false;
     dialog.close();
-    if (isOrders) window.openMerchantOrderReview(previewMode);
-    else if (byId('home').classList.contains('active')) go('name');
+    if (byId('home').classList.contains('active')) go('name');
   }
 
   byId('merchantLoginForm').addEventListener('submit', async event => {
@@ -354,9 +353,15 @@
     for (const upload of uploads) await request(upload);
   }
 
-  window.saveMerchantOrderPreviewImages = async (order, alreadySaved) => {
-    await uploadReviewImages(await prepareReviewUploads(order, alreadySaved));
-  };
+  if (route === '/merchant/render') {
+    window.merchantArtwork = {
+      prepareProductionFiles, blobToDataUrl, canvasBlob,
+      async savePreviews(order, alreadySaved) {
+        await uploadReviewImages(await prepareReviewUploads(order, alreadySaved));
+      }
+    };
+    return;
+  }
 
   async function submit() {
     if (!signedIn || receipt || !currentOrder || !ensureCheckoutProfiles() ||
@@ -455,6 +460,7 @@
   new MutationObserver(labels).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   labels();
   lock();
+  byId('merchantBuilderLoading')?.remove();
   request().then(result => {
     previewMode = result.preview !== false;
     labels();

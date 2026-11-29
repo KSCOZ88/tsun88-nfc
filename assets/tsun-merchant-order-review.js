@@ -30,17 +30,6 @@
   const header = element('header');
   header.className = 'merchant-review-header';
   const nav = element('nav');
-  const languageSwitch = element('div');
-  languageSwitch.className = 'merchant-review-language';
-  languageSwitch.setAttribute('role', 'group');
-  for (const [locale, label] of [['zh-Hant', '繁體中文'], ['en', 'English']]) {
-    const button = element('button', label);
-    button.type = 'button';
-    button.lang = locale;
-    button.dataset.locale = locale;
-    button.addEventListener('click', () => window.TsunI18n.setLocale(locale));
-    languageSwitch.append(button);
-  }
   const status = element('p');
   status.setAttribute('role', 'status');
   const content = element('div');
@@ -49,7 +38,7 @@
   let statusMessage = ['', ''];
   let renderingPrint = false;
   const printUrls = new Set();
-  header.append(heading, languageSwitch);
+  header.append(heading);
   page.append(header, nav, status, content);
 
   function report(zh = '', en = '') {
@@ -60,14 +49,10 @@
   function render() {
     heading.textContent = salesView ? local('銷售分析', 'Sales analytics')
       : orderId ? local('訂單詳情', 'Order details') : local('商家訂單', 'Merchant orders');
-    const navigation = [link('/merchant', local('建立免付款訂單', 'Create a no-payment order'))];
+    const navigation = [link('/merchant/new', local('建立免付款訂單', 'Create a no-payment order'))];
     if (orderId || salesView) navigation.push(link(historyUrl, local('訂單歷史', 'Order history')));
     if (!salesView) navigation.push(link(salesUrl, local('銷售分析', 'Sales analytics')));
     nav.replaceChildren(...navigation);
-    languageSwitch.setAttribute('aria-label', local('商家後台語言', 'Dashboard language'));
-    for (const button of languageSwitch.children) {
-      button.setAttribute('aria-pressed', String(button.dataset.locale === document.documentElement.lang));
-    }
     report(...statusMessage);
     if (!result) return;
     if (orderId) showDetail(result);
@@ -132,10 +117,49 @@
     } catch {}
   }
 
+  // The storefront renderer is only needed for artwork that isn't saved on the server.
+  let artworkPromise;
+  function artwork() {
+    if (artworkPromise) return artworkPromise;
+    artworkPromise = new Promise((resolve, reject) => {
+      const frame = document.createElement('iframe');
+      frame.title = '8TSUN8 production artwork renderer';
+      frame.className = 'merchant-artwork-frame';
+      frame.tabIndex = -1;
+      frame.setAttribute('aria-hidden', 'true');
+      frame.src = '/merchant/render';
+      const timer = setTimeout(() => fail(), 45000);
+
+      function fail() {
+        clearTimeout(timer);
+        frame.remove();
+        reject(new Error('The artwork renderer could not be loaded'));
+      }
+
+      frame.addEventListener('load', () => {
+        try {
+          const renderer = frame.contentWindow.merchantArtwork;
+          if (!renderer) return fail();
+          clearTimeout(timer);
+          resolve(renderer);
+        } catch {
+          fail();
+        }
+      }, {once: true});
+      frame.addEventListener('error', fail, {once: true});
+      document.body.append(frame);
+    }).catch(error => {
+      artworkPromise = undefined;
+      throw error;
+    });
+    return artworkPromise;
+  }
+
   async function browserProductionAssets(saved) {
-    const files = await prepareProductionFiles(saved);
+    const renderer = await artwork();
+    const files = await renderer.prepareProductionFiles(saved);
     const attachments = await Promise.all(Object.values(files).map(async file =>
-      ({name: file.name, data: await blobToDataUrl(file.blob)})));
+      ({name: file.name, data: await renderer.blobToDataUrl(file.blob)})));
     const {id, items, customerEmail, language, shipName, shipPhone, shipAddress,
       airwallexOrderToken, airwallexSessionId, stripeOrderToken, stripeSessionId, paypalOrderToken, paypalOrderId} = saved;
     return {attachments, order: {
@@ -146,7 +170,8 @@
   }
 
   async function exportOriginalTag(id, design) {
-    const files = await prepareProductionFiles({id,items:[design]});
+    const renderer = await artwork();
+    const files = await renderer.prepareProductionFiles({id, items: [design]});
     const front = files.tag01_front.blob;
     const back = files.tag01_back.blob;
     const portrait = files.tag01_dog.blob;
@@ -162,7 +187,7 @@
         const ctx = canvas.getContext('2d');
         ctx.drawImage(frontImage,0,0);
         ctx.drawImage(backImage,frontImage.width+gap,0);
-        const combined = await canvasBlob(canvas);
+        const combined = await renderer.canvasBlob(canvas);
         return {print_front:front,print_back:back,print_dog:portrait,print_combined:combined};
       } finally { backImage.close(); }
     } finally { frontImage.close(); }
@@ -339,14 +364,13 @@
   }
 
   function colourLabel(key) {
-    const variant = typeof baseVariants === 'undefined' ? null : baseVariants[key];
-    const caption = variant?.description || variant?.label;
-    return caption ? window.TsunI18n?.t(caption) || caption : key;
+    const pair = window.TsunMerchantProductLabels?.colours[key];
+    return pair ? local(...pair) : key;
   }
 
   function breedLabel(key) {
-    const breed = typeof breedByKey === 'function' ? breedByKey(key) : null;
-    if (breed) return window.TsunI18n?.t(breed.name) || breed.name;
+    const pair = window.TsunMerchantProductLabels?.breeds[key];
+    if (pair) return local(...pair);
     return key.replace(/-/g, ' ').replace(/\b[a-z]/g, first => first.toUpperCase());
   }
 
@@ -613,7 +637,8 @@
         button.disabled = true;
         report('正在生成狗牌圖片…', 'Generating tag images…');
         try {
-          await window.saveMerchantOrderPreviewImages({id: order.id, items: order.items}, haveImages);
+          const renderer = await artwork();
+          await renderer.savePreviews({id: order.id, items: order.items}, haveImages);
           await load();
         } catch {
           report('暫時未能生成圖片，請重試。', 'Unable to generate the images. Please retry.');
