@@ -158,7 +158,7 @@ async function publishPaidReview(provider, order, previews, env = process.env) {
 
 const historyPageSize = 100;
 
-async function listReviews(sql, orderId = '', page = 1, payments = [], label = '') {
+async function listReviews(sql, orderId = '', page = 1, payments = [], label = '', status = '') {
   if (orderId !== '') checkOrderId(orderId);
   return sql`with payments as (
     select * from jsonb_to_recordset(${JSON.stringify(payments)}::jsonb) as p(
@@ -203,7 +203,11 @@ async function listReviews(sql, orderId = '', page = 1, payments = [], label = '
     where (${orderId} = '' or e.merchant_order_id = ${orderId})
       and (n.order_number is not null or p.merchant_order_id is not null)
   )
-  select * from orders where (${label} = '' or accounting_label = ${label})
+  select * from orders
+  where (${label} = '' or accounting_label = ${label})
+    and (${status} = '' or case
+      when accounting_label = 'offline' then coalesce(offline_status, 'unmarked')
+      when accounting_label = 'online' then payment_status end = ${status})
   order by created_at desc, order_number desc nulls last, id
   limit ${historyPageSize + 1} offset ${(page - 1) * historyPageSize}`;
 }

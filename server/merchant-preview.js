@@ -6,7 +6,7 @@ const {GMAIL_ADDRESS, sendGmail} = require('./gmail-mailer');
 const {historyPageSize, saveMerchantImages, loadMerchantPrintFiles, listReviews, loadReview, loadImage, printFiles} = require('./order-review');
 const {postgres} = require('./postgres');
 const {saleOptions, salesSummary} = require('./merchant-sales');
-const {labels, onlinePayments, receiptSummary, saveOrderLabel} = require('./merchant-order-labels');
+const {labels, historyStatuses, onlinePayments, receiptSummary, saveOrderLabel} = require('./merchant-order-labels');
 const {shippingLabelAttachment, shippingLabelPrintTip} = require('./shipping-label');
 const {completeHongKongAddress} = require('./hong-kong-district');
 const paidAssets = require('./paid-production-assets');
@@ -478,7 +478,9 @@ function makeHandler({getConfig = configuration, getDb = postgres, getPayments =
           const page = Number(requested);
           const label = req.query.label ?? '';
           if (label !== '' && !labels.has(label)) throw failure(422, 'invalid_order_label');
-          const rows = await listReviews(sql, '', page, await payments(), label);
+          const status = req.query.status ?? '';
+          if (status !== '' && !historyStatuses.has(status)) throw failure(422, 'invalid_order_status');
+          const rows = await listReviews(sql, '', page, await payments(), label, status);
           return res.status(200).json({orders: rows.slice(0, historyPageSize), page, hasMore: rows.length > historyPageSize});
         }
         return res.status(200).json({authenticated, preview});

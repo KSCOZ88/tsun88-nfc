@@ -4,6 +4,7 @@ const {neon} = require('@neondatabase/serverless');
 
 const labels = new Set(['test', 'offline', 'online']);
 const offlineStatuses = new Set(['not_made', 'made_unpaid', 'paid']);
+const historyStatuses = new Set([...offlineStatuses, 'pending', 'unmarked']);
 
 function failure(status, code) {
   return Object.assign(new Error(code), {status, code});
@@ -108,4 +109,4 @@ async function receiptSummary(sql, payments, days) {
   return totals;
 }
 
-module.exports = {labels, onlinePayments, preferredPayments, receiptSummary, saveOrderLabel};
+module.exports = {labels, historyStatuses, onlinePayments, preferredPayments, receiptSummary, saveOrderLabel};

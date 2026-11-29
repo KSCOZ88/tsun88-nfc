@@ -68,6 +68,10 @@ async function verify(env = process.env) {
     Number(order.order_number) > 0 ||
     (order.order_number === null && order.order_number_pending && order.id && ['pending', 'paid'].includes(order.payment_status))
   )), 'Merchant dashboard returned an order without its number or checkout reference');
+  const filtered = await simulateRequest(handler, 'GET', {reviews: '1', label: 'offline', status: 'unmarked'}, null, login['Set-Cookie']);
+  assert.equal(filtered.status, 200, 'Merchant order filters could not read the production database');
+  assert.ok(filtered.body.orders.every(order => order.accounting_label === 'offline' && order.offline_status === null),
+    'Merchant order filtering returned orders outside the requested label or status');
   const sales = await simulateRequest(handler, 'GET', {sales: '1'}, null, login['Set-Cookie']);
   assert.equal(sales.status, 200, 'Merchant sales analytics could not read the production database');
   assert.ok(Number.isInteger(sales.body.order_count), 'Merchant sales analytics returned an invalid order count');
