@@ -88,8 +88,23 @@ source = source[:start] + """  const panes=Array.from(panel.querySelectorAll('[d
   showCurrent();
 """ + source[end:]
 
+# Align contact validation targets below the sticky preview and step bar.
+for target in ("firstError", "input?"):
+    call = target + ".scrollIntoView({behavior:'smooth',block:'center'});"
+    updated = target + ".scrollIntoView({block:matchMedia('(max-width:760px)').matches?'start':'center'});"
+    if target == "input?":
+        call += "input?.focus({preventScroll:true});"
+        updated = "(input?.closest('.phone-confirm-check')||input)?.scrollIntoView({block:matchMedia('(max-width:760px)').matches?'start':'center'});input?.focus({preventScroll:true});"
+    assert source.count(call) == 1
+    source = source.replace(call, updated)
+
+swipe_hint = '<p class="mobile-swipe-hint"><span class="swipe-en">Swipe</span><span class="swipe-zh">左右滑動</span> <span aria-hidden="true">↔</span></p>'
+source = source.replace('<div class="breed-library" id="breedLibrary">', swipe_hint + '<div class="breed-library" id="breedLibrary">', 1)
+source = source.replace("  panes[0].before(rail);", "  panes[0].insertAdjacentHTML('beforebegin', " + repr(swipe_hint) + ");\n  panes[0].before(rail);", 1)
+
 style = """<style id="mobile-card-browsing">
 .base-series-rail,.breed-column{display:contents}
+.mobile-swipe-hint{display:none}
 @media(max-width:760px){
   #customize #breedLibrary,#customize .base-series-rail{
     display:flex;position:relative;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
@@ -102,6 +117,17 @@ style = """<style id="mobile-card-browsing">
   #customize #breedLibrary>.breed-column{display:grid;gap:10px}
   #customize #breedLibrary>.breed-column:only-child{flex-basis:100%}
   #customize .base-series-head{flex-wrap:wrap}
+  #customize .face-hint,#customize .base-series-tip{display:none}
+  #customize .mobile-swipe-hint{
+    display:flex;justify-content:flex-end;align-items:center;gap:6px;
+    margin:0 0 8px;font-size:13px;font-weight:700;color:#365f70;
+  }
+  html[lang="en"] .mobile-swipe-hint .swipe-zh,
+  html[lang="zh-Hant"] .mobile-swipe-hint .swipe-en{display:none}
+  #customize .mobile-swipe-hint:has(+ #breedLibrary>.breed-column:only-child){display:none}
+  #customize :is(#ownerName,#ownerPhone,#ownerCountry,.phone-confirm-check,#ownerPhoneConfirmed){
+    scroll-margin-top:calc(64px + var(--mobile-preview-height,178px) + var(--mobile-nav-height,44px) + 16px);
+  }
 }
 </style>"""
 assert source.count("</head>") == 1
