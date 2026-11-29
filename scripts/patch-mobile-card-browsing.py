@@ -94,7 +94,7 @@ for target in ("firstError", "input?"):
     updated = target + ".scrollIntoView({block:matchMedia('(max-width:760px)').matches?'start':'center'});"
     if target == "input?":
         call += "input?.focus({preventScroll:true});"
-        updated = "(input?.closest('.phone-confirm-check')||input)?.scrollIntoView({block:matchMedia('(max-width:760px)').matches?'start':'center'});input?.focus({preventScroll:true});"
+        updated = "if(id==='ownerPhone'){input?.scrollIntoView({block:matchMedia('(max-width:760px)').matches?'start':'center'});input?.focus({preventScroll:true});}"
     assert source.count(call) == 1
     source = source.replace(call, updated)
 
