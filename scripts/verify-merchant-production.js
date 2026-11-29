@@ -32,10 +32,15 @@ async function verify(env = process.env) {
     has_table_privilege(current_user, 'public.tsun_order_review_images', 'INSERT') as can_save_images,
     has_table_privilege(current_user, 'public.tsun_order_review_images', 'SELECT') as can_read_images,
     has_table_privilege(current_user, 'public.tsun_order_reviews', 'SELECT') as can_read_paid_reviews,
+    has_table_privilege(current_user, 'public.tsun_merchant_order_labels', 'SELECT') and
+      has_table_privilege(current_user, 'public.tsun_merchant_order_labels', 'INSERT') and
+      has_table_privilege(current_user, 'public.tsun_merchant_order_labels', 'UPDATE') as can_save_labels,
+    not has_table_privilege('anon', 'public.tsun_merchant_order_labels', 'SELECT') as labels_are_private,
     not has_table_privilege('anon', 'public.tsun_order_review_images', 'SELECT') as image_table_is_private`;
   assert.equal(merchant.role, 'merchant_order_store');
   assert.ok(merchant.can_create && merchant.can_save_images && merchant.can_read_images &&
-    merchant.can_read_paid_reviews && merchant.image_table_is_private, 'Merchant database privileges are incomplete');
+    merchant.can_read_paid_reviews && merchant.image_table_is_private &&
+    merchant.can_save_labels && merchant.labels_are_private, 'Merchant database privileges are incomplete');
 
   assert.equal(env.MERCHANT_ORDER_REVIEW_ENABLED, '1');
   assert.equal(env.MERCHANT_ORDER_REVIEW_URL, 'https://www.8tsun8.com/merchant/orders');
@@ -59,11 +64,16 @@ async function verify(env = process.env) {
   const authenticated = await simulateRequest(handler, 'GET', {reviews: '1'}, null, login['Set-Cookie']);
   assert.equal(authenticated.status, 200, 'Merchant dashboard could not read the production database');
   assert.ok(Array.isArray(authenticated.body.orders), 'Merchant dashboard did not return an order list');
-  assert.ok(authenticated.body.orders.every(order => Number(order.order_number) > 0 && order.created_at),
-    'Merchant dashboard returned an order without its number or timestamp');
+  assert.ok(authenticated.body.orders.every(order => order.created_at && (
+    Number(order.order_number) > 0 ||
+    (order.order_number === null && order.order_number_pending && order.id && ['pending', 'paid'].includes(order.payment_status))
+  )), 'Merchant dashboard returned an order without its number or checkout reference');
   const sales = await simulateRequest(handler, 'GET', {sales: '1'}, null, login['Set-Cookie']);
   assert.equal(sales.status, 200, 'Merchant sales analytics could not read the production database');
   assert.ok(Number.isInteger(sales.body.order_count), 'Merchant sales analytics returned an invalid order count');
+  for (const field of ['online_received_cents', 'offline_received_cents', 'online_pending_cents']) {
+    assert.match(String(sales.body.receipts?.[field]), /^\d+$/, 'Merchant payment totals returned an invalid amount');
+  }
   assert.ok((env.SMTP_APP_PASSWORD || '').replace(/\s/g, ''), 'The merchant mail transport is not configured');
   console.log('Merchant production preflight passed: isolated roles, order history, sales analytics and paid-order permissions.');
 

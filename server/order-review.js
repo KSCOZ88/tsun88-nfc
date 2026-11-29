@@ -181,6 +181,7 @@ async function listReviews(sql, orderId = '', page = 1, payments = [], label = '
       and not exists (select 1 from public.tsun_production_jobs q where q.merchant_order_id = p.merchant_order_id)
   ), orders as (
     select e.merchant_order_id as id, e.payment_provider as provider, n.order_number,
+      (n.order_number is null and p.merchant_order_id is not null) as order_number_pending,
       case when e.payment_provider = 'merchant' then e.created_at
         else coalesce(p.created_at, q.created_at, e.created_at) end as created_at,
       q.status as queue_status, o.notification_status,
@@ -200,6 +201,7 @@ async function listReviews(sql, orderId = '', page = 1, payments = [], label = '
     left join payments p using (merchant_order_id)
     left join public.tsun_merchant_order_labels l using (merchant_order_id)
     where (${orderId} = '' or e.merchant_order_id = ${orderId})
+      and (n.order_number is not null or p.merchant_order_id is not null)
   )
   select * from orders where (${label} = '' or accounting_label = ${label})
   order by created_at desc, order_number desc nulls last, id
