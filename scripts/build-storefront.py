@@ -66,6 +66,10 @@ page = replace_once(page, "function begin(){\n      if(ticket!==serial||document
 page = replace_once(page, "const bytes=atob(voice.pcm);",
                     """const bytes=await loadVoicePcm(voice.pcmUrl);
           if(ticket!==serial||document.hidden||context.state!=='running')return;""")
+page = replace_once(page, "// Recordings are embedded; no network request or image decoding delays a click.",
+                    "// Download only the requested recording and reuse its decoded audio buffer.")
+page = replace_once(page, "catch(_){stop();onStart({...fallback,audible:false});}",
+                    "catch(_){if(ticket===serial){stop();onStart({...fallback,audible:false});}}")
 page = re.sub(r"bytes\.charCodeAt\((i\*2(?:\+1)?)\)", r"bytes[\1]", page)
 page = replace_once(page, "</head>", """<script>
 async function loadVoicePcm(url){
