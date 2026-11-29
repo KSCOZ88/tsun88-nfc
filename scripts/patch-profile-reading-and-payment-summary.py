@@ -25,7 +25,15 @@ replace(
 )
 replace('Math.min(position,metrics.readyAt)', 'position')
 
+replace(
+    '<div class="ts-book-series" id="tsunBookSeriesButtons" role="group" aria-label="按系列选择档案">',
+    '<h4 class="ts-book-series-title" id="tsunBookSeriesTitle" translate="no"><span class="ts-series-en">7 colour collections</span><span class="ts-series-zh">7 種配色色系</span></h4>'
+    '<div class="ts-book-series" id="tsunBookSeriesButtons" role="group" aria-labelledby="tsunBookSeriesTitle">',
+)
+
 replace('</head>', """<style>
+.ts-book-series-title{margin:14px 0 6px;text-align:center;font-size:16px;color:#24495d}
+html[lang="en"] .ts-series-zh,html[lang="zh-Hant"] .ts-series-en{display:none}
 #tsunEnterGate .ts-profile-story{height:auto;overflow:visible}
 #tsunProfileGlass{
   position:relative;inset:auto;animation:none;backdrop-filter:none;
