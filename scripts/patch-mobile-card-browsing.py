@@ -23,6 +23,24 @@ source = source[:start] + """  host.dataset.filterKey=filterKey;
   host.scrollLeft=scrollPosition;
 """ + source[end:]
 
+# Group cards by the existing size categories, using the same markup on desktop.
+start = source.index("  host.innerHTML=shown.length?shown.map(")
+end = source.index("  host.querySelectorAll('[data-breed-card]')", start)
+cards = source[start:end]
+cards = cards.replace("host.innerHTML=shown.length?shown.map(b=>{", "const renderCard=b=>{")
+cards = cards[:cards.index("  }).join('')")] + """  };
+  const sizes=['small','medium','large'];
+  const columns=sizes.map(size=>shown.filter(breed=>breed.size===size)).filter(group=>group.length);
+  host.innerHTML=columns.length
+    ? columns.map(group=>`<div class="breed-column">${group.map(renderCard).join('')}</div>`).join('')
+    : '<div class="breed-empty">没有找到匹配的犬种，换个关键词试试。</div>';
+"""
+source = source[:start] + cards + source[end:]
+
+start = source.index("  const frontDecorCount=state.decorItems.front.length;", source.index("function renderFrontSlotPage"))
+end = source.index("  host.innerHTML=", start)
+source = (source[:start] + source[end:]).replace("${frontDecorStatus}", "", 1)
+
 # Keep the original tab buttons and variant handlers. On phones the seven
 # collections share a native horizontal scroller, one vertical list per colour.
 start = source.index("  const activateSeries=series=>{")
@@ -71,18 +89,18 @@ source = source[:start] + """  const panes=Array.from(panel.querySelectorAll('[d
 """ + source[end:]
 
 style = """<style id="mobile-card-browsing">
-.base-series-rail{display:contents}
+.base-series-rail,.breed-column{display:contents}
 @media(max-width:760px){
   #customize #breedLibrary,#customize .base-series-rail{
     display:flex;position:relative;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
     overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
     scroll-snap-type:x mandatory;align-items:flex-start;gap:10px;padding:0 0 6px;
   }
-  #customize #breedLibrary>.breed-card,#customize .base-series-rail>.base-series{
+  #customize #breedLibrary>.breed-column,#customize .base-series-rail>.base-series{
     flex:0 0 calc(100% - 24px);min-width:0;box-sizing:border-box;scroll-snap-align:start;
   }
-  #customize #breedLibrary>.breed-card{content-visibility:visible}
-  #customize #breedLibrary>.breed-card:only-child{flex-basis:100%}
+  #customize #breedLibrary>.breed-column{display:grid;gap:10px}
+  #customize #breedLibrary>.breed-column:only-child{flex-basis:100%}
   #customize .base-series-head{flex-wrap:wrap}
 }
 </style>"""
