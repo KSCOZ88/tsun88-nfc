@@ -74,4 +74,4 @@ async function salesSummary(sql, options) {
   return summary;
 }
 
-module.exports = {salesItems, salesSummary};
+module.exports = {saleOptions, salesItems, salesSummary};

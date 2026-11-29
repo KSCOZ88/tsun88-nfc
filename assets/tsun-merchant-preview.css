@@ -409,7 +409,11 @@ html[data-merchant-preview="locked"] body > :not(#merchantLogin):not(script):not
   font-weight: 650;
 }
 
-.merchant-sales-filters :is(select, button) {
+.merchant-sales-filters label[hidden] {
+  display: none;
+}
+
+.merchant-sales-filters :is(select, input, button) {
   min-height: 2.75rem;
   padding: .5rem .75rem;
   border: 1px solid #c9dde3;
@@ -419,7 +423,7 @@ html[data-merchant-preview="locked"] body > :not(#merchantLogin):not(script):not
   font: inherit;
 }
 
-.merchant-sales-filters select {
+.merchant-sales-filters :is(select, input) {
   width: 100%;
   min-width: 0;
 }

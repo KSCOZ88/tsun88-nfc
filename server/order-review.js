@@ -158,34 +158,57 @@ async function publishPaidReview(provider, order, previews, env = process.env) {
 
 const historyPageSize = 100;
 
-async function listReviews(sql, orderId = '', page = 1) {
+async function listReviews(sql, orderId = '', page = 1, payments = [], label = '') {
   if (orderId !== '') checkOrderId(orderId);
-  return sql`with entries as (
+  return sql`with payments as (
+    select * from jsonb_to_recordset(${JSON.stringify(payments)}::jsonb) as p(
+      merchant_order_id text, provider text, status text, amount_cents integer,
+      created_at timestamptz, pet_name text)
+  ), entries as (
     select merchant_order_id, payment_provider, created_at from public.tsun_order_reviews
+      where not exists (select 1 from public.tsun_merchant_orders o
+        where o.merchant_order_id = tsun_order_reviews.merchant_order_id)
     union all
     select merchant_order_id, 'merchant', created_at from public.tsun_merchant_orders
     union all
     select q.merchant_order_id, q.payment_provider, q.created_at from public.tsun_production_jobs q
       where not exists (select 1 from public.tsun_order_reviews r where r.merchant_order_id = q.merchant_order_id)
       and not exists (select 1 from public.tsun_merchant_orders o where o.merchant_order_id = q.merchant_order_id)
+    union all
+    select p.merchant_order_id, p.provider, p.created_at from payments p
+      where not exists (select 1 from public.tsun_order_reviews r where r.merchant_order_id = p.merchant_order_id)
+      and not exists (select 1 from public.tsun_merchant_orders o where o.merchant_order_id = p.merchant_order_id)
+      and not exists (select 1 from public.tsun_production_jobs q where q.merchant_order_id = p.merchant_order_id)
+  ), orders as (
+    select e.merchant_order_id as id, e.payment_provider as provider, n.order_number,
+      case when e.payment_provider = 'merchant' then e.created_at
+        else coalesce(p.created_at, q.created_at, e.created_at) end as created_at,
+      q.status as queue_status, o.notification_status,
+      coalesce(o.order_details->'items'->0->>'petName', r.items->0->>'petName', p.pet_name) as pet_name,
+      coalesce(l.label, case when e.merchant_order_id like 'TEST-%' then 'test'
+        when e.payment_provider = 'merchant' then 'offline' else 'online' end) as accounting_label,
+      l.offline_status, l.offline_received_cents,
+      case when r.merchant_order_id is not null or q.payment_provider in ('stripe', 'paypal', 'airwallex')
+        then 'paid' else p.status end as payment_status,
+      case when p.status = 'paid' or (r.merchant_order_id is null and q.merchant_order_id is null)
+        then p.amount_cents end as payment_amount_cents
+    from entries e
+    left join public.tsun_order_numbers n using (merchant_order_id)
+    left join public.tsun_merchant_orders o using (merchant_order_id)
+    left join public.tsun_order_reviews r using (merchant_order_id)
+    left join public.tsun_production_jobs q using (merchant_order_id)
+    left join payments p using (merchant_order_id)
+    left join public.tsun_merchant_order_labels l using (merchant_order_id)
+    where (${orderId} = '' or e.merchant_order_id = ${orderId})
   )
-  select e.merchant_order_id as id, e.payment_provider as provider, n.order_number,
-    case when e.payment_provider = 'merchant' then e.created_at else coalesce(q.created_at, e.created_at) end as created_at,
-    q.status as queue_status,
-    coalesce(o.order_details->'items'->0->>'petName', r.items->0->>'petName') as pet_name,
-    o.notification_status
-  from entries e
-  join public.tsun_order_numbers n using (merchant_order_id)
-  left join public.tsun_merchant_orders o using (merchant_order_id)
-  left join public.tsun_order_reviews r using (merchant_order_id)
-  left join public.tsun_production_jobs q using (merchant_order_id)
-  where (${orderId} = '' or e.merchant_order_id = ${orderId})
-  order by created_at desc, n.order_number desc limit ${historyPageSize + 1} offset ${(page - 1) * historyPageSize}`;
+  select * from orders where (${label} = '' or accounting_label = ${label})
+  order by created_at desc, order_number desc nulls last, id
+  limit ${historyPageSize + 1} offset ${(page - 1) * historyPageSize}`;
 }
 
-async function loadReview(sql, orderId) {
+async function loadReview(sql, orderId, payments) {
   checkOrderId(orderId);
-  const [row] = await listReviews(sql, orderId);
+  const [row] = await listReviews(sql, orderId, 1, payments);
   if (!row) throw fail(404, 'order_missing');
   const [merchant] = row.provider === 'merchant' ? await sql`select profile_slugs, order_details->'items' as items,
     order_details, notification_message->'delivery' as delivery

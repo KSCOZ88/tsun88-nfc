@@ -5,7 +5,8 @@ const {escape, safeUrl} = require('./email-template');
 const {GMAIL_ADDRESS, sendGmail} = require('./gmail-mailer');
 const {historyPageSize, saveMerchantImages, loadMerchantPrintFiles, listReviews, loadReview, loadImage, printFiles} = require('./order-review');
 const {postgres} = require('./postgres');
-const {salesSummary} = require('./merchant-sales');
+const {saleOptions, salesSummary} = require('./merchant-sales');
+const {labels, onlinePayments, receiptSummary, saveOrderLabel} = require('./merchant-order-labels');
 const {shippingLabelAttachment, shippingLabelPrintTip} = require('./shipping-label');
 const {completeHongKongAddress} = require('./hong-kong-district');
 const paidAssets = require('./paid-production-assets');
@@ -399,7 +400,7 @@ async function sendCustomerOrderCopy(sql, detail, origin) {
   return {notificationStatus:result.sent?'sent':'pending'};
 }
 
-function makeHandler({getConfig = configuration, getDb = postgres} = {}) {
+function makeHandler({getConfig = configuration, getDb = postgres, getPayments = onlinePayments} = {}) {
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -407,6 +408,7 @@ function makeHandler({getConfig = configuration, getDb = postgres} = {}) {
       const config = getConfig();
       const authenticated = isSignedIn(req.headers.cookie, config);
       const preview = config.preview !== false;
+      const payments = id => preview ? [] : getPayments(id);
       const origin = 'https://' + req.headers.host;
       if (req.method === 'GET') {
         if (req.query?.profile) {
@@ -443,14 +445,14 @@ function makeHandler({getConfig = configuration, getDb = postgres} = {}) {
             return res.status(200).send(Buffer.from(file.content,'base64'));
           }
           if (req.query.review) {
-            const detail = await loadReview(sql, req.query.review);
+            const detail = await loadReview(sql, req.query.review, await payments(req.query.review));
             const {merchant, paid, ...review} = detail;
             const profiles = merchant ? profileLinks({profile_slugs: merchant.profile_slugs,
               order_details: {items: merchant.items}}, origin, preview) : paid?.profiles || [];
             const items = merchant?.items || paid?.items || [];
             let production = {};
             if (merchant) production.delivery = deliveryFields(await merchantOrderDelivery(sql,merchant));
-            else if (!preview) {
+            else if (!preview && review.payment_status !== 'pending') {
               try {
                 production = await paidAssets.loadPaidProduction(review.provider,review.id,{includeDesigns:true});
               }
@@ -461,13 +463,22 @@ function makeHandler({getConfig = configuration, getDb = postgres} = {}) {
             }
             return res.status(200).json({...review, profiles, items,...production,quantity:production.quantity||items.length||null});
           }
-          if (req.query.sales === '1') return res.status(200).json(await salesSummary(sql, req.query));
+          if (req.query.sales === '1') {
+            const {days} = saleOptions(req.query);
+            const [summary, receipts] = await Promise.all([
+              salesSummary(sql, req.query),
+              Promise.resolve(payments()).then(records => receiptSummary(sql, records, days))
+            ]);
+            return res.status(200).json({...summary, receipts});
+          }
           const requested = req.query.page ?? '1';
           if (typeof requested !== 'string' || !/^[1-9][0-9]{0,5}$/.test(requested)) {
             throw failure(422, 'invalid_history_page');
           }
           const page = Number(requested);
-          const rows = await listReviews(sql, '', page);
+          const label = req.query.label ?? '';
+          if (label !== '' && !labels.has(label)) throw failure(422, 'invalid_order_label');
+          const rows = await listReviews(sql, '', page, await payments(), label);
           return res.status(200).json({orders: rows.slice(0, historyPageSize), page, hasMore: rows.length > historyPageSize});
         }
         return res.status(200).json({authenticated, preview});
@@ -490,6 +501,12 @@ function makeHandler({getConfig = configuration, getDb = postgres} = {}) {
       if (!authenticated) throw failure(401, 'sign_in_required');
       const sql = getDb(config.connection);
       const {action, order, review, orderId, tagNumber, previews} = req.body || {};
+      if (action === 'save-order-label') {
+        if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,120}$/.test(orderId)) throw failure(422, 'invalid_id');
+        const [existing] = await listReviews(sql, orderId, 1, await payments(orderId));
+        if (!existing) throw failure(404, 'order_missing');
+        return res.status(200).json(await saveOrderLabel(sql, orderId, req.body));
+      }
       if (action === 'recover-production-assets') {
         if (preview) throw failure(404,'not_available');
         const detail = await loadReview(sql,orderId);

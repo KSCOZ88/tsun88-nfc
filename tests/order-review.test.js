@@ -7,6 +7,7 @@ const {inflateSync} = require('node:zlib');
 const {completeHongKongAddress, hongKongAddressParts} = require('../server/hong-kong-district');
 const {combinePrintSides} = require('../server/print-layout');
 const {salesItems, salesSummary} = require('../server/merchant-sales');
+const {preferredPayments, saveOrderLabel} = require('../server/merchant-order-labels');
 const {listReviews, storePaidReview, publishPaidReview, saveMerchantImages, loadMerchantPrintFiles} = require('../server/order-review');
 const {notifyReviewedOrder, makeHandler, signIn, merchantDeliveryDetails, profileLinks, buildMerchantMessage} = require('../server/merchant-preview');
 
@@ -232,7 +233,7 @@ test('order details and production downloads require a merchant session before a
     opened++;
     return async strings => {
       const statement = strings.join('');
-      if (statement.includes('with entries')) return [{id,provider:'merchant'}];
+      if (statement.includes('select * from orders')) return [{id,provider:'merchant'}];
       if (statement.includes('select profile_slugs')) return [{profile_slugs:['ABCDEF012345'],items:[{petName:'Lucky'}],delivery}];
       if (statement.includes('select tag_number')) return [];
       if (statement.includes("side in ('print_front', 'print_back')"))
@@ -309,11 +310,33 @@ test('sales filters pass only explicitly supported sources and Hong Kong date ra
 
 test('order history sorts by the newest order time before paginating and keeps permanent order numbers', async () => {
   const sql = async (strings, ...values) => {
-    assert.match(strings.join('?'), /order by created_at desc, n\.order_number desc limit \? offset \?/);
+    assert.match(strings.join('?'), /order by created_at desc, order_number desc nulls last, id\s+limit \? offset \?/);
     assert.deepEqual(values.slice(-2), [101, 100]);
     return [{order_number: '3'}];
   };
   assert.deepEqual(await listReviews(sql, '', 2), [{order_number: '3'}]);
+});
+
+test('a paid checkout replaces pending attempts and pending attempts use the latest provider', () => {
+  const paid = {merchant_order_id: 'one', status: 'paid', provider: 'stripe', created_at: '2026-11-29T06:00:00Z'};
+  const pending = {...paid, status: 'pending', provider: 'paypal', created_at: '2026-11-29T07:00:00Z'};
+  const other = {...pending, merchant_order_id: 'two'};
+  const newer = {...other, provider: 'airwallex', created_at: '2026-11-29T08:00:00Z'};
+  assert.deepEqual(preferredPayments([pending, other, newer, paid]), [paid, newer]);
+});
+
+test('offline receipts store exact HKD cents and clear them when the label or offline status changes', async () => {
+  const sql = async (_strings, _id, label, status, cents) => [{label, status, cents}];
+  assert.deepEqual(await saveOrderLabel(sql, id, {label: 'offline', offlineStatus: 'paid', offlineAmount: '299.05'}),
+    {label: 'offline', status: 'paid', cents: 29905});
+  assert.deepEqual(await saveOrderLabel(sql, id, {label: 'offline', offlineStatus: 'made_unpaid', offlineAmount: '299.05'}),
+    {label: 'offline', status: 'made_unpaid', cents: null});
+  assert.deepEqual(await saveOrderLabel(sql, id, {label: 'test', offlineStatus: 'paid', offlineAmount: '299.05'}),
+    {label: 'test', status: null, cents: null});
+  for (const offlineAmount of ['0.00', '299.005', '2e2', '-1']) {
+    await assert.rejects(saveOrderLabel(sql, id, {label: 'offline', offlineStatus: 'paid', offlineAmount}),
+      {code: 'invalid_offline_amount'});
+  }
 });
 
 test('merchant email shows the named profile URL, selected palette and saved checkout language', () => {

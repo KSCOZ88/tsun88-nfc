@@ -18,6 +18,10 @@
   const salesView = !orderId && params.get('view') === 'sales';
   const period = ['7', '30', '90', 'all'].includes(params.get('days')) ? params.get('days') : '30';
   const source = ['all', 'online', 'merchant'].includes(params.get('source')) ? params.get('source') : 'all';
+  const labelFilter = ['test', 'offline', 'online'].includes(params.get('label')) ? params.get('label') : '';
+  const money = cents => 'HK$' + (Number(cents) / 100).toLocaleString('en-HK', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
   const dateTime = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
@@ -207,11 +211,42 @@
   }
 
   function orderNumber(order) {
-    return order.order_number ? '#' + order.order_number : '—';
+    return order.order_number ? '#' + order.order_number : order.id;
+  }
+
+  function orderLabels() {
+    return [
+      ['test', local('測試訂單', 'Test order')], ['offline', local('線下訂單', 'Offline order')],
+      ['online', local('線上訂單', 'Online order')]
+    ];
+  }
+
+  function offlineStatuses() {
+    return [
+      ['not_made', local('未製作', 'Not made')], ['made_unpaid', local('已製作未付款', 'Made, unpaid')],
+      ['paid', local('已付款', 'Paid')]
+    ];
+  }
+
+  function accountingStatus(order) {
+    if (order.accounting_label === 'offline') {
+      return new Map(offlineStatuses()).get(order.offline_status) || local('待標記', 'Status needed');
+    }
+    if (order.accounting_label === 'online') {
+      if (order.payment_status === 'paid') return local('已付款', 'Paid');
+      if (order.payment_status === 'pending') return local('待付款', 'Awaiting payment');
+    }
+    return '—';
   }
 
   function showList({orders, page: current, hasMore}) {
-    const blocks = [];
+    const filters = element('form');
+    filters.className = 'merchant-sales-filters';
+    filters.action = historyUrl;
+    filters.append(filterField('label', local('訂單標籤', 'Order label'), [
+      ['', local('全部訂單', 'All orders')], ...orderLabels()
+    ], labelFilter), element('button', local('套用', 'Apply')));
+    const blocks = [filters];
     if (orders.length) {
       const frame = element('div');
       frame.className = 'merchant-history-table';
@@ -222,18 +257,22 @@
       const header = table.createTHead().insertRow();
       for (const title of [
         local('訂單編號', 'Order #'), local('下單日期及時間（香港）', 'Date and time (HKT)'),
-        local('寵物', 'Pet'), local('來源', 'Source'), local('生產狀態', 'Queue status')
+        local('寵物', 'Pet'), local('標籤', 'Label'), local('付款／製作狀態', 'Payment / production'),
+        local('來源', 'Source'), local('生產狀態', 'Queue status')
       ]) {
         const column = element('th', title);
         column.scope = 'col';
         header.append(column);
       }
       const body = table.createTBody();
+      const names = new Map(orderLabels());
       for (const order of orders) {
         const row = body.insertRow();
         row.insertCell().append(link(orderUrl(order.id), orderNumber(order)));
         row.insertCell().append(orderTime(order.created_at));
         row.insertCell().textContent = order.pet_name || '—';
+        row.insertCell().textContent = names.get(order.accounting_label) || '—';
+        row.insertCell().textContent = accountingStatus(order);
         row.insertCell().textContent = providerName(order.provider);
         row.insertCell().textContent = queueStatus(order.queue_status);
       }
@@ -245,9 +284,10 @@
     if (current > 1 || hasMore) {
       const navigation = element('nav');
       navigation.setAttribute('aria-label', local('訂單分頁', 'Order pages'));
-      if (current > 1) navigation.append(link(historyUrl + '?page=' + (current - 1), local('上一頁', 'Previous')));
+      const pageUrl = number => historyUrl + '?' + new URLSearchParams({page: number, label: labelFilter});
+      if (current > 1) navigation.append(link(pageUrl(current - 1), local('上一頁', 'Previous')));
       navigation.append(element('span', local('第 ' + current + ' 頁', 'Page ' + current)));
-      if (hasMore) navigation.append(link(historyUrl + '?page=' + (current + 1), local('下一頁', 'Next')));
+      if (hasMore) navigation.append(link(pageUrl(current + 1), local('下一頁', 'Next')));
       blocks.push(navigation);
     }
     content.replaceChildren(...blocks);
@@ -338,6 +378,30 @@
   }
 
   function showSales(summary) {
+    const receipts = element('section');
+    receipts.append(element('h2', local('收款統計', 'Payment totals')));
+    const amounts = element('dl');
+    amounts.className = 'merchant-sales-metrics';
+    for (const [label, cents] of [
+      [local('線上收款金額', 'Online payments received'), summary.receipts.online_received_cents],
+      [local('線下收款金額', 'Offline payments received'), summary.receipts.offline_received_cents],
+      [local('線上待付款金額', 'Online payments pending'), summary.receipts.online_pending_cents]
+    ]) {
+      const amount = element('div');
+      amount.append(element('dt', label), element('dd', money(cents)));
+      amounts.append(amount);
+    }
+    const receiptScope = element('p', local(
+      '按香港下單日期統計。線上待付款按已建立的付款單計算。測試訂單不計入。來源篩選只適用於下方銷售圖表和訂單數量。',
+      'Totals use the order date in Hong Kong. Online pending totals use saved checkout attempts. Test orders are excluded. The source filter applies to the order counts and charts below.'));
+    receiptScope.className = 'merchant-sales-scope';
+    receipts.append(amounts, receiptScope);
+    if (summary.receipts.paid_without_amount) receipts.append(element('p', local(
+      summary.receipts.paid_without_amount + ' 筆已確認的線上付款缺少金額記錄。',
+      summary.receipts.paid_without_amount + ' confirmed online payment(s) have no recorded amount.')));
+    if (summary.receipts.offline_without_status) receipts.append(element('p', local(
+      summary.receipts.offline_without_status + ' 筆線下訂單待標記狀態。',
+      summary.receipts.offline_without_status + ' offline order(s) need a status.')));
     const metrics = element('dl');
     metrics.className = 'merchant-sales-metrics';
     for (const [label, count] of [
@@ -381,7 +445,63 @@
       const selected = content.querySelector('select[name=' + field + ']');
       if (selected) filters.elements.namedItem(field).value = selected.value;
     }
-    content.replaceChildren(filters, metrics, ...(peakText ? [peakText] : []), grid, scope);
+    content.replaceChildren(filters, receipts, metrics, ...(peakText ? [peakText] : []), grid, scope);
+  }
+
+  function orderLabelForm(order) {
+    const section = element('section');
+    section.className = 'merchant-order-details';
+    const form = element('form');
+    form.className = 'merchant-sales-filters';
+    const category = filterField('label', local('類型', 'Type'), orderLabels(), order.accounting_label);
+    const offline = filterField('offlineStatus', local('線下狀態', 'Offline status'), [
+      ['', local('請選擇', 'Choose a status')], ...offlineStatuses()
+    ], order.offline_status || '');
+    const amount = element('label', local('實收金額（HK$）', 'Amount received (HK$)'));
+    const amountInput = element('input');
+    amountInput.name = 'offlineAmount';
+    amountInput.inputMode = 'decimal';
+    amountInput.placeholder = '299.00';
+    amountInput.value = order.offline_received_cents ? (Number(order.offline_received_cents) / 100).toFixed(2) : '';
+    amount.append(amountInput);
+    const save = element('button', local('保存標籤', 'Save label'));
+    save.type = 'submit';
+    const message = element('p');
+    message.setAttribute('role', 'status');
+    const payment = element('p');
+    function update() {
+      const online = form.elements.label.value === 'online';
+      const isOffline = form.elements.label.value === 'offline';
+      offline.hidden = !isOffline;
+      form.elements.offlineStatus.required = isOffline;
+      amount.hidden = !isOffline || form.elements.offlineStatus.value !== 'paid';
+      amountInput.required = !amount.hidden;
+      payment.hidden = !online;
+      const state = accountingStatus({...order, accounting_label: 'online'});
+      payment.textContent = state + (order.payment_amount_cents == null ? '' : ' · ' + money(order.payment_amount_cents));
+    }
+    form.append(category, offline, amount, save);
+    form.addEventListener('change', update);
+    update();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      save.disabled = true;
+      message.textContent = '';
+      try {
+        const fields = Object.fromEntries(new FormData(form));
+        const saved = await request('', {...fields, action: 'save-order-label', orderId: order.id});
+        Object.assign(order, saved);
+        message.textContent = local('標籤已保存。', 'Label saved.');
+      } catch (error) {
+        message.textContent = error.code === 'invalid_offline_amount'
+          ? local('請輸入大於零的港幣金額，最多兩位小數。', 'Enter a positive HKD amount with up to two decimal places.')
+          : local('暫時未能保存。請重試。', 'Could not save the label. Try again.');
+      } finally {
+        save.disabled = false;
+      }
+    });
+    section.append(element('h2', local('訂單標籤', 'Order label')), form, payment, message);
+    return section;
   }
 
   function showDetail(order) {
@@ -599,7 +719,7 @@
         print.append(restore);
       }
     }
-    const blocks = [info, overview, print, tags];
+    const blocks = [info, orderLabelForm(order), overview, print, tags];
     const operations = element('section');
     operations.className = 'merchant-order-operations';
     operations.append(element('h2',local('郵件操作','Order email')));
@@ -658,7 +778,7 @@
       else {
         const current = params.get('page');
         const pageQuery = current && /^[1-9][0-9]{0,5}$/.test(current) ? '&page=' + current : '';
-        result = await request('&reviews=1' + pageQuery);
+        result = await request('&reviews=1' + pageQuery + (labelFilter ? '&label=' + labelFilter : ''));
       }
       report();
       render();
