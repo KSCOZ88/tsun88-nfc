@@ -19,8 +19,9 @@
   const period = ['7', '30', '90', 'all'].includes(params.get('days')) ? params.get('days') : '30';
   const source = ['all', 'online', 'merchant'].includes(params.get('source')) ? params.get('source') : 'all';
   const labelFilter = ['test', 'offline', 'online'].includes(params.get('label')) ? params.get('label') : '';
-  const statusFilter = ['paid', 'pending', 'not_made', 'made_unpaid', 'unmarked'].includes(params.get('status'))
-    ? params.get('status') : '';
+  const requestedStatus = params.get('status') || '';
+  const statusFilter = historyStatusOptions(labelFilter).some(([value]) => value === requestedStatus) ? requestedStatus : '';
+  const resetStatusFilter = Boolean(requestedStatus && !statusFilter);
   const money = cents => 'HK$' + (Number(cents) / 100).toLocaleString('en-HK', {
     minimumFractionDigits: 2, maximumFractionDigits: 2
   });
@@ -255,6 +256,26 @@
     ];
   }
 
+  function historyStatusOptions(label) {
+    const options = [['', local('全部狀態', 'All statuses')]];
+    if (label === 'test') return options;
+    if (!label || label === 'online') {
+      options.push(
+        ['paid', label
+          ? local('已付款', 'Paid')
+          : local('已付款（線上／線下）', 'Paid (online or offline)')],
+        ['pending', local('線上待付款', 'Online awaiting payment')]
+      );
+    }
+    if (!label || label === 'offline') {
+      options.push(
+        ...offlineStatuses().filter(([value]) => value !== 'paid' || label === 'offline'),
+        ['unmarked', local('線下待標記', 'Offline status needed')]
+      );
+    }
+    return options;
+  }
+
   function orderStatus(order) {
     if (order.accounting_label === 'offline') return order.offline_status || 'unmarked';
     if (order.accounting_label === 'online') return order.payment_status;
@@ -280,17 +301,25 @@
     const filters = element('form');
     filters.className = 'merchant-sales-filters merchant-history-filters';
     filters.action = historyUrl;
-    filters.append(filterField('label', local('訂單標籤', 'Order label'), [
+    const category = filterField('label', local('訂單標籤', 'Order label'), [
       ['', local('全部標籤', 'All labels')], ...orderLabels()
-    ], labelFilter), filterField('status', local('付款／製作狀態', 'Payment / production status'), [
-      ['', local('全部狀態', 'All statuses')],
-      ['paid', local('已付款（線上／線下）', 'Paid (online or offline)')],
-      ['pending', local('線上待付款', 'Online awaiting payment')],
-      ...offlineStatuses().filter(([value]) => value !== 'paid'),
-      ['unmarked', local('線下待標記', 'Offline status needed')]
-    ], statusFilter), element('button', local('篩選訂單', 'Filter orders')));
+    ], labelFilter);
+    const statusField = filterField('status', local('付款／製作狀態', 'Payment / production status'),
+      historyStatusOptions(labelFilter), statusFilter);
+    const categorySelect = category.querySelector('select');
+    const statusSelect = statusField.querySelector('select');
+    statusSelect.disabled = labelFilter === 'test';
+    categorySelect.addEventListener('change', () => {
+      setSelectOptions(statusSelect, historyStatusOptions(categorySelect.value), statusSelect.value);
+      statusSelect.disabled = categorySelect.value === 'test';
+    });
+    filters.append(category, statusField, element('button', local('篩選訂單', 'Filter orders')));
     if (labelFilter || statusFilter) filters.append(link(historyUrl, local('清除篩選', 'Clear filters')));
     const blocks = [filters];
+    if (resetStatusFilter) blocks.push(element('p', local(
+      '原先選擇的狀態不適用於此訂單標籤，已改為顯示全部狀態。',
+      'The previous status does not apply to this order label. Showing all statuses.'
+    )));
     if (orders.length) {
       const frame = element('div');
       frame.className = 'merchant-history-table';
@@ -340,13 +369,17 @@
   function selectField(name, options, selected) {
     const select = element('select');
     select.name = name;
-    for (const [value, caption] of options) {
+    setSelectOptions(select, options, selected);
+    return select;
+  }
+
+  function setSelectOptions(select, options, selected) {
+    select.replaceChildren(...options.map(([value, caption]) => {
       const option = element('option', caption);
       option.value = value;
-      select.append(option);
-    }
-    select.value = selected;
-    return select;
+      return option;
+    }));
+    select.value = options.some(([value]) => value === selected) ? selected : options[0][0];
   }
 
   function filterField(name, title, options, selected) {
@@ -943,7 +976,7 @@
       if (orderId) result = await request('&review=' + encodeURIComponent(orderId));
       else if (salesView) result = await request('&sales=1&days=' + period + '&source=' + source);
       else {
-        const current = params.get('page');
+        const current = resetStatusFilter ? '' : params.get('page');
         const query = historyFilters(current && /^[1-9][0-9]{0,5}$/.test(current) ? current : '');
         query.set('reviews', '1');
         result = await request('&' + query);
