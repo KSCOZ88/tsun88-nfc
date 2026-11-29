@@ -59,10 +59,20 @@
   const qrImage=el('img');
   const qrInstructions=el('p');
   const qrStatus=el('p');qrStatus.setAttribute('role','status');
-  const saveQr=el('a','secondary tsun-save-payment-code');
-  saveQr.download='8TSUN8-payment-code.png';
+  const saveQr=el('button','secondary tsun-save-payment-code');
+  saveQr.type='button';
   saveQr.hidden=true;
   qrBox.append(qrInstructions,qrImage,saveQr,qrStatus);
+  const saveDialog=el('dialog');saveDialog.id='tsunPaymentImageDialog';
+  saveDialog.setAttribute('aria-labelledby','tsunPaymentImageTitle');
+  saveDialog.setAttribute('aria-describedby','tsunPaymentImageHelp');
+  const saveTitle=el('h3');saveTitle.id='tsunPaymentImageTitle';
+  const saveHelp=el('p');saveHelp.id='tsunPaymentImageHelp';
+  const saveImage=el('img');
+  const closeSave=el('button','secondary');closeSave.type='button';
+  saveDialog.append(saveTitle,saveHelp,saveImage,closeSave);
+  document.body.append(saveDialog);
+  closeSave.addEventListener('click',closeSaveDialog);
   const changeMethod=el('button','secondary tsun-method-recover');
   changeMethod.type='button';
   changeMethod.addEventListener('click',()=>switchPayment('card'));
@@ -83,8 +93,63 @@
   let qrOrder;
   let qrExpires=0;
   let checkingSession;
+  let qrPhoto;
+  let qrPhotoSource='';
+  let sharingPhoto=false;
   const os=mobileOS();
   const qrEndpoint=method=>'/api/airwallex-create-session?channel=fps&paymentMethod='+encodeURIComponent(method);
+  function closeSaveDialog(){
+   if(saveDialog.open)saveDialog.close();
+   saveImage.removeAttribute('src');
+  }
+  function clearQrPhoto(){
+   qrPhoto=undefined;qrPhotoSource='';
+   closeSaveDialog();
+  }
+  function prepareQrPhoto(source){
+   clearQrPhoto();
+   if(!os||typeof source!=='string'||!source.startsWith('data:image/png;base64,'))return;
+   qrPhotoSource=source;
+   // Prepare the file before the tap. Awaiting a fetch during the tap can lose
+   // the transient user activation required by iOS's native share sheet.
+   try{
+    const bytes=Uint8Array.from(atob(source.slice(source.indexOf(',')+1)),c=>c.charCodeAt(0));
+    qrPhoto=new File([bytes],'8TSUN8-payment-code.png',{type:'image/png'});
+   }catch{ /* The real image remains available for native long-press saving. */ }
+  }
+  function currentQrPhoto(){
+   return Boolean(qrPhotoSource&&qrOrder===checkoutOrder()&&pendingAirwallex(qrOrder)
+    &&directMethod(qrOrder)&&!qrOrder.airwallexWalletRedirect&&Date.now()<qrExpires);
+  }
+  function openSaveImage(){
+   if(!currentQrPhoto())return;
+   if(typeof saveDialog.showModal!=='function'){
+    // Older browsers can still save the visible image with their native menu.
+    qrImage.scrollIntoView({block:'center',behavior:'smooth'});
+    return;
+   }
+   saveImage.src=qrPhotoSource;
+   if(!saveDialog.open)saveDialog.showModal();
+  }
+  saveQr.addEventListener('click',async()=>{
+   if(sharingPhoto)return;
+   if(!currentQrPhoto()){clearQrPhoto();refresh();return;}
+   const source=qrPhotoSource;
+   try{
+    if(!qrPhoto||typeof navigator.share!=='function'||typeof navigator.canShare!=='function'
+      ||!navigator.canShare({files:[qrPhoto]})){
+     openSaveImage();return;
+    }
+    sharingPhoto=true;saveQr.disabled=true;
+    // Share only an image, not a URL or a download. The OS chooses the available
+    // actions; a resolved share promise does not prove a photo was saved.
+    await navigator.share({files:[qrPhoto]});
+   }catch(error){
+    if(error?.name!=='AbortError'&&source===qrPhotoSource)openSaveImage();
+   }finally{
+    sharingPhoto=false;refresh();
+   }
+  });
   const nodes=[];
   for(const choice of available){
    const b=el('button','tsun-method-option');b.type='button';b.dataset.tsunMethod=choice.id;b.setAttribute('role','radio');
@@ -152,12 +217,19 @@
    }
    foot.textContent=msg('付款由安全支付服務商處理','Payments processed securely');
    qrInstructions.textContent=os
-    ?msg('儲存或長按二維碼。在支援相簿匯入的付款 App 選取圖片，核對金額後付款。','Save or press and hold the QR code. Import it in a supported payment app and check the amount before paying.')
+    ?msg('點下方按鈕後選「儲存影像」，或長按二維碼儲存圖片。再到付款 App 從相簿選取，核對金額後付款。','Tap below and choose Save Image, or touch and hold the QR code to save it. Then select it from Photos in your payment app and check the amount.')
     :msg('請在付款 App 確認金額後付款。','Check the amount in your app before approving payment.');
    qrImage.alt=msg('付款二維碼','Payment QR code');
    qrBox.hidden=!active||qrOrder!==order||resumedWallet;
-   saveQr.textContent=msg('儲存付款二維碼','Save payment QR code');
-   saveQr.hidden=qrBox.hidden||!os||qrImage.hidden||!saveQr.hasAttribute('href');
+   if(qrPhotoSource&&!currentQrPhoto())clearQrPhoto();
+   saveQr.textContent=os==='ios'?msg('儲存至相片','Save to Photos'):msg('儲存圖片','Save image');
+   saveQr.hidden=qrBox.hidden||!os||qrImage.hidden||!qrPhotoSource;
+   saveQr.disabled=sharingPhoto;
+   saveTitle.textContent=saveQr.textContent;
+   saveHelp.textContent=msg('長按下方二維碼，再選「儲存影像」或「加入相片」。儲存後關閉此視窗，回到付款 App 從相簿選取。',
+    'Touch and hold the QR code below, then choose Save Image or Save to Photos. Close this window after saving, then select the image from Photos in your payment app.');
+   saveImage.alt=qrImage.alt;
+   closeSave.textContent=msg('返回付款','Back to payment');
    changeMethod.hidden=!pending;
    changeMethod.disabled=openingPayment;
    changeMethod.textContent=msg('更換付款方式','Change payment method');
@@ -237,7 +309,7 @@
     history.replaceState({},document.title,'/?checkout_resume='+encodeURIComponent(id));
     qrOrder=null;
     qrImage.removeAttribute('src');
-    saveQr.removeAttribute('href');
+    clearQrPhoto();
     selected=next;
     warning.textContent='';
     refresh();
@@ -254,6 +326,7 @@
   }
   async function openDirectPayment(order,choice){
    clearTimeout(qrTimer);
+   clearQrPhoto();
    order.airwallexQrMethod=choice.qr;order.airwallexSelectedMethod=choice.id;
    if(choice.qr==='fps')order.airwallexFpsStarted=true;
    updateStoredOrder(order);
@@ -275,10 +348,9 @@
     return;
    }
    qrImage.hidden=!result.qrImage;
-   saveQr.removeAttribute('href');
    if(result.qrImage){
     qrImage.src=result.qrImage;
-    if(os&&result.qrImage.startsWith('data:image/png;base64,'))saveQr.href=result.qrImage;
+    prepareQrPhoto(result.qrImage);
     if(os&&choice.qr!=='fps')warning.textContent=msg('未能直接開啟付款 App。可儲存二維碼付款或更換付款方式。',
      'The app could not be opened directly. Save the QR code or choose another payment method.');
    }

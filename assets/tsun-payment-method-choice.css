@@ -24,10 +24,18 @@
 #tsunSpecificPaymentMethods .tsun-method-recover{display:block;width:100%;margin-top:10px}
 #tsunSpecificPaymentMethods .tsun-method-recover[hidden]{display:none}
 #tsunSpecificPaymentMethods .tsun-fps-qr{text-align:center;margin-top:14px;padding:12px;background:#fff;border:1px solid #d9e2de;border-radius:12px}
-#tsunSpecificPaymentMethods .tsun-fps-qr img{max-width:100%;height:auto}
-#tsunSpecificPaymentMethods .tsun-save-payment-code{display:block;width:fit-content;margin:8px auto 0;text-decoration:none}
+#tsunSpecificPaymentMethods .tsun-fps-qr img{max-width:100%;height:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#tsunSpecificPaymentMethods .tsun-save-payment-code{display:block;width:fit-content;max-width:100%;min-height:44px;margin:8px auto 0;padding:10px 20px;background:#fff;color:#234b3f;border:1px solid #97aaa2;border-radius:24px;font-family:inherit;font-size:15px;font-weight:600;line-height:1.4;cursor:pointer;text-decoration:none}
+#tsunSpecificPaymentMethods .tsun-save-payment-code:disabled{opacity:.6;cursor:wait}
 #tsunSpecificPaymentMethods .tsun-save-payment-code[hidden]{display:none}
 #tsunSpecificPaymentMethods .tsun-fps-qr p{font-size:13px;margin:7px 0}
 #tsunSpecificPaymentMethods .tsun-method-footnote{display:flex;align-items:center;justify-content:center;gap:7px;color:#687b75;font-size:11px;margin-top:11px}
 #tsunSpecificPaymentMethods #tsunMethodWarning:not(:empty){display:block;background:#fff5e8;border:1px solid #ead3b2;padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.5;margin-top:12px}
+#tsunPaymentImageDialog{position:fixed;inset:0;box-sizing:border-box;width:min(92vw,390px);max-height:90vh;max-height:90dvh;margin:auto;padding:20px;overflow:auto;overscroll-behavior:contain;border:1px solid #d9e2de;border-radius:18px;background:#fff;color:#203b35;text-align:center;box-shadow:0 12px 60px #0004}
+#tsunPaymentImageDialog:not([open]){display:none}
+#tsunPaymentImageDialog::backdrop{background:#0008}
+#tsunPaymentImageDialog h3{margin:0;font-size:20px;line-height:1.4}
+#tsunPaymentImageDialog p{margin:12px 0;font-size:15px;line-height:1.5}
+#tsunPaymentImageDialog img{display:block;width:100%;max-height:50vh;object-fit:contain;margin:12px auto;background:#fff;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#tsunPaymentImageDialog button{min-height:44px;padding:10px 20px;border:1px solid #97aaa2;border-radius:24px;background:#fff;color:#234b3f;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 @media(max-width:600px){#tsunSpecificPaymentMethods .payment-code-box{padding:16px 13px;border-radius:14px}#tsunSpecificPaymentMethods button.tsun-method-option{padding:10px;gap:9px}#tsunSpecificPaymentMethods button.tsun-method-option[aria-checked=true]{padding:9px}#tsunSpecificPaymentMethods .tsun-method-logo{width:27px;height:24px}#tsunSpecificPaymentMethods .tsun-method-logo.tsun-single-logo{width:52px;height:28px}#tsunSpecificPaymentMethods .tsun-method-logos{gap:4px}}
