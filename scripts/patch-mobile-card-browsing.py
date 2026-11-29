@@ -21,6 +21,11 @@ start = source.index("  let pager=document.getElementById('breedMobilePager')", 
 end = source.index("  breedRenderKeys.set", start)
 source = source[:start] + """  host.dataset.filterKey=filterKey;
   host.scrollLeft=scrollPosition;
+  const swipeTrack=host.previousElementSibling?.querySelector('.mobile-swipe-track');
+  if(swipeTrack){
+    swipeTrack.max=Math.max(0,host.children.length-1);
+    swipeTrack.value=host.children[1] ? Math.round(host.scrollLeft/host.children[1].offsetLeft)||0 : 0;
+  }
 """ + source[end:]
 
 # Group cards by the existing size categories, using the same markup on desktop.
@@ -98,8 +103,8 @@ for target in ("firstError", "input?"):
     assert source.count(call) == 1
     source = source.replace(call, updated)
 
-swipe_hint = '<div class="mobile-swipe-hint"><button type="button" data-swipe-step="-1" aria-label="上一页">‹</button><span class="swipe-en">Swipe</span><span class="swipe-zh">左右滑動</span> <span aria-hidden="true">↔</span><button type="button" data-swipe-step="1" aria-label="下一页">›</button></div>'
-source = source.replace('<div class="breed-library" id="breedLibrary">', swipe_hint + '<div class="breed-library" id="breedLibrary">', 1)
+swipe_hint = '<div class="mobile-swipe-hint"><button type="button" data-swipe-step="-1" aria-label="上一页">‹</button><span class="swipe-label"><span class="swipe-en">Swipe</span><span class="swipe-zh">左右滑動</span> <span aria-hidden="true">↔</span></span><button type="button" data-swipe-step="1" aria-label="下一页">›</button><input class="mobile-swipe-track" type="range" min="0" max="6" step="1" value="0" aria-label="左右滑動"></div>'
+source = source.replace('<div class="breed-library" id="breedLibrary">', swipe_hint.replace('max="6"', 'max="2"') + '<div class="breed-library" id="breedLibrary">', 1)
 source = source.replace("  panes[0].before(rail);", "  panes[0].insertAdjacentHTML('beforebegin', " + repr(swipe_hint) + ");\n  panes[0].before(rail);", 1)
 
 # Reuse the book reader for the identity captured when a moving tag is tapped.
@@ -132,7 +137,7 @@ style = """<style id="mobile-card-browsing">
   #customize .base-series-head{flex-wrap:wrap}
   #customize .face-hint,#customize .base-series-tip{display:none}
   #customize .mobile-swipe-hint{
-    display:flex;width:100%;box-sizing:border-box;justify-content:center;align-items:center;gap:8px;padding:0 4px;touch-action:pan-y pinch-zoom;user-select:none;
+    display:grid;width:100%;box-sizing:border-box;grid-template-columns:44px 1fr 44px;align-items:center;gap:0 8px;padding:0 10px 3px;touch-action:pan-y pinch-zoom;user-select:none;
     border-radius:20px;background:#eaf5fb;
     margin:0 0 8px;font-size:13px;font-weight:700;color:#365f70;
   }
@@ -140,8 +145,19 @@ style = """<style id="mobile-card-browsing">
     min-width:44px;min-height:44px;border:0;background:transparent;
     color:inherit;font-size:24px;cursor:pointer;
   }
-  #customize .mobile-swipe-hint button:first-child{margin-inline-end:auto}
-  #customize .mobile-swipe-hint button:last-child{margin-inline-start:auto}
+  #customize .mobile-swipe-hint .swipe-label{text-align:center}
+  #customize .mobile-swipe-track{
+    grid-column:1/-1;appearance:none;-webkit-appearance:none;
+    width:100%;height:26px;min-height:0;margin:0;padding:0;border:0;
+    background:transparent;touch-action:none;cursor:ew-resize;
+  }
+  #customize .mobile-swipe-track::-webkit-slider-runnable-track{height:5px;border-radius:10px;background:#9dbfd0}
+  #customize .mobile-swipe-track::-webkit-slider-thumb{
+    appearance:none;-webkit-appearance:none;width:20px;height:20px;
+    border:2px solid #fff;border-radius:50%;background:#365f70;margin-top:-7.5px;
+  }
+  #customize .mobile-swipe-track::-moz-range-track{height:5px;border-radius:10px;background:#9dbfd0}
+  #customize .mobile-swipe-track::-moz-range-thumb{width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:#365f70}
   html[lang="en"] .mobile-swipe-hint .swipe-zh,
   html[lang="zh-Hant"] .mobile-swipe-hint .swipe-en{display:none}
   #customize .mobile-swipe-hint:has(+ #breedLibrary>.breed-column:only-child){display:none}
@@ -155,6 +171,13 @@ script = """<script>
 (() => {
   const mobile = matchMedia('(max-width:760px)');
   const positions = new WeakMap();
+  document.addEventListener('input',event=>{
+    const track=event.target;
+    if(!track.matches('.mobile-swipe-track'))return;
+    const rail=track.parentElement.nextElementSibling;
+    const column=rail.children[Number(track.value)];
+    if(column)rail.scrollTo({left:column.offsetLeft,behavior:'instant'});
+  });
   function move(bar, step){
     const rail=bar.nextElementSibling;
     const width=rail.children[1]?.offsetLeft;
@@ -170,7 +193,7 @@ script = """<script>
   let drag;
   document.addEventListener('pointerdown',event=>{
     const bar=event.target.closest('.mobile-swipe-hint');
-    if(bar && event.isPrimary && event.button===0){
+    if(bar && !event.target.matches('.mobile-swipe-track') && event.isPrimary && event.button===0){
       drag={bar,id:event.pointerId,x:event.clientX,y:event.clientY};
     }
   });
@@ -199,6 +222,7 @@ script = """<script>
         if (!mobile.matches || !rail.clientWidth) return;
         const columnWidth = rail.children[1]?.offsetLeft;
         const next = columnWidth ? Math.round(rail.scrollLeft / columnWidth) : 0;
+        rail.previousElementSibling.querySelector('.mobile-swipe-track').value=next;
         if (next === position.current) return;
         position.current = next;
         const hint = rail.previousElementSibling;
