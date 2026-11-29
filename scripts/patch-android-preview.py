@@ -1,0 +1,170 @@
+"""Keep Android previews interactive and tighten the mobile design controls."""
+from pathlib import Path
+import re
+
+page = Path("index.html")
+source = page.read_text()
+
+
+def replace(old, new):
+    global source
+    assert source.count(old) == 1, old
+    source = source.replace(old, new)
+
+
+# Android browsers with their own native player can composite video above HTML
+# and modal controls. Keep the same landscape without mounting a player.
+replace(
+    "  const activity=window.TsunMobileActivity;\n  const scenes=",
+    "  const activity=window.TsunMobileActivity;\n"
+    "  const useStillLandscapes=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';\n"
+    "  const scenes=",
+)
+replace(
+    """  const scenes=[...document.querySelectorAll('[data-nature-scene]')].map(scene=>{
+    const video=scene.querySelector('video');
+    const poster=source(scene.dataset.natureScene,'poster');
+    scene.style.backgroundImage='url("'+poster+'")';
+    video.poster=poster;""",
+    """  const scenes=[...document.querySelectorAll('[data-nature-scene]')].flatMap(scene=>{
+    const video=scene.querySelector('video');
+    const poster=source(scene.dataset.natureScene,'poster');
+    scene.style.backgroundImage='url("'+poster+'")';
+    if(useStillLandscapes){
+      video.remove();
+      scene.dataset.still='true';
+      if(scene.dataset.natureScene==='builder')scene.closest('.stage')?.classList.add('cinematic-preview');
+      return [];
+    }
+    video.poster=poster;""",
+)
+replace(
+    "return {scene,video,kind:scene.dataset.natureScene,visible:true,pending:false,failed:false,blocked:false,attempt:0};",
+    "return [{scene,video,kind:scene.dataset.natureScene,visible:true,pending:false,failed:false,blocked:false,attempt:0}];",
+)
+
+# Use the existing file input and status in the portrait area, with the draft
+# image as the sole photo preview.
+match = re.search(r'^ *<div class="field wide"><div class="nfc-photo-heading">[^\n]*\n', source, re.M)
+assert match
+replace(match.group(), "")
+replace(
+    '</div></div><h3 id="nfcDraftName"',
+    '''</div><div class="nfc-portrait-upload">
+      <label class="nfc-portrait-choose" for="nfcPhotoInput">宠物照片
+        <input id="nfcPhotoInput" type="file" accept="image/*" aria-label="宠物照片">
+      </label>
+      <small id="nfcPhotoStatus" role="status" aria-live="polite"></small>
+    </div></div><h3 id="nfcDraftName"''',
+)
+replace(
+    '<label class="nfc-portrait-choose" for="nfcPhotoInput">宠物照片',
+    '<label class="nfc-portrait-choose" for="nfcPhotoInput"><span translate="no"><span class="nfc-pick-en">Choose photo</span><span class="nfc-pick-zh">選擇照片</span></span>',
+)
+start = source.index("  const nfcPhotoInput=document.getElementById('nfcPhotoInput'),")
+end = source.index("  if(nfcPhotoInput&&!nfcPhotoInput.dataset.bound)", start)
+source = source[:start] + "  const nfcPhotoInput=document.getElementById('nfcPhotoInput');\n" + source[end:]
+start = source.index("  const image=document.getElementById('nfcPhotoPreview'),fallback=")
+end = source.index("  if(!state.nfcProfile.photoData)", start)
+source = source[:start] + source[end:]
+replace("  for(const id of ['nfcPhotoPreview','fpsProofPreview']){", "  for(const id of ['fpsProofPreview']){")
+replace("if(id==='nfcPhotoPreview')preview.style.display='none';", "")
+replace("  const photoDefault=document.getElementById('nfcPhotoDefault');if(photoDefault)photoDefault.style.display='';\n", "")
+replace("['nfcDraftSelectedAvatar','nfcUploadSelectedAvatar']", "['nfcDraftSelectedAvatar']")
+replace("    const image=document.getElementById('nfcPhotoPreview');image.src=data;image.style.display='block';document.getElementById('nfcPhotoDefault').style.display='none';\n", "")
+replace("document.getElementById('nfcPhotoStatus').textContent='宠物照片已加入 NFC 档案';renderNfcDraftCard();",
+        "window.TsunPetFocus?.prepare(data);document.getElementById('nfcPhotoStatus').textContent='宠物照片已加入 NFC 档案';renderNfcDraftCard();")
+replace("  {id:'nfcPhotoInput',image:'nfcPhotoPreview',en:['Choose photo','No photo selected','Photo added'],zh:['選擇照片','尚未選擇照片','已加入照片']},\n", "")
+
+replace("  const sequence=++nfcPhotoSequence;if(!file)return;", "  if(!file)return;\n  const sequence=++nfcPhotoSequence;")
+
+# Fit the final painted Chinese owner glyphs (including stroke and tracking).
+replace(
+    "  const sharedNameOffset=chinese?4:-2;\n  const centreY=chinese?band.visualCy:compactLatinBandCenter(band,ink);",
+    """  const ownerChinese=chinese&&svg.dataset.nameRole==='owner';
+  const sharedNameOffset=ownerChinese?0:chinese?4:-2;
+  let centreY=chinese?band.visualCy:compactLatinBandCenter(band,ink);
+  if(ownerChinese){
+    // Derive the safe vertical interval from every painted point in the name.
+    let low=-Infinity,high=Infinity;
+    for(const [x,y] of ink.pixels){
+      const column=Math.round(band.cx+(x-ink.x)*matrix.a/scale);
+      if(column<band.left||column>band.right||band.top[column]<0)return false;
+      const dy=(y-ink.y)*matrix.d/scale;
+      low=Math.max(low,band.top[column]+3-dy);
+      high=Math.min(high,band.end[column]-3-dy);
+    }
+    if(low>high)return false;
+    centreY=Math.max(low,Math.min(high,band.visualCy-3));
+  }""",
+)
+replace(
+    """    if(!svg.isConnected)return;
+    alignNameToBand(board,svg,band,job.ink);
+    svg.style.visibility='visible';""",
+    """    if(!svg.isConnected)return;
+    if(svg.dataset.nameRole==='owner'&&/[\\u3400-\\u9fff]/.test(textPath.textContent||'')&&board.getBoundingClientRect().width){
+      for(let attempt=0;attempt<12&&!alignNameToBand(board,svg,band,job.ink);attempt++){
+        text.style.fontSize=(parseFloat(text.style.fontSize)*.92)+'px';
+        job.ink=await nameInkBounds(svg);
+        if(!svg.isConnected)return;
+      }
+    }
+    alignNameToBand(board,svg,band,job.ink);
+    svg.style.visibility='visible';""",
+)
+
+# Re-measure only with real dimensions. Mobile navigation uses the canonical
+# middle copy directly, so a tap cannot leave a pending seek across a wrap.
+replace(
+    "      const oldCycle=cycle;\n      cycle=buttons[1]",
+    "      if(!rail.clientWidth)return;\n      const oldCycle=cycle;\n      cycle=buttons[1]",
+)
+replace(
+    "      const offset=rail.scrollLeft,limit=pathWidth*pathSlope/2+70;",
+    "      if(!rail.clientWidth)return;\n      const offset=rail.scrollLeft,limit=pathWidth*pathSlope/2+70;",
+)
+replace(
+    """      const card=buttons[index].getBoundingClientRect(),viewport=rail.getBoundingClientRect();""",
+    """      if(!rail.clientWidth)return;
+      if(compactBooks){
+        if(!cycle||pathWidth!==rail.clientWidth)measure();
+        seek=null;floatOffset=null;subpixel=0;
+        const slot=buttons[index].parentElement;
+        rail.scrollLeft=slot.offsetLeft+(slot.offsetWidth-rail.clientWidth)/2;
+        paintPath();
+        return;
+      }
+      const card=buttons[index].getBoundingClientRect(),viewport=rail.getBoundingClientRect();""",
+)
+replace(
+    "    measure();select(0,false);\n    return {start:startFlow",
+    """    const railSize=new ResizeObserver(()=>{
+      if(rail.clientWidth&&rail.clientWidth!==pathWidth){measure();startFlow();}
+    });
+    railSize.observe(rail);
+    measure();select(0,false);
+    return {start:startFlow""",
+)
+
+replace('</head>', """<meta name="color-scheme" content="only light">
+<style id="tsun-android-compatibility">
+:root{color-scheme:only light}
+.front-slot-card .charm-choice .decor-asset-icon{
+  display:grid;place-items:center;box-sizing:border-box;
+  margin:0;padding:0;width:34px;height:34px;overflow:visible
+}
+.front-slot-card .charm-choice .decor-asset-art{width:100%;height:100%;margin:0}
+#nfcDraftCard .nfc-portrait-upload{display:grid;justify-items:center;margin-top:10px}
+.nfc-portrait-choose{
+  position:relative;display:inline-grid;place-items:center;box-sizing:border-box;
+  min-height:44px;padding:8px 18px;border-radius:999px;background:#fff;color:#24485a;
+  border:1px solid #bbd4e0;font-weight:700;cursor:pointer
+}
+.nfc-portrait-choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.nfc-portrait-choose:focus-within{outline:3px solid #397b95;outline-offset:3px}
+#nfcDraftCard .nfc-portrait-upload small{color:var(--pet-primary-text)}
+#nfcPhotoStatus:empty{display:none}
+html[lang=en] .nfc-pick-zh,html[lang=zh-Hant] .nfc-pick-en{display:none}
+</style></head>""")
+page.write_text(source)
