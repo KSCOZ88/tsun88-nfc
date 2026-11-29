@@ -331,6 +331,8 @@ test('offline receipts store exact HKD cents and clear them when the label or of
     {label: 'offline', status: 'paid', cents: 29905});
   assert.deepEqual(await saveOrderLabel(sql, id, {label: 'offline', offlineStatus: 'made_unpaid', offlineAmount: '299.05'}),
     {label: 'offline', status: 'made_unpaid', cents: null});
+  assert.deepEqual(await saveOrderLabel(sql, id, {label: 'offline', offlineStatus: 'unmarked'}),
+    {label: 'offline', status: null, cents: null});
   assert.deepEqual(await saveOrderLabel(sql, id, {label: 'test', offlineStatus: 'paid', offlineAmount: '299.05'}),
     {label: 'test', status: null, cents: null});
   for (const offlineAmount of ['0.00', '299.005', '2e2', '-1']) {

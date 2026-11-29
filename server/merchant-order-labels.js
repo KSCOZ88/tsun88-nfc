@@ -51,6 +51,7 @@ function labelValues(input) {
   const {label, offlineStatus, offlineAmount} = input;
   if (!labels.has(label)) throw failure(422, 'invalid_order_label');
   if (label !== 'offline') return [label, null, null];
+  if (offlineStatus === 'unmarked') return [label, null, null];
   if (!offlineStatuses.has(offlineStatus)) throw failure(422, 'invalid_offline_status');
   if (offlineStatus !== 'paid') return [label, offlineStatus, null];
   if (typeof offlineAmount !== 'string' || !/^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,2})?$/.test(offlineAmount)) {

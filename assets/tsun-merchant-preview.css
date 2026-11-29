@@ -625,19 +625,18 @@ body.merchant-portal {
   align-items: center;
 }
 
-.merchant-row-label-form {
-  display: grid;
-  gap: .5rem;
-  min-width: 9rem;
+.merchant-row-controls {
+  min-width: 8rem;
 }
 
-.merchant-row-label-form label {
+.merchant-row-amount label {
   display: grid;
-  gap: .25rem;
+  gap: .2rem;
+  margin-top: .4rem;
   font-size: .875rem;
 }
 
-.merchant-row-label-form :is(select, input) {
+.merchant-row-controls :is(select, input) {
   width: 100%;
   box-sizing: border-box;
   min-height: 44px;
@@ -649,22 +648,18 @@ body.merchant-portal {
   font: inherit;
 }
 
-.merchant-row-label-form button {
-  justify-self: start;
-}
-
-.merchant-portal :is(.merchant-history-filters, .merchant-row-label-form) button {
+.merchant-portal .merchant-history-filters button {
   background: #214c5e;
   color: white;
   font-weight: 650;
 }
 
-.merchant-row-label-form p {
-  margin: 0;
+.merchant-row-controls p {
+  margin: .3rem 0 0;
   font-size: .875rem;
 }
 
-.merchant-row-label-form p:empty {
+.merchant-row-controls p:empty {
   display: none;
 }
 

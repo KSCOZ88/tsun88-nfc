@@ -301,7 +301,7 @@
       const header = table.createTHead().insertRow();
       for (const title of [
         local('訂單編號', 'Order #'), local('下單日期及時間（香港）', 'Date and time (HKT)'),
-        local('寵物', 'Pet'), local('標籤', 'Label'), local('付款／製作狀態', 'Payment / production'),
+        local('寵物', 'Pet'), local('訂單標籤', 'Order label'), local('付款／製作狀態', 'Payment / production'),
         local('來源', 'Source'), local('生產狀態', 'Queue status')
       ]) {
         const column = element('th', title);
@@ -314,17 +314,7 @@
         row.insertCell().append(link(orderUrl(order.id), orderNumber(order)));
         row.insertCell().append(orderTime(order.created_at));
         row.insertCell().textContent = order.pet_name || '—';
-        const labelCell = row.insertCell();
-        const statusCell = row.insertCell();
-        statusCell.textContent = accountingStatus(order);
-        labelCell.append(orderLabelForm(order, {
-          inline: true,
-          onSaved() {
-            statusCell.textContent = accountingStatus(order);
-            if ((labelFilter && order.accounting_label !== labelFilter) ||
-                (statusFilter && orderStatus(order) !== statusFilter)) load(true);
-          }
-        }));
+        orderRowControls(order, row.insertCell(), row.insertCell());
         row.insertCell().textContent = providerName(order.provider);
         row.insertCell().textContent = queueStatus(order.queue_status);
       }
@@ -347,8 +337,7 @@
     content.replaceChildren(...blocks);
   }
 
-  function filterField(name, title, options, selected) {
-    const label = element('label', title);
+  function selectField(name, options, selected) {
     const select = element('select');
     select.name = name;
     for (const [value, caption] of options) {
@@ -357,8 +346,127 @@
       select.append(option);
     }
     select.value = selected;
-    label.append(select);
+    return select;
+  }
+
+  function filterField(name, title, options, selected) {
+    const label = element('label', title);
+    label.append(selectField(name, options, selected));
     return label;
+  }
+
+  function receivedAmount(order) {
+    return order.offline_received_cents ? (Number(order.offline_received_cents) / 100).toFixed(2) : '';
+  }
+
+  async function saveLabel(order, fields) {
+    const saved = await request('', {...fields, action: 'save-order-label', orderId: order.id});
+    Object.assign(order, saved);
+  }
+
+  function labelSaveError(error) {
+    return error?.code === 'invalid_offline_amount'
+      ? local('請輸入大於零的港幣金額，最多兩位小數。', 'Enter a positive HKD amount with up to two decimal places.')
+      : local('暫時未能保存。請重試。', 'Could not save the change. Try again.');
+  }
+
+  function orderRowControls(order, labelCell, statusCell) {
+    labelCell.className = statusCell.className = 'merchant-row-controls';
+    const ref = orderNumber(order);
+    const label = selectField('label', orderLabels(), order.accounting_label);
+    label.setAttribute('aria-label', local('訂單標籤 ', 'Order label ') + ref);
+    const production = selectField('offlineStatus', [
+      ['unmarked', local('待標記', 'Status needed')], ...offlineStatuses()
+    ], order.offline_status || 'unmarked');
+    production.setAttribute('aria-label', local('付款／製作狀態 ', 'Payment / production status ') + ref);
+    const payment = element('span');
+    const amountForm = element('form');
+    amountForm.className = 'merchant-row-amount';
+    const amountLabel = element('label', local('實收金額（HK$）', 'Amount received (HK$)'));
+    const amount = element('input');
+    amount.inputMode = 'decimal';
+    amount.maxLength = 10;
+    amountLabel.append(amount);
+    amountForm.append(amountLabel);
+    const feedback = element('p');
+    feedback.setAttribute('role', 'status');
+    labelCell.append(label);
+    statusCell.append(production, payment, amountForm, feedback);
+    let saving = false;
+    let feedbackTimer;
+
+    function announce(text) {
+      clearTimeout(feedbackTimer);
+      feedback.textContent = text;
+    }
+
+    function sync() {
+      const offline = order.accounting_label === 'offline';
+      label.value = order.accounting_label;
+      production.value = order.offline_status || 'unmarked';
+      production.hidden = !offline;
+      payment.hidden = offline;
+      payment.textContent = accountingStatus(order);
+      amountForm.hidden = !offline || order.offline_status !== 'paid';
+      amount.value = receivedAmount(order);
+    }
+
+    async function persist(fields) {
+      if (saving) return;
+      saving = true;
+      for (const control of [label, production, amount]) control.disabled = true;
+      announce(local('正在保存…', 'Saving…'));
+      try {
+        await saveLabel(order, fields);
+        if ((labelFilter && order.accounting_label !== labelFilter) ||
+            (statusFilter && orderStatus(order) !== statusFilter)) {
+          load(true);
+        }
+        announce(local('已保存', 'Saved'));
+        feedbackTimer = setTimeout(() => announce(''), 2500);
+      } catch (error) {
+        announce(labelSaveError(error));
+      } finally {
+        sync();
+        for (const control of [label, production, amount]) control.disabled = false;
+        saving = false;
+      }
+    }
+
+    function saveAmount() {
+      if (saving || production.value !== 'paid') return;
+      const value = amount.value.trim();
+      if (!value) {
+        sync();
+        announce('');
+        return;
+      }
+      if (!/^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,2})?$/.test(value) || Number(value) <= 0) {
+        announce(labelSaveError({code: 'invalid_offline_amount'}));
+        return;
+      }
+      if (order.offline_status === 'paid' && Number(value).toFixed(2) === receivedAmount(order)) return;
+      persist({label: 'offline', offlineStatus: 'paid', offlineAmount: value});
+    }
+
+    label.addEventListener('change', () => {
+      if (label.value !== order.accounting_label) persist({label: label.value, offlineStatus: 'unmarked'});
+    });
+    production.addEventListener('change', () => {
+      if (production.value !== 'paid') {
+        persist({label: 'offline', offlineStatus: production.value});
+        return;
+      }
+      amountForm.hidden = false;
+      announce(local('輸入實收金額後自動保存。', 'Enter the amount received, then leave the field or press Enter.'));
+      amount.focus();
+    });
+    amount.addEventListener('blur', saveAmount);
+    amountForm.addEventListener('submit', event => {
+      event.preventDefault();
+      saveAmount();
+    });
+    sync();
   }
 
   function salesFilters() {
@@ -501,12 +609,11 @@
     content.replaceChildren(filters, receipts, metrics, ...(peakText ? [peakText] : []), grid, scope);
   }
 
-  function orderLabelForm(order, {inline = false, onSaved} = {}) {
+  function orderLabelForm(order) {
     const form = element('form');
-    form.className = inline ? 'merchant-row-label-form' : 'merchant-sales-filters';
-    const category = filterField('label', inline ? '' : local('類型', 'Type'), orderLabels(), order.accounting_label);
+    form.className = 'merchant-sales-filters';
+    const category = filterField('label', local('類型', 'Type'), orderLabels(), order.accounting_label);
     const labelSelect = category.querySelector('select');
-    if (inline) labelSelect.setAttribute('aria-label', local('訂單標籤 ', 'Order label ') + orderNumber(order));
     const offline = filterField('offlineStatus', local('線下狀態', 'Offline status'), [
       ['', local('請選擇', 'Choose a status')], ...offlineStatuses()
     ], order.offline_status || '');
@@ -515,8 +622,7 @@
     amountInput.name = 'offlineAmount';
     amountInput.inputMode = 'decimal';
     amountInput.placeholder = '299.00';
-    const savedAmount = () => order.offline_received_cents ? (Number(order.offline_received_cents) / 100).toFixed(2) : '';
-    amountInput.value = savedAmount();
+    amountInput.value = receivedAmount(order);
     amount.append(amountInput);
     const save = element('button', local('保存標籤', 'Save label'));
     save.type = 'submit';
@@ -530,9 +636,6 @@
       form.elements.offlineStatus.required = isOffline;
       amount.hidden = !isOffline || nextStatus !== 'paid';
       amountInput.required = !amount.hidden;
-      save.hidden = inline && labelSelect.value === order.accounting_label &&
-        (!isOffline || (nextStatus === (order.offline_status || '') &&
-          (amount.hidden || amountInput.value === savedAmount())));
       payment.hidden = labelSelect.value !== 'online';
       const state = accountingStatus({...order, accounting_label: 'online'});
       payment.textContent = state + (order.payment_amount_cents == null ? '' : ' · ' + money(order.payment_amount_cents));
@@ -545,30 +648,22 @@
     update();
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (save.disabled || save.hidden) return;
+      if (save.disabled) return;
       const fields = Object.fromEntries(new FormData(form));
       const controls = Array.from(form.elements);
       controls.forEach(control => { control.disabled = true; });
       message.textContent = local('正在保存…', 'Saving…');
       try {
-        const saved = await request('', {...fields, action: 'save-order-label', orderId: order.id});
-        Object.assign(order, saved);
-        amountInput.value = savedAmount();
+        await saveLabel(order, fields);
+        amountInput.value = receivedAmount(order);
         message.textContent = local('標籤已保存。', 'Label saved.');
-        onSaved?.();
       } catch (error) {
-        message.textContent = error.code === 'invalid_offline_amount'
-          ? local('請輸入大於零的港幣金額，最多兩位小數。', 'Enter a positive HKD amount with up to two decimal places.')
-          : local('暫時未能保存。請重試。', 'Could not save the label. Try again.');
+        message.textContent = labelSaveError(error);
       } finally {
         controls.forEach(control => { control.disabled = false; });
         update();
       }
     });
-    if (inline) {
-      form.append(message);
-      return form;
-    }
     const section = element('section');
     section.className = 'merchant-order-details';
     section.append(element('h2', local('訂單標籤', 'Order label')), form, payment, message);
