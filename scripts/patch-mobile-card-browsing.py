@@ -112,14 +112,15 @@ style = """<style id="mobile-card-browsing">
     scroll-snap-type:x mandatory;align-items:flex-start;gap:10px;padding:0 0 6px;
   }
   #customize #breedLibrary>.breed-column,#customize .base-series-rail>.base-series{
-    flex:0 0 calc(100% - 24px);min-width:0;box-sizing:border-box;scroll-snap-align:start;
+    flex:0 0 calc(100% - 24px);min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;
   }
   #customize #breedLibrary>.breed-column{display:grid;gap:10px}
   #customize #breedLibrary>.breed-column:only-child{flex-basis:100%}
   #customize .base-series-head{flex-wrap:wrap}
   #customize .face-hint,#customize .base-series-tip{display:none}
   #customize .mobile-swipe-hint{
-    display:flex;justify-content:flex-end;align-items:center;gap:6px;
+    display:flex;width:max-content;align-items:center;gap:6px;padding:5px 10px;
+    border-radius:20px;background:#eaf5fb;
     margin:0 0 8px;font-size:13px;font-weight:700;color:#365f70;
   }
   html[lang="en"] .mobile-swipe-hint .swipe-zh,
@@ -131,4 +132,31 @@ style = """<style id="mobile-card-browsing">
 }
 </style>"""
 assert source.count("</head>") == 1
-page.write_text(source.replace("</head>", style + "</head>"))
+script = """<script>
+(() => {
+  const mobile = matchMedia('(max-width:760px)');
+  const positions = new WeakMap();
+  document.addEventListener('scroll', event => {
+    const rail = event.target;
+    if (!rail.matches?.('#breedLibrary,.base-series-rail') || !mobile.matches || !rail.clientWidth) return;
+    const position = positions.get(rail) || {current:0};
+    positions.set(rail, position);
+    clearTimeout(position.settle);
+    position.settle = setTimeout(() => {
+        if (!mobile.matches || !rail.clientWidth) return;
+        const columnWidth = rail.children[1]?.offsetLeft;
+        const next = columnWidth ? Math.round(rail.scrollLeft / columnWidth) : 0;
+        if (next === position.current) return;
+        position.current = next;
+        const hint = rail.previousElementSibling;
+        const dock = document.querySelector('#customize .mobile-builder-nav');
+        const layout = getComputedStyle(dock.closest('#customize'));
+        const stickyBottom = 68 + parseFloat(layout.getPropertyValue('--mobile-preview-height') || '178') + dock.offsetHeight;
+        const gap = hint.getBoundingClientRect().top - Math.max(stickyBottom, dock.getBoundingClientRect().bottom);
+        // If the first cards are already visible, leave the page in place.
+        if (gap < 8) window.scrollBy({top: gap - 8, behavior:'instant'});
+      }, 140);
+  }, {capture:true,passive:true});
+})();
+</script>"""
+page.write_text(source.replace("</head>", style + "</head>").replace("</body>", script + "</body>"))
