@@ -159,7 +159,7 @@ replace('</head>', """<meta name="color-scheme" content="only light">
 .nfc-portrait-choose{
   position:relative;display:inline-grid;place-items:center;box-sizing:border-box;
   min-height:44px;padding:8px 18px;border-radius:999px;background:#fff;color:#24485a;
-  border:1px solid #bbd4e0;font-weight:700;cursor:pointer
+  border:1px solid #bbd4e0;font-size:13px;line-height:1.3;font-weight:600;cursor:pointer
 }
 .nfc-portrait-choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .nfc-portrait-choose:focus-within{outline:3px solid #397b95;outline-offset:3px}
