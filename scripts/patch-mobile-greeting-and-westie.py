@@ -49,69 +49,10 @@ replace(
 .side-charm-colours .decor-color-btn:disabled{opacity:.45;cursor:default;box-shadow:none}""",
 )
 
+# Use a shared silhouette fit for the builder, the review and the printable board.
 replace(
-    """      const portraitScale=img.classList.contains('board-dog-westie') ? 1.16 :""",
-    """      const westie=img.classList.contains('board-dog-westie');
-      const fitWestie=westie&&img.dataset.frontDecor==='0';
-      const portraitScale=westie ? 1.16 :""",
-)
-replace(
-    """      img.portraitCandidate=candidate;
-      const {left,top,width,height,factor}=fitPortraitAboveBand(candidate,rows,band);""",
-    """      const placement=fitWestie ? fitWestieOnTag(candidate,rows,band) : candidate;
-      img.portraitCandidate=placement;
-      const {left,top,width,height,factor}=fitPortraitAboveBand(placement,rows,band);""",
-)
-replace(
-    "const portraitBottomContours=new WeakMap();",
-    """const westieContours=new WeakMap();
-function fitWestieOnTag(candidate,rows,band){
-  let shape=westieContours.get(rows);
-  if(!shape){
-    const upper=new Float32Array(512).fill(1),lower=new Float32Array(512);
-    for(const row of rows)for(const span of row.spans){
-      for(let x=Math.round(span.left*512);x<Math.round(span.right*512);x++){
-        upper[x]=Math.min(upper[x],row.y-.5/512);
-        lower[x]=row.y+.5/512;
-      }
-    }
-    const first=lower.findIndex(value=>value>0);
-    let last=lower.length-1;
-    while(last>first&&!lower[last])last--;
-    if(first<0||last<=first)return candidate;
-    shape={upper,lower,first,last};
-    westieContours.set(rows,shape);
-  }
-  const {upper,lower,first,last}=shape;
-  const bodyWidth=(band.right-band.left)/(1-2*NAME_SAFE_MARGIN);
-  const target=bodyWidth*.74*512/(last-first+1);
-  const tryWidth=width=>{
-    const height=width*candidate.height/candidate.width;
-    const left=band.cx-(first+last+1)/1024*width;
-    let upperLimit=0,lowerLimit=399-height;
-    for(let column=first;column<=last;column++){
-      if(!lower[column])continue;
-      const a=Math.max(0,Math.floor(left+column/512*width));
-      const b=Math.min(349,Math.ceil(left+(column+1)/512*width));
-      for(let x=a;x<=b;x++){
-        if(band.logoBottom[x]>=0)upperLimit=Math.max(upperLimit,band.logoBottom[x]+5-upper[column]*height);
-        if(band.top[x]>=0)lowerLimit=Math.min(lowerLimit,band.top[x]-8-lower[column]*height);
-      }
-    }
-    if(upperLimit>lowerLimit)return null;
-    return {left,top:(upperLimit+lowerLimit)/2,width,height};
-  };
-  let fitting=tryWidth(target);
-  if(fitting)return fitting;
-  let low=0,high=target;
-  for(let i=0;i<12;i++){
-    const width=(low+high)/2,attempt=tryWidth(width);
-    if(attempt){low=width;fitting=attempt;}else{high=width;}
-  }
-  return fitting||candidate;
-}
-
-const portraitBottomContours=new WeakMap();""",
+    section("function portraitObjectOffset(", "window.addEventListener('resize',()=>document.querySelectorAll('.page:not(#home) .board-dog')"),
+    Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\n",
 )
 replace(
     """  const result={top,end,left:left+margin,right:right-margin,cx:(left+right)/2,cy:(top[175]+end[175])/2,visualCy:weightedY/area};""",

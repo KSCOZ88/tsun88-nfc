@@ -51,15 +51,13 @@ replace(match.group(), "")
 replace(
     '</div></div><h3 id="nfcDraftName"',
     '''</div><div class="nfc-portrait-upload">
-      <label class="nfc-portrait-choose" for="nfcPhotoInput">宠物照片
-        <input id="nfcPhotoInput" type="file" accept="image/*" aria-label="宠物照片">
+      <label class="nfc-portrait-choose" for="nfcPhotoInput">
+        <span translate="no"><span class="nfc-pick-en">Choose from photos</span><span class="nfc-pick-zh">從相簿選擇</span></span>
+        <input id="nfcPhotoInput" type="file" accept="image/*">
       </label>
+      <button type="button" id="nfcPastePhoto" hidden translate="no"><span class="nfc-pick-en">Paste photo</span><span class="nfc-pick-zh">貼上照片</span></button>
       <small id="nfcPhotoStatus" role="status" aria-live="polite"></small>
     </div></div><h3 id="nfcDraftName"''',
-)
-replace(
-    '<label class="nfc-portrait-choose" for="nfcPhotoInput">宠物照片',
-    '<label class="nfc-portrait-choose" for="nfcPhotoInput"><span translate="no"><span class="nfc-pick-en">Choose photo</span><span class="nfc-pick-zh">選擇照片</span></span>',
 )
 start = source.index("  const nfcPhotoInput=document.getElementById('nfcPhotoInput'),")
 end = source.index("  if(nfcPhotoInput&&!nfcPhotoInput.dataset.bound)", start)
@@ -77,6 +75,46 @@ replace("document.getElementById('nfcPhotoStatus').textContent='宠物照片已�
 replace("  {id:'nfcPhotoInput',image:'nfcPhotoPreview',en:['Choose photo','No photo selected','Photo added'],zh:['選擇照片','尚未選擇照片','已加入照片']},\n", "")
 
 replace("  const sequence=++nfcPhotoSequence;if(!file)return;", "  if(!file)return;\n  const sequence=++nfcPhotoSequence;")
+
+# Use the native image-only chooser. Browsers that supply their own Files UI
+# can also receive a photo copied from the gallery on an explicit user gesture.
+replace(
+    "nfcPhotoInput.addEventListener('change',()=>queueNfcPhoto(nfcPhotoInput.files?.[0]));",
+    """nfcPhotoInput.addEventListener('change',()=>{
+      const photo=nfcPhotoInput.files[0];
+      nfcPhotoInput.value='';
+      if(photo)queueNfcPhoto(photo);
+    });
+    const paste=document.getElementById('nfcPastePhoto');
+    if(navigator.clipboard?.read){
+      paste.hidden=false;
+      paste.addEventListener('click',async ()=>{
+        const profile=state.nfcProfile,sequence=nfcPhotoSequence;
+        const current=()=>document.getElementById('petProfile').classList.contains('active')&&profile===state.nfcProfile&&sequence===nfcPhotoSequence;
+        const status=document.getElementById('nfcPhotoStatus');
+        try{
+          const items=await navigator.clipboard.read();
+          for(const item of items){
+            const type=item.types.find(type=>type.startsWith('image/'));
+            if(!type)continue;
+            const photo=await item.getType(type);
+            if(current())queueNfcPhoto(photo);
+            return;
+          }
+          if(current())status.textContent=TsunI18n.locale==='en'?'Copy a photo from your photo library first.':'請先在相簿複製一張照片。';
+        }catch{
+          if(current())status.textContent=TsunI18n.locale==='en'?'Paste unavailable. Use Choose from photos.':'未能貼上，請點「從相簿選擇」。';
+        }
+      });
+    }""",
+)
+
+# Keep both decisions together on the review page and open the two-sided proof on entry.
+edit = '<button class="secondary" data-go="info">返回修改</button>'
+replace('<div class="action-row confirm-preview-actions">'+edit+'</div>', '')
+replace('<button type="button" class="primary" id="reviewToNfc">', edit+'<button type="button" class="primary" id="reviewToNfc">')
+replace('if(active){setOpen(false);prepareViews();}', 'if(active)prepareViews();')
+replace('active=true;setOpen(false);prepareViews();', 'active=true;setOpen(true);prepareViews();')
 
 # Fit the final painted Chinese owner glyphs (including stroke and tracking).
 replace(
@@ -164,6 +202,21 @@ replace('</head>', """<meta name="color-scheme" content="only light">
 .nfc-portrait-choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .nfc-portrait-choose:focus-within{outline:3px solid #397b95;outline-offset:3px}
 #nfcDraftCard .nfc-portrait-upload small{color:var(--pet-primary-text)}
+#nfcPastePhoto:not([hidden]){display:inline-block}
+#nfcPastePhoto{min-height:44px;border:0;background:transparent;color:var(--pet-primary-text);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#confirm .review-next-actions{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:8px;align-items:stretch}
+#confirm .review-next-actions p{grid-column:1/-1;margin:0}
+#confirm .review-next-actions button{min-height:48px;line-height:1.2;padding:10px;white-space:normal}
+#confirm .review-next-actions .primary{background:#24495d;color:white}
+#confirm .review-next-actions .secondary{border:1px solid #7998a7;background:white;color:#24495d}
+#confirm .tag-finale.is-open #finaleToggle{min-height:44px;padding:6px 12px;background:rgba(20,42,44,.75);border:0;box-shadow:none;color:white;font-size:13px;font-weight:500}
+#confirm .tag-finale.is-open #finaleToggle span{display:none}
+@media (max-width:760px),(pointer:coarse) and (max-height:600px){
+  #confirm.active{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  #confirm.active .review-next-actions{position:fixed;inset:auto 0 0;z-index:85;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:white;border-top:1px solid #dae7ee}
+  #confirm .review-next-actions p{display:none}
+  body.tsun-review-open #tsunMusicBtn{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+}
 #nfcPhotoStatus:empty{display:none}
 html[lang=en] .nfc-pick-zh,html[lang=zh-Hant] .nfc-pick-en{display:none}
 </style></head>""")
