@@ -188,7 +188,8 @@ footer = (
     + '</details><details class="ts-help-contact"><summary><h2>'
     + bilingual('Contact us', '聯絡我們') + '</h2></summary><p>'
     + bilingual('Email', '電郵') + ' <a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a></p><p>'
-    + bilingual('Phone', '電話') + ' <a href="tel:+85295189171">+852 9518 9171</a></p></details></div>'
+    + bilingual('Phone', '電話') + ' <a href="tel:+85295189171">+852 9518 9171</a> '
+    + '<span aria-hidden="true">·</span> <a href="https://wa.me/85295189171">WhatsApp</a></p></details></div>'
     + '<nav class="ts-help-legal" translate="no">'
     + policy_link('shipping', 'Shipping', '配送政策')
     + policy_link('returns', 'Refunds & cancellations', '退款與取消')
