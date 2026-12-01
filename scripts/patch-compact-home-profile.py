@@ -185,17 +185,16 @@ footer = (
     + ''.join('<p>' + bilingual(*pair) + '</p>' for pair in story)
     + '</details><details><summary><h2>' + bilingual('Frequently Asked Questions', '常見問題') + '</h2></summary>'
     + ''.join(question(*item) for item in questions)
-    + '</details></div><div class="ts-help-contact" translate="no"><h2>'
-    + bilingual('Contact us', '聯絡我們') + '</h2><p>'
+    + '</details><details class="ts-help-contact"><summary><h2>'
+    + bilingual('Contact us', '聯絡我們') + '</h2></summary><p>'
     + bilingual('Email', '電郵') + ' <a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a></p><p>'
-    + bilingual('Phone', '電話') + ' <a href="tel:+85295189171">+852 9518 9171</a></p></div>'
+    + bilingual('Phone', '電話') + ' <a href="tel:+85295189171">+852 9518 9171</a></p></details></div>'
     + '<nav class="ts-help-legal" translate="no">'
     + policy_link('shipping', 'Shipping', '配送政策')
     + policy_link('returns', 'Refunds & cancellations', '退款與取消')
     + policy_link('privacy', 'Privacy', '私隱政策')
     + policy_link('terms', 'Terms', '服務條款') + '</nav>'
-    + '<p class="ts-help-brand" translate="no">8TSUN8 · '
-    + bilingual('Currently shipping to Hong Kong', '目前配送香港') + '</p></footer>'
+    + '<p class="ts-help-brand" translate="no">8TSUN8</p></footer>'
 )
 replace(splash.group(), footer)
 old_footer = re.search(r'<footer class="footer ts-policy-footer">.*?</footer>', source, re.S)
@@ -223,15 +222,14 @@ replace("</head>", """<style>
 .ts-tag-start:hover{background:#addbed}
 .ts-tag-start:focus-visible{outline:3px solid #397b95;outline-offset:3px}
 .ts-journey-copy .ts-tag-start{margin-top:9px;pointer-events:auto}
-.ts-help-contact{max-width:1100px;margin:16px auto 0}
-.ts-help-contact h2{margin-bottom:5px}
+.ts-help-contact{min-width:0}
 .ts-help-contact p a{display:inline-block;margin-inline-start:5px;padding:3px 0}
 .ts-help-contact a{width:fit-content;overflow-wrap:anywhere}
 body.tsun-builder-actions-open footer.ts-home-help{padding-bottom:calc(var(--tsun-mobile-action-height,72px) + 18px)}
 .ts-help-notes{max-width:1100px;margin:14px auto 0}
 footer.ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e4;text-align:left;padding:38px max(5vw,18px) 18px}
 .ts-help-grid,.ts-help-legal{max-width:1100px;margin:auto}
-.ts-help-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,68px)}
+.ts-help-grid{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:clamp(24px,4vw,68px)}
 .ts-help-grid>details{min-width:0;align-self:start}
 .ts-home-help h2{font-size:19px;line-height:1.3;margin:0;color:#203f4d}
 .ts-home-help p{font-size:14px;line-height:1.55;color:#455f69;margin:0}
