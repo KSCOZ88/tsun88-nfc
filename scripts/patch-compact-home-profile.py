@@ -122,7 +122,7 @@ def bilingual(english, traditional):
 
 
 def policy_link(path, english, traditional):
-    return f'<a href="{path}.html">{bilingual(english, traditional)}</a>'
+    return f'<a data-policy-link href="/{path}.html">{bilingual(english, traditional)}</a>'
 
 
 def question(english, traditional, answer, translation):
@@ -157,8 +157,8 @@ questions = [
      "採用耐用的 3D 打印樹脂製成，內嵌 NFC 晶片。表面光滑並具備防潑水特性，適合日常使用。"),
     ("How long does production and shipping take?",
      "生產與配送需要多久？",
-     "Production and shipping together usually take about one week.",
-     "生產加上運輸大約需要一個星期。"),
+     "After payment and order details are confirmed, production takes about 1–3 days. Hong Kong delivery takes another 1–3 days after dispatch. Please allow about one week in total.",
+     "確認付款及訂單資料後，製作約需 1–3 天。寄出後，香港配送另需約 1–3 天，整體預計約一星期。"),
     ("Is the tag waterproof?",
      "狗牌防水嗎？",
      "The tag is water-resistant and suitable for daily outdoor activities and light rain. We recommend removing it for swimming or prolonged water exposure.",
@@ -168,24 +168,43 @@ questions = [
      "Please contact us as soon as possible. Once production begins, changes may no longer be possible.",
      "請盡快與我們聯絡。一旦開始生產，可能無法再進行修改。"),
 ]
+story = [
+    ("We love dogs deeply.", "我們很愛狗。"),
+    ("We have experienced the worry of a dog going missing, and we have also seen lost dogs on the street. Those moments made us want to do something — even something small — to help.",
+     "我們曾經歷過狗狗走失時的擔心，也曾經在街上見過走失的狗狗。那些時刻讓我們想做一點什麼，哪怕只是小小的一件事，去幫助牠們。"),
+    ("So we created 8TSUN8.", "於是我們創立了 8TSUN8。"),
+    ("We hope that every tag we make can give a dog a little more protection when it is outside, and give its owner a little more peace of mind.",
+     "我們希望每一枚狗牌，都能在狗狗出門時為牠多添一份保護，也讓主人多一份安心。"),
+    ("8TSUN8 is a Hong Kong brand built on care.", "8TSUN8 是一個以關懷為核心的香港品牌。"),
+    ("Every tag carries the same gentle wish: a little magic, a way home.",
+     "每一枚狗牌，都承載著同一個溫柔的心願：a little magic, a way home。"),
+]
 footer = (
-    '<footer class="ts-home-help" translate="no"><div class="ts-help-grid"><details>'
-    '<summary><h2>' + bilingual('About Us', '關於我們') + '</h2></summary><p>'
-    + bilingual('We make personalised 3D-printed pet tags for dogs in Hong Kong. Each tag pairs a name and phone number with an NFC profile, giving whoever finds your dog a way to reach you.',
-                '我們為香港的狗狗製作專屬 3D 打印名牌。每枚狗牌都印上名字和聯絡電話，並連結 NFC 寵物檔案，讓遇見走失狗狗的人可以聯絡主人。')
-    + '</p></details><details><summary><h2>' + bilingual('Frequently Asked Questions', '常見問題') + '</h2></summary>'
+    '<footer class="ts-home-help"><div class="ts-help-grid" translate="no"><details>'
+    '<summary><h2>' + bilingual('About Us', '關於 8TSUN8') + '</h2></summary>'
+    + ''.join('<p>' + bilingual(*pair) + '</p>' for pair in story)
+    + '</details><details><summary><h2>' + bilingual('Frequently Asked Questions', '常見問題') + '</h2></summary>'
     + ''.join(question(*item) for item in questions)
     + '</details><details><summary><h2>' + bilingual('Customer Care', '顧客服務') + '</h2></summary>'
+    + '<p>' + bilingual('For order enquiries, email or call us. Please include your order number if you have one.',
+                         '如需查詢訂單，請電郵或致電我們。如有訂單編號，請一併提供。') + '</p>'
+    + '<div class="ts-help-contact"><strong>' + bilingual('Customer service email', '客服電郵')
+    + '</strong><a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a></div>'
+    + '<div class="ts-help-contact"><strong>' + bilingual('Customer service phone', '客服電話')
+    + '</strong><a href="tel:+85295189171">+852 9518 9171</a></div>'
     + policy_link('shipping', 'Shipping & delivery', '製作與配送')
     + policy_link('returns', 'Returns & cancellations', '退換、退款及取消訂單')
     + policy_link('contact', 'Contact us', '聯絡我們')
-    + '<a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a>'
-    + '<a href="tel:+85295189171">+852 9518 9171</a></details></div>'
-    + '<div class="ts-help-legal"><span>8TSUN8 · ' + bilingual('Hong Kong', '香港') + '</span>'
+    + '</details></div>'
+    + '<div class="ts-help-legal" translate="no"><span>8TSUN8 · ' + bilingual('Hong Kong', '香港') + '</span>'
     + policy_link('privacy', 'Privacy policy', '私隱政策')
     + policy_link('terms', 'Terms of service', '服務條款') + '</div></footer>'
 )
 replace(splash.group(), footer)
+old_footer = re.search(r'<footer class="footer ts-policy-footer">.*?</footer>', source, re.S)
+assert old_footer
+credits = old_footer[0][old_footer[0].index('<p>定制 NFC'):old_footer[0].index('</footer>')]
+replace(old_footer[0], footer[:-len('</footer>')] + '<div class="ts-help-notes" translate="yes">' + credits + '</div></footer>')
 for obsolete in ("document.getElementById('tsunScrollProfileText').textContent=",
                  "document.getElementById('tsunScrollProfile').setAttribute(",
                  "document.getElementById('tsunScrollProfile').addEventListener(",
@@ -205,7 +224,11 @@ replace("</head>", """<style>
 .ts-tag-start:hover{background:#addbed}
 .ts-tag-start:focus-visible{outline:3px solid #397b95;outline-offset:3px}
 .ts-journey-copy .ts-tag-start{margin-top:9px;pointer-events:auto}
-.ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e4;text-align:left;padding:38px max(5vw,18px) 18px}
+.ts-help-contact{display:grid;gap:2px;margin-bottom:12px;font-size:14px}
+.ts-help-contact a{width:fit-content;overflow-wrap:anywhere}
+body.tsun-builder-actions-open footer.ts-home-help{padding-bottom:calc(var(--tsun-mobile-action-height,72px) + 18px)}
+.ts-help-notes{max-width:1100px;margin:14px auto 0}
+footer.ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e4;text-align:left;padding:38px max(5vw,18px) 18px}
 .ts-help-grid,.ts-help-legal{max-width:1100px;margin:auto}
 .ts-help-grid{display:grid;grid-template-columns:1fr 1.35fr .86fr;gap:clamp(24px,4vw,68px)}
 .ts-help-grid>details{min-width:0;align-self:start}
@@ -221,8 +244,8 @@ replace("</head>", """<style>
 .ts-help-legal{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;border-top:1px solid #cbdcdf;margin-top:24px;padding-top:14px;font-size:13px}
 .ts-help-legal>span{margin-right:auto}
 .ts-home-help :is(a,summary):focus-visible{outline:2px solid #32788a;outline-offset:3px}
-@media(max-width:760px){.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:0}.ts-help-legal{gap:10px 14px}}
-html:not([lang="zh-Hant"]) .ts-start-zh,html[lang="zh-Hant"] .ts-start-en{display:none}
+@media(max-width:760px){footer.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:0}.ts-help-legal{gap:10px 14px}}
+html:not(:lang(zh)) .ts-start-zh,html:lang(zh) .ts-start-en{display:none}
 </style></head>""")
 
 # Integrate the original translated name form into the builder's step navigation.
@@ -408,3 +431,23 @@ replace("#builderPreview[data-awaiting-portrait] :is(.board-dog,.board-dog-place
         "#customize #builderPreview[data-awaiting-portrait] :is(.board-dog,.board-dog-placeholder,.tsun-gaze-canvas){visibility:hidden!important}")
 
 page.write_text(source)
+
+# Standalone customer pages use the same markup and language styles as the shop.
+help_css = source[source.index('.ts-help-contact{'):source.index('</style>', source.index('.ts-help-contact{'))]
+for slug in ('shipping', 'returns', 'contact', 'privacy', 'terms', 'lucky88'):
+    path = Path(slug + '.html')
+    document = path.read_text()
+    if slug == 'lucky88':
+        # An embedded profile belongs to a host page that already has its own footer.
+        document = document.replace('</body>', footer + '<script>if (window.self !== window.top) document.currentScript.previousElementSibling.hidden = true;</script></body>')
+    else:
+        document, count = re.subn(r'<footer>.*?</footer>', lambda _: footer, document, flags=re.S)
+        assert count == 1
+    if slug == 'shipping':
+        document = document.replace('These are separate stages.', 'Please allow about one week in total.').replace('製作與配送時間須分開計算。', '整體預計約一星期。')
+    if slug == 'contact':
+        for column, heading in enumerate(('About 8TSUN8', '關於 8TSUN8')):
+            document, count = re.subn(f'(<h2>{heading}</h2>)<p>.*?</p>(?=</section>)',
+                lambda m: m[1] + ''.join('<p>' + pair[column] + '</p>' for pair in story), document, flags=re.S)
+            assert count == 1
+    path.write_text(document.replace('</head>', '<style>' + help_css + '</style></head>'))
