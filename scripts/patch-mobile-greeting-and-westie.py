@@ -49,11 +49,28 @@ replace(
 .side-charm-colours .decor-color-btn:disabled{opacity:.45;cursor:default;box-shadow:none}""",
 )
 
-# Use a shared silhouette fit for the builder, the review and the printable board.
+# Restore the breed and coat scales already applied by the storefront. Only
+# the undecorated Westie has a separately approved target width.
 replace(
-    section("function portraitObjectOffset(", "window.addEventListener('resize',()=>document.querySelectorAll('.page:not(#home) .board-dog')"),
-    Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\n",
+    "const portraitBottomContours=new WeakMap();",
+    Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\nconst portraitBottomContours=new WeakMap();",
 )
+replace(
+    """      img.portraitCandidate=candidate;
+      const {left,top,width,height,factor}=fitPortraitAboveBand(candidate,rows,band);
+      // Leave the approved CSS pose in place when its silhouette already fits.
+      if(factor===1&&portraitScale===1)return;""",
+    """      const placement=img.classList.contains('board-dog-westie')&&img.dataset.frontDecor==='0'
+        ? fitWestieOnTag(candidate,rows,band) : candidate;
+      img.portraitCandidate=placement;
+      const {left,top,width,height,factor}=fitPortraitAboveBand(placement,rows,band);""",
+)
+# Keep the size from the original fit, then centre the ink, including assets
+# whose transparent left and right margins differ.
+replace("  left=anchorX+(left-anchorX)*factor;top=anchorY+(top-anchorY)*factor;width*=factor;height*=factor;",
+        """  width*=factor;height*=factor;
+  left=band.cx-(x0+x1)/2*width;
+  top=anchorY+(top-anchorY)*factor;""")
 replace(
     """  const result={top,end,left:left+margin,right:right-margin,cx:(left+right)/2,cy:(top[175]+end[175])/2,visualCy:weightedY/area};""",
     """  const logoBottom=new Int16Array(W).fill(-1),body=at(175,187);

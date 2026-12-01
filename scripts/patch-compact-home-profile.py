@@ -267,10 +267,6 @@ replace("#panel-name input{font-size:16px}", """#panel-name input{font-size:16px
   #customize[data-step="name"] .field{scroll-margin-block:12px}
   #customize[data-step="name"] #decorScene video{display:none}
   #customize[data-step="name"] #builderPreview{position:relative;z-index:1}
-  #customize[data-step="name"]:not(.mobile-preview-expanded) .stage{
-    grid-template-columns:112px minmax(0,1fr);column-gap:12px}
-  #customize[data-step="name"]:not(.mobile-preview-expanded) .stage-box{height:128px;min-height:128px!important}
-  #customize[data-step="name"]:not(.mobile-preview-expanded) #builderPreview{width:108px!important}
 }""")
 replace('id="firstName" aria-describedby=', 'id="firstName" enterkeyhint="done" aria-describedby=')
 replace("    firstName.addEventListener('compositionend',syncName);", """    firstName.addEventListener('keydown',event=>{
