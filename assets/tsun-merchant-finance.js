@@ -4,7 +4,7 @@
  const api='/api/order-email?merchantPreview=1';
  const t=(zh,en)=>document.documentElement.lang==='en'?en:zh;
  const money=n=>'HK$'+(Number(n||0)/100).toFixed(2);
- const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const day=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
  const e=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))if(v!=null)n.setAttribute(k,v);return n;};
  const btn=(s,fn)=>{const b=e('button',s,{type:'button'});b.onclick=fn;return b;};
  const methods=()=>[['cash',t('現金','Cash')],['fps','FPS'],['payme','PayMe'],['bank',t('銀行轉帳','Bank transfer')],['other',t('其他','Other')]];

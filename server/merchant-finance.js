@@ -5,8 +5,8 @@ const methods=new Set(['cash','fps','payme','bank','other']);
 const kinds=new Set(['expense','other_income']);
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 function txt(v,max,required=false){if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw fail('invalid_text');return v.trim();}
-function units(v,max=999999999){if(typeof v!=='string'||!/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(v))throw fail('invalid_amount');const [a,b='']=v.split('.');const n=Number(a)*100+Number(b.padEnd(2,'0'));if(n>max)throw fail('invalid_amount');return n;}
-function date(v,optional=false){if(optional&&!v)return null;if(typeof v!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw fail('invalid_date');return v;}
+function units(v,max=999999999){if(typeof v!=='string'||!/^\d{1,7}(?:\.\d{1,2})?$/.test(v))throw fail('invalid_amount');const [a,b='']=v.split('.');const n=Number(a)*100+Number(b.padEnd(2,'0'));if(n>max)throw fail('invalid_amount');return n;}
+function date(v,optional=false){if(optional&&!v)return null;if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw fail('invalid_date');return v;}
 function method(v){if(!methods.has(v))throw fail('invalid_method');return v;}
 function commission(mode,rate,cents,qty){if(cents<=0||rate==null)return 0;return mode==='percent'?Math.round(cents*rate/10000):mode==='fixed'?qty*rate:0;}
 async function overview(sql,payments){
