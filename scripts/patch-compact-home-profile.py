@@ -167,6 +167,10 @@ questions = [
      "下單後可以修改設計嗎？",
      "Please contact us as soon as possible. Once production begins, changes may no longer be possible.",
      "請盡快與我們聯絡。一旦開始生產，可能無法再進行修改。"),
+    ("What if my dog’s breed isn’t listed, or I have a special request?",
+     "找不到我家狗狗的犬種，或有其他私人訂製需求，怎麼辦？",
+     "Open “Contact us” below and email or WhatsApp us as soon as you can. Tell us your dog’s breed or what you have in mind, and we’ll discuss the options with you.",
+     "請打開下方的「聯絡我們」，盡早透過電郵或 WhatsApp 告訴我們狗狗的犬種或你的訂製想法，我們會與你商量合適的做法。"),
 ]
 story = [
     ("We love dogs deeply.", "我們很愛狗。"),
