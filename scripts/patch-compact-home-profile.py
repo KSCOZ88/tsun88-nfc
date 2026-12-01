@@ -102,4 +102,42 @@ replace(
       if(more)more.open=true;""",
 )
 
+# Both entry points start the same name step, including before the demo books load.
+def start_button(button_id):
+    return (f'<button id="{button_id}" class="ts-tag-start" type="button" translate="no">'
+            '<span class="ts-start-en">Personalise your pet tag</span>'
+            '<span class="ts-start-zh" lang="zh-Hant">自訂寵物名牌</span>'
+            ' <span aria-hidden="true">→</span></button>')
+
+
+hero_action = re.search(r'<button id="tsunScrollProfile".*?</button>', source)
+assert hero_action
+replace(hero_action.group(), start_button("tsunEnterBtn"))
+splash = re.search(r'  <div class="ts-profile-glass" id="tsunProfileGlass">.*?\n  </div>', source, re.S)
+assert splash
+replace(splash.group(), '  <div class="ts-profile-start">' + start_button("tsunProfileStart") + '</div>')
+for obsolete in ("document.getElementById('tsunScrollProfileText').textContent=",
+                 "document.getElementById('tsunScrollProfile').setAttribute(",
+                 "document.getElementById('tsunScrollProfile').addEventListener(",
+                 "document.getElementById('tsunReviewProfile').addEventListener("):
+    line, = (line for line in source.splitlines(True) if line.lstrip().startswith(obsolete))
+    replace(line, "")
+replace("  startButton.addEventListener('click',()=>{\n    if(!profileLibraryReady)return;",
+        "  function startPersonalisation(){")
+replace("""    requestAnimationFrame(()=>document.getElementById('firstName')?.focus({preventScroll:true}));
+  });""", """    requestAnimationFrame(()=>document.getElementById('firstName')?.focus({preventScroll:true}));
+  }
+  startButton.addEventListener('click',startPersonalisation);
+  document.getElementById('tsunProfileStart').addEventListener('click',startPersonalisation);""")
+replace("</head>", """<style>
+.ts-tag-start{display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  max-width:100%;min-height:46px;padding:11px 22px;border:1px solid #abd2e2;border-radius:30px;
+  background:#bfe4f3;color:#244d5e;font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+.ts-tag-start:hover{background:#addbed}
+.ts-tag-start:focus-visible{outline:3px solid #397b95;outline-offset:3px}
+.ts-journey-copy .ts-tag-start{margin-top:9px;pointer-events:auto}
+.ts-profile-start{text-align:center;padding:12px 16px max(20px,env(safe-area-inset-bottom))}
+html:not([lang="zh-Hant"]) .ts-start-zh,html[lang="zh-Hant"] .ts-start-en{display:none}
+</style></head>""")
+
 page.write_text(source)
