@@ -14,6 +14,19 @@ for pattern in ("*.html", "policies.css", "policies.js", "fps-qr.jpeg"):
     for file in Path(".").glob(pattern):
         shutil.copy2(file, output / file.name)
 
+# Use the same Chinese selector label on mobile, desktop and merchant pages.
+for path in output.glob("*.html"):
+    html = path.read_text(encoding="utf-8")
+    labelled = re.sub(r'(aria-label=")繁體中文(")|(?<=>)繁體(?:中文)?(?=</(?:span|button)>)',
+                      lambda m: 'aria-label="中文"' if m[1] else '中文', html)
+    if labelled != html:
+        path.write_text(labelled, encoding="utf-8")
+
+merchant_script = output / "assets" / "tsun-merchant-portal.js"
+merchant_script.write_text(merchant_script.read_text(encoding="utf-8").replace(
+    "language.textContent = local('English', '繁體中文')",
+    "language.textContent = local('English', '中文')"), encoding="utf-8")
+
 suffixes = {
     "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png",
     "audio/mpeg": "mp3", "video/mp4": "mp4", "font/woff2": "woff2",
