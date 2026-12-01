@@ -248,4 +248,82 @@ replace("  drawVisible('builderPreview',builderSide);",
         """  const board=document.getElementById('builderPreview');
   board.toggleAttribute('data-awaiting-portrait',!portraitChosen);
   drawVisible('builderPreview',builderSide);""")
+# Keep the short name step in document flow, including while a software keyboard is open.
+replace('function updateCustomizeNav(){', """function updateCustomizeNav(){
+  document.getElementById('customize').dataset.step=currentBuilderTab();""")
+replace("  setCustomizeStep(step);go('customize');scrollCustomizePanelToTop(step);",
+        """  setCustomizeStep(step);go('customize');
+  if(step!=='name')scrollCustomizePanelToTop(step);""")
+replace("#panel-name input{font-size:16px}", """#panel-name input{font-size:16px}
+@media(max-width:760px){
+  #customize.active[data-step="name"]{min-height:calc(100svh - 64px);padding-bottom:20px}
+  #customize[data-step="name"] .preview-stack,
+  #customize[data-step="name"] .controls>.mobile-builder-nav{position:static!important}
+  #customize.active[data-step="name"] .controls>.action-row{
+    position:static;margin:12px 0 0;padding:0;border:0;box-shadow:none
+  }
+  body:has(#customize.active[data-step="name"]) #tsunMusicBtn{
+    position:absolute!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important}
+  #customize[data-step="name"] .field{scroll-margin-block:12px}
+  #customize[data-step="name"] #decorScene video{display:none}
+  #customize[data-step="name"] #builderPreview{position:relative;z-index:1}
+  #customize[data-step="name"]:not(.mobile-preview-expanded) .stage{
+    grid-template-columns:112px minmax(0,1fr);column-gap:12px}
+  #customize[data-step="name"]:not(.mobile-preview-expanded) .stage-box{height:128px;min-height:128px!important}
+  #customize[data-step="name"]:not(.mobile-preview-expanded) #builderPreview{width:108px!important}
+}""")
+replace('id="firstName" aria-describedby=', 'id="firstName" enterkeyhint="done" aria-describedby=')
+replace("    firstName.addEventListener('compositionend',syncName);", """    firstName.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){
+        event.preventDefault();firstName.blur();
+      }
+    });
+    // iOS can preserve the scrolled-down writing position as the keyboard retracts.
+    const viewport=window.visualViewport;
+    const builder=document.getElementById('customize');
+    let entryView=null;
+    function restoreWritingPosition(){
+      if(!entryView)return;
+      if(!builder.classList.contains('active')||currentBuilderTab()!=='name'){entryView=null;return;}
+      const height=viewport?.height??window.innerHeight;
+      if(height<entryView.height-72){entryView.keyboard=true;return;}
+      if(document.activeElement===firstName&&!entryView.keyboard)return;
+      const top=entryView.top;
+      entryView=null;
+      if(window.scrollY>top+1)window.scrollTo({top,behavior:'instant'});
+    }
+    firstName.addEventListener('focus',()=>{
+      if(matchMedia('(max-width:760px)').matches)
+        entryView={height:viewport?.height??window.innerHeight,top:window.scrollY,keyboard:false};
+    });
+    firstName.addEventListener('blur',()=>requestAnimationFrame(restoreWritingPosition));
+    viewport?.addEventListener('resize',restoreWritingPosition);
+    firstName.addEventListener('compositionend',syncName);""")
+replace("  if(!text||!textPath)return;\n  const existing=bandNameJobs.get(svg);",
+        "  if(!text||!textPath?.textContent)return;\n  const existing=bandNameJobs.get(svg);")
+# A keystroke changes only the lettering. Keep the already decoded plate and portrait on screen.
+replace("      document.getElementById('petNameError').hidden=true;\n      renderAll();",
+        """      document.getElementById('petNameError').hidden=true;
+      renderVisibleBoard(document.getElementById('builderPreview'),'front');""")
+replace("function renderBoard(el,side,displayName,nameMode='front'){",
+        "function renderBoard(el,side,displayName,nameMode='front',nameOnly=false){")
+svg_line, = (line for line in source.splitlines() if line.startswith('    el.innerHTML=`<img class="board-bg" src="${boardFrontSrc()}"'))
+svg_markup = svg_line[svg_line.index('<svg '):svg_line.index('</svg>')+6]
+replace(svg_line+"\n    renderDecor(el.querySelector('.decor-layer'),'front');\n    fitPetPortrait(el.querySelector('.board-dog'));",
+        '    const nameMarkup=`' + svg_markup + '`;\n' + """    if(nameOnly){
+      el.querySelector('.board-name-svg').outerHTML=nameMarkup;
+    }else{
+      el.innerHTML=`<img class="board-bg" src="${boardFrontSrc()}">${dogLayer}${nameMarkup}<div class="decor-layer"></div>`;
+      renderDecor(el.querySelector('.decor-layer'),'front');
+      fitPetPortrait(el.querySelector('.board-dog'));
+    }""")
+replace("  const layoutKey=home?el.id:JSON.stringify([nameKey,side==='front'?[",
+        """  const editingName=el.id==='builderPreview'&&side==='front'&&currentBuilderTab()==='name';
+  const layoutKey=home?el.id:JSON.stringify([editingName?state.baseVariant:nameKey,side==='front'?[""")
+replace("  }else if(!home){\n    if(previous.decorKey", """  }else if(!home){
+    if(editingName&&previous.nameKey!==nameKey)renderBoard(el,side,name,'front',true);
+    if(previous.decorKey""")
+replace("#builderPreview[data-awaiting-portrait] :is(.board-dog,.board-dog-placeholder){visibility:hidden!important}",
+        "#customize #builderPreview[data-awaiting-portrait] :is(.board-dog,.board-dog-placeholder,.tsun-gaze-canvas){visibility:hidden!important}")
+
 page.write_text(source)
