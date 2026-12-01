@@ -102,7 +102,7 @@ replace(
       if(more)more.open=true;""",
 )
 
-# Both entry points start the same name step, including before the demo books load.
+# The opening CTA starts the name step even before the demo books load.
 def start_button(button_id):
     return (f'<button id="{button_id}" class="ts-tag-start" type="button" translate="no">'
             '<span class="ts-start-en">Personalise your pet tag</span>'
@@ -115,7 +115,54 @@ assert hero_action
 replace(hero_action.group(), start_button("tsunEnterBtn"))
 splash = re.search(r'  <div class="ts-profile-glass" id="tsunProfileGlass">.*?\n  </div>', source, re.S)
 assert splash
-replace(splash.group(), '  <div class="ts-profile-start">' + start_button("tsunProfileStart") + '</div>')
+# Put help after the demo profile, inside the homepage's own scrolling region.
+def bilingual(english, traditional):
+    return (f'<span class="ts-start-en" lang="en">{english}</span>'
+            f'<span class="ts-start-zh" lang="zh-Hant">{traditional}</span>')
+
+
+def policy_link(path, english, traditional):
+    return f'<a href="{path}.html">{bilingual(english, traditional)}</a>'
+
+
+def question(english, traditional, answer, translation):
+    return (f'<details><summary>{bilingual(english, traditional)}</summary>'
+            f'<p>{bilingual(answer, translation)}</p></details>')
+
+
+questions = [
+    ("How does the NFC tag work?", "怎樣讀取 NFC 狗牌？",
+     "Hold a compatible phone near the tag and tap the notification to open the pet profile. The owner’s phone number is also printed on the back.",
+     "用支援 NFC 的手機靠近狗牌，點按通知即可開啟寵物檔案。狗牌背面亦印有主人的電話號碼。"),
+    ("When will my tag arrive?", "狗牌大約何時送到？",
+     "Standard Hong Kong delivery is included. Once payment and design details are confirmed, allow about 1–3 days for production and another 1–3 days for delivery after dispatch.",
+     "售價已包括香港標準配送。確認付款及製作資料後，製作約需 1 至 3 天，寄出後約 1 至 3 天送達。"),
+    ("Can I change a name or cancel my order?", "可以更改名字或取消訂單嗎？",
+     "Email us your order number as soon as possible. Before production begins, you can request a change or cancel for a full refund. Once production starts, changes and cancellations for a change of mind are usually unavailable.",
+     "請盡快電郵我們並附上訂單編號。開始製作前可申請修改，或取消訂單並獲全額退款。開始製作後，如因改變主意而要求修改或取消，一般未能受理。"),
+    ("What if my tag arrives damaged or incorrect?", "收到的狗牌損壞或與設計不符，怎麼辦？",
+     "Email us your order number and a photo if you have one. Once we confirm the issue, we’ll arrange a free remake, replacement or refund and cover any necessary return postage.",
+     "請電郵我們並附上訂單編號，如方便亦可附上照片。核實後，我們會安排免費補做、更換或退款，並承擔所需的退件運費。"),
+]
+footer = (
+    '<footer class="ts-home-help" translate="no"><div class="ts-help-grid"><section>'
+    '<span class="ts-help-brand">8TSUN8</span>'
+    '<h2>' + bilingual('About us', '關於我們') + '</h2><p>'
+    + bilingual('We make personalised 3D-printed pet tags for dogs in Hong Kong. Each tag pairs a name and phone number with an NFC profile, giving whoever finds your dog a way to reach you.',
+                '我們為香港的狗狗製作專屬 3D 打印名牌。每枚狗牌都印上名字和聯絡電話，並連結 NFC 寵物檔案，讓遇見走失狗狗的人可以聯絡主人。')
+    + '</p></section><section><h2>' + bilingual('FAQs', '常見問題') + '</h2>'
+    + ''.join(question(*item) for item in questions)
+    + '</section><section><h2>' + bilingual('Customer care', '顧客服務') + '</h2>'
+    + policy_link('shipping', 'Shipping & delivery', '製作與配送')
+    + policy_link('returns', 'Returns & cancellations', '退換、退款及取消訂單')
+    + policy_link('contact', 'Contact us', '聯絡我們')
+    + '<a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a>'
+    + '<a href="tel:+85295189171">+852 9518 9171</a></section></div>'
+    + '<div class="ts-help-legal"><span>8TSUN8 · ' + bilingual('Hong Kong', '香港') + '</span>'
+    + policy_link('privacy', 'Privacy policy', '私隱政策')
+    + policy_link('terms', 'Terms of service', '服務條款') + '</div></footer>'
+)
+replace(splash.group(), footer)
 for obsolete in ("document.getElementById('tsunScrollProfileText').textContent=",
                  "document.getElementById('tsunScrollProfile').setAttribute(",
                  "document.getElementById('tsunScrollProfile').addEventListener(",
@@ -127,8 +174,7 @@ replace("  startButton.addEventListener('click',()=>{\n    if(!profileLibraryRea
 replace("""    requestAnimationFrame(()=>document.getElementById('firstName')?.focus({preventScroll:true}));
   });""", """    requestAnimationFrame(()=>document.getElementById('firstName')?.focus({preventScroll:true}));
   }
-  startButton.addEventListener('click',startPersonalisation);
-  document.getElementById('tsunProfileStart').addEventListener('click',startPersonalisation);""")
+  startButton.addEventListener('click',startPersonalisation);""")
 replace("</head>", """<style>
 .ts-tag-start{display:inline-flex;align-items:center;justify-content:center;gap:12px;
   max-width:100%;min-height:46px;padding:11px 22px;border:1px solid #abd2e2;border-radius:30px;
@@ -136,7 +182,24 @@ replace("</head>", """<style>
 .ts-tag-start:hover{background:#addbed}
 .ts-tag-start:focus-visible{outline:3px solid #397b95;outline-offset:3px}
 .ts-journey-copy .ts-tag-start{margin-top:9px;pointer-events:auto}
-.ts-profile-start{text-align:center;padding:12px 16px max(20px,env(safe-area-inset-bottom))}
+.ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e4;text-align:left;padding:38px max(5vw,18px) 18px}
+.ts-help-grid,.ts-help-legal{max-width:1100px;margin:auto}
+.ts-help-grid{display:grid;grid-template-columns:1fr 1.35fr .86fr;gap:clamp(24px,4vw,68px)}
+.ts-help-grid section{min-width:0}
+.ts-help-brand{display:block;letter-spacing:.15em;font-weight:800;margin-bottom:9px}
+.ts-home-help h2{font-size:19px;line-height:1.3;margin:0 0 10px;color:#203f4d}
+.ts-home-help p{font-size:14px;line-height:1.55;color:#455f69;margin:0}
+.ts-home-help details{border-bottom:1px solid #cbdcdf}
+.ts-home-help summary{cursor:pointer;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:7px 0;list-style:none}
+.ts-home-help summary::-webkit-details-marker{display:none}
+.ts-home-help summary::after{content:'+';font-size:18px}.ts-home-help details[open]>summary::after{content:'−'}
+.ts-home-help details p{padding:0 16px 14px 0}
+.ts-home-help a{color:#245969;text-underline-offset:3px;font-size:14px}
+.ts-help-grid section>a{display:table;padding:5px 0}
+.ts-help-legal{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;border-top:1px solid #cbdcdf;margin-top:24px;padding-top:14px;font-size:13px}
+.ts-help-legal>span{margin-right:auto}
+.ts-home-help :is(a,summary):focus-visible{outline:2px solid #32788a;outline-offset:3px}
+@media(max-width:760px){.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:22px}.ts-help-brand{margin-bottom:5px}.ts-help-legal{gap:10px 14px}}
 html:not([lang="zh-Hant"]) .ts-start-zh,html[lang="zh-Hant"] .ts-start-en{display:none}
 </style></head>""")
 
