@@ -140,4 +140,93 @@ replace("</head>", """<style>
 html:not([lang="zh-Hant"]) .ts-start-zh,html[lang="zh-Hant"] .ts-start-en{display:none}
 </style></head>""")
 
+# Integrate the original translated name form into the builder's step navigation.
+name_page = re.search(r'<section id="name" class="page"><div class="name-card"><h2>(.*?)</h2>(.*?)<div class="action-row">.*?</section>', source, re.S)
+assert name_page
+name_panel = ('<div class="panel active" id="panel-name"><h3>' + name_page[1]
+              + '</h3>' + name_page[2] + '</div>')
+replace(name_page[0], '')
+replace('<div class="panel" id="panel-base">', name_panel + '\n      <div class="panel" id="panel-base">')
+replace('<div class="panel active" id="panel-face">', '<div class="panel" id="panel-face">')
+tabs = re.search(r'<div class="tabs"><button class="tab active" data-tab="face".*?</div>', source)
+assert tabs
+renumbered = re.sub(r'(data-step-number=")([1-4])("><span class="builder-step-number" aria-hidden="true">)\2',
+                    lambda m: f'{m[1]}{int(m[2])+1}{m[3]}{int(m[2])+1}', tabs[0])
+replace(tabs[0], renumbered.replace('<div class="tabs"><button class="tab active"',
+    '<div class="tabs"><button class="tab active" data-tab="name" data-step-number="1">'
+    '<span class="builder-step-number" aria-hidden="true">1</span><span>宠物名字</span></button><button class="tab"'))
+replace("const CUSTOMIZE_STEPS=['face'", "const CUSTOMIZE_STEPS=['name','face'")
+replace("  if(id==='info'){", """  if(id==='name'){id='customize';setCustomizeStep('name');}
+  if(id==='info'){""")
+replace("resetEmptyDecorAdvanceAcknowledgement();setCustomizeStep('face');}go(b.dataset.go)",
+        "resetEmptyDecorAdvanceAcknowledgement();setCustomizeStep('name');}go(b.dataset.go)")
+replace("tab.dataset.tab==='face'", "tab.dataset.tab==='name'")
+replace("panel.id==='panel-face'", "panel.id==='panel-name'")
+replace("  updateCustomizeNav();renderAll();\n}", """  if(step==='name'){
+    const input=document.getElementById('firstName');
+    input.value=state.petName;
+    input.removeAttribute('aria-invalid');
+    document.getElementById('petNameError').hidden=true;
+  }
+  updateCustomizeNav();renderAll();
+}""")
+replace("  commitCurrentDesign();const index=CUSTOMIZE_STEPS.indexOf(currentBuilderTab());\n  if(index<=0){go('name');return;}",
+        """  const index=CUSTOMIZE_STEPS.indexOf(currentBuilderTab());
+  if(index<=0){go('home');return;}
+  commitCurrentDesign();""")
+# Native mobile keyboards can supply unfinished syllables during Chinese composition.
+old_input, = (line for line in source.splitlines() if line.startswith('  if(firstName&&!firstName.dataset.bound)'))
+replace(old_input, """  if(firstName&&!firstName.dataset.bound){
+    firstName.dataset.bound='1';
+    firstName.value=state.petName;
+    const syncName=()=>{
+      const clean=normalizePetName(firstName.value);
+      if(clean!==firstName.value)firstName.value=clean;
+      state.petName=clean;
+      firstName.removeAttribute('aria-invalid');
+      document.getElementById('petNameError').hidden=true;
+      renderAll();
+    };
+    firstName.addEventListener('compositionend',syncName);
+    firstName.addEventListener('input',event=>{if(!event.isComposing)syncName();});
+  }""")
+old_continue, = (line for line in source.splitlines() if line.startswith("  const continueName=document.getElementById('continueName');"))
+replace(old_continue, "")
+replace("function showCustomizeStep(step){", """function nameStepComplete(){
+  if(currentBuilderTab()!=='name'||state.petName.trim())return true;
+  const input=document.getElementById('firstName');
+  input.setAttribute('aria-invalid','true');
+  input.focus();
+  document.getElementById('petNameError').hidden=false;
+  return false;
+}
+function showCustomizeStep(step){""")
+replace("if(target===currentBuilderTab())return;", "if(target===currentBuilderTab()||!nameStepComplete())return;")
+replace("  const step=currentBuilderTab();\n  if(step==='decor-back'", "  const step=currentBuilderTab();\n  if(!nameStepComplete())return;\n  if(step==='decor-back'")
+replace("    requestAnimationFrame(()=>document.getElementById('firstName')?.focus({preventScroll:true}));",
+        "    document.querySelector('#panel-name h3').focus({preventScroll:true});")
+replace('id="panel-name"><h3>', 'id="panel-name"><h3 tabindex="-1">')
+replace("  const labels = chinese\n   ? ['狗狗頭像', '底板配色', '正面裝飾', '背面裝飾']\n   : ['Dog portrait', 'Tag colours', 'Front charms', 'Back charms'];",
+        """  const labels = chinese
+   ? ['寵物名字', '狗狗頭像', '底板配色', '正面裝飾', '背面裝飾']
+   : ['Pet name', 'Dog portrait', 'Tag colours', 'Front charms', 'Back charms'];""")
+replace(" + '/4 · ' + labels[index]", " + '/' + labels.length + ' · ' + labels[index]")
+replace('const hasFilters = index < 2;', "const hasFilters = ['face','base'].includes(active.dataset.tab);")
+replace('</head>', """<style>
+#customize .tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#panel-name h3{line-height:1.22;margin:0 0 12px}
+#panel-name p{color:#506b79;line-height:1.5;margin:0 0 16px}
+#petNameError{color:#973a39;font-size:14px;margin-top:6px}
+#panel-name input{font-size:16px}
+#panel-name input[aria-invalid=true]{border-color:#a43d3d}
+</style></head>""")
+
+replace('<input id="firstName"', '<input id="firstName" aria-describedby="petNameError"')
+replace(re.search(r'<small\b[^>]*>.*?</small>', name_page[2])[0],
+        '<span hidden id="petNameError" role="alert">宠物名字是必填项，填写后才能进入下一页。</span>')
+replace("  const name=side==='back'?(state.ownerName||'').trim():(state.petName||'Lucky');",
+        """  const name=side==='back'?(state.ownerName||'').trim():
+    (el.id==='builderPreview'?state.petName:(state.petName||'Lucky'));""")
+replace("    renderBoard(el,side);\n    // A different portrait",
+        "    renderBoard(el,side,el.id==='builderPreview' && side==='front'?name:undefined);\n    // A different portrait")
 page.write_text(source)
