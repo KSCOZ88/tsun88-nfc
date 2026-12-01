@@ -143,8 +143,10 @@ html:not([lang="zh-Hant"]) .ts-start-zh,html[lang="zh-Hant"] .ts-start-en{displa
 # Integrate the original translated name form into the builder's step navigation.
 name_page = re.search(r'<section id="name" class="page"><div class="name-card"><h2>(.*?)</h2>(.*?)<div class="action-row">.*?</section>', source, re.S)
 assert name_page
+# Retain the existing bilingual length limit, without the surrounding explanation.
+name_fields = re.sub(r'<p>.*?(<strong>.*?</strong>).*?</p>', r'<p>\1</p>', name_page[2], count=1)
 name_panel = ('<div class="panel active" id="panel-name"><h3>' + name_page[1]
-              + '</h3>' + name_page[2] + '</div>')
+              + '</h3>' + name_fields + '</div>')
 replace(name_page[0], '')
 replace('<div class="panel" id="panel-base">', name_panel + '\n      <div class="panel" id="panel-base">')
 replace('<div class="panel active" id="panel-face">', '<div class="panel" id="panel-face">')
@@ -215,6 +217,8 @@ replace('const hasFilters = index < 2;', "const hasFilters = ['face','base'].inc
 replace('</head>', """<style>
 #customize .tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 #panel-name h3{line-height:1.22;margin:0 0 12px}
+#panel-name h3:focus{outline:none}
+#builderPreview[data-awaiting-portrait] :is(.board-dog,.board-dog-placeholder){visibility:hidden!important}
 #panel-name p{color:#506b79;line-height:1.5;margin:0 0 16px}
 #petNameError{color:#973a39;font-size:14px;margin-top:6px}
 #panel-name input{font-size:16px}
@@ -229,4 +233,19 @@ replace("  const name=side==='back'?(state.ownerName||'').trim():(state.petName|
     (el.id==='builderPreview'?state.petName:(state.petName||'Lucky'));""")
 replace("    renderBoard(el,side);\n    // A different portrait",
         "    renderBoard(el,side,el.id==='builderPreview' && side==='front'?name:undefined);\n    // A different portrait")
+# The starting portrait is a suggestion. Show it after a breed/coat click or
+# after the customer proceeds past the portrait choices using the suggested dog.
+replace("const INITIAL_CUSTOMIZATION_STATE=JSON.stringify(state);",
+        "let portraitChosen=false;\nconst INITIAL_CUSTOMIZATION_STATE=JSON.stringify(state);")
+replace("function resetHomeCustomization(){", "function resetHomeCustomization(){\n  portraitChosen=false;")
+replace("    state.selectedBreedKey=b.key;", "    portraitChosen=true;\n    state.selectedBreedKey=b.key;")
+replace("const [key,color]=btn.dataset.breedColor.split('|');state.selectedBreedKey=key;",
+        "const [key,color]=btn.dataset.breedColor.split('|');portraitChosen=true;state.selectedBreedKey=key;")
+replace("  const index=CUSTOMIZE_STEPS.indexOf(step);if(index<0)return;",
+        """  const index=CUSTOMIZE_STEPS.indexOf(step);if(index<0)return;
+  if(index>CUSTOMIZE_STEPS.indexOf('face'))portraitChosen=true;""")
+replace("  drawVisible('builderPreview',builderSide);",
+        """  const board=document.getElementById('builderPreview');
+  board.toggleAttribute('data-awaiting-portrait',!portraitChosen);
+  drawVisible('builderPreview',builderSide);""")
 page.write_text(source)
