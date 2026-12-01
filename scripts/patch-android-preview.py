@@ -43,6 +43,19 @@ replace(
     "return [{scene,video,kind:scene.dataset.natureScene,visible:true,pending:false,failed:false,blocked:false,attempt:0}];",
 )
 
+# Catalogue portraits become asset URLs in the published storefront. Resolve
+# them through the same selector as the editor and validate uploads separately.
+start = source.index("  const portraitStyle=profileOrder.nfcProfile?.photoData?")
+end = source.index("  const content=document.getElementById('orderDocumentContent');", start)
+replace(source[start:end], r'''  const uploadedPhoto=profileOrder.nfcProfile?.photoData||'';
+  const hasPhoto=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(uploadedPhoto);
+  const portraitSrc=hasPhoto?uploadedPhoto:selectedNfcPortrait(profileOrder);
+  const portraitStyle=hasPhoto?'':' class="nfc-contained-avatar"';
+  const photo=portraitSrc?'<img src="'+e(portraitSrc)+'" alt="宠物照片"'+portraitStyle+'>':'<span aria-label="宠物头像">🐶</span>';
+''')
+replace("if(!profileOrder.nfcProfile?.photoData)fitNfcCircularPortrait(", "if(!hasPhoto)fitNfcCircularPortrait(")
+replace("petName:p.pet_name,photoUrl:p.photo_data,dialog", "petName:p.pet_name,photoUrl:portraitSrc,dialog")
+
 # Use the existing file input and status in the portrait area, with the draft
 # image as the sole photo preview.
 match = re.search(r'^ *<div class="field wide"><div class="nfc-photo-heading">[^\n]*\n', source, re.M)
