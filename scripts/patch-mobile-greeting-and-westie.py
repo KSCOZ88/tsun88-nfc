@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Share the NFC greeting and fit the Westie artwork to the undecorated tag."""
+"""Share the NFC greeting and fit every portrait to its tag."""
+import base64
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -49,28 +51,39 @@ replace(
 .side-charm-colours .decor-color-btn:disabled{opacity:.45;cursor:default;box-shadow:none}""",
 )
 
-# Restore the breed and coat scales already applied by the storefront. Only
-# the undecorated Westie has a separately approved target width.
-replace(
-    "const portraitBottomContours=new WeakMap();",
-    Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\nconst portraitBottomContours=new WeakMap();",
-)
-replace(
-    """      img.portraitCandidate=candidate;
-      const {left,top,width,height,factor}=fitPortraitAboveBand(candidate,rows,band);
-      // Leave the approved CSS pose in place when its silhouette already fits.
-      if(factor===1&&portraitScale===1)return;""",
-    """      const placement=img.classList.contains('board-dog-westie')&&img.dataset.frontDecor==='0'
-        ? fitWestieOnTag(candidate,rows,band) : candidate;
-      img.portraitCandidate=placement;
-      const {left,top,width,height,factor}=fitPortraitAboveBand(placement,rows,band);""",
-)
-# Keep the size from the original fit, then centre the ink, including assets
-# whose transparent left and right margins differ.
-replace("  left=anchorX+(left-anchorX)*factor;top=anchorY+(top-anchorY)*factor;width*=factor;height*=factor;",
-        """  width*=factor;height*=factor;
-  left=band.cx-(x0+x1)/2*width;
-  top=anchorY+(top-anchorY)*factor;""")
+# One contour fit for every breed, coat and board size.
+# The suffix identifies the original image. Each replacement preserves every
+# pixel of the dog's head and removes only detached flecks in the empty margin.
+clean_portraits = {
+    path.stem.rsplit("-", 1)[1]: path
+    for path in Path("scripts/clean-portraits").glob("*.webp")
+}
+
+
+def clean_portrait(match):
+    original = base64.b64decode(match[1], validate=True)
+    path = clean_portraits.get(hashlib.sha256(original).hexdigest()[:24])
+    if path is None:
+        return match[0]
+    return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+source = re.sub(r"data:image/webp;base64,([a-zA-Z0-9+/=]+)", clean_portrait, source)
+replace(section("function portraitObjectOffset(", "function fitPetPortrait("), "")
+replace(section("      clearPortraitClearance(img);", "      for(const [p,v]"),
+        """      const rows=mobilePortraitRows(img);
+      if(!rows.length||!board.clientWidth||!board.clientHeight)return;
+      const charms=Array.from(board.querySelectorAll('.decor-layer .decor'),node=>({
+        x:parseFloat(node.style.left)*3.5,y:parseFloat(node.style.top)*3.99
+      }));
+      const placement=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms);
+      if(!placement)return;
+      const {left,top,width,height}=placement;
+""")
+replace("img.dataset.portraitScale=factor.toFixed(4);", "")
+replace(section("const portraitBottomContours=", "window.addEventListener('resize',()=>document.querySelectorAll('.page:not(#home) .board-dog')"),
+        Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\n")
+replace("if(side==='front'&&dog&&dog.dataset.frontDecor!==reserved)", "if(side==='front'&&dog)")
 replace(
     """  const result={top,end,left:left+margin,right:right-margin,cx:(left+right)/2,cy:(top[175]+end[175])/2,visualCy:weightedY/area};""",
     """  const logoBottom=new Int16Array(W).fill(-1),body=at(175,187);

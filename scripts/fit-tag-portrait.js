@@ -1,46 +1,91 @@
-const westieContours=new WeakMap();
-function fitWestieOnTag(candidate,rows,band){
-  let shape=westieContours.get(rows);
-  if(!shape){
-    const upper=new Float32Array(512).fill(1),lower=new Float32Array(512);
-    for(const row of rows)for(const span of row.spans){
-      for(let x=Math.round(span.left*512);x<Math.round(span.right*512);x++){
-        upper[x]=Math.min(upper[x],row.y-.5/512);
-        lower[x]=row.y+.5/512;
-      }
+// Measure the visible silhouette once per portrait. Coordinates are fractions
+// of the source image, including any transparent padding.
+const portraitContours=new WeakMap();
+function portraitContour(rows){
+  if(portraitContours.has(rows))return portraitContours.get(rows);
+  const upper=new Float32Array(512).fill(1),lower=new Float32Array(512);
+  let first=512,last=-1;
+  for(const row of rows)for(const span of row.spans){
+    const a=Math.round(span.left*512),b=Math.round(span.right*512);
+    first=Math.min(first,a);last=Math.max(last,b-1);
+    for(let x=a;x<b;x++){
+      upper[x]=Math.min(upper[x],row.y-.5/512);
+      lower[x]=row.y+.5/512;
     }
-    const first=lower.findIndex(value=>value>0);
-    let last=lower.length-1;
-    while(last>first&&!lower[last])last--;
-    if(first<0||last<=first)return candidate;
-    shape={upper,lower,first,last};
-    westieContours.set(rows,shape);
   }
-  const {upper,lower,first,last}=shape;
+  const shape={upper,lower,first,last};
+  portraitContours.set(rows,shape);
+  return shape;
+}
+
+// The breed picker has square thumbnails. Size their ink using the same
+// silhouette as the board, preserving the source aspect ratio.
+document.addEventListener('load',event=>{
+  const img=event.target;
+  if(!(img instanceof HTMLImageElement)||!img.matches('.breed-avatar-preview img'))return;
+  const rows=mobilePortraitRows(img);
+  if(!rows.length)return;
+  const {first,last}=portraitContour(rows);
+  const aspect=img.naturalWidth/img.naturalHeight;
+  const visibleWidth=(last-first+1)/512,visibleHeight=rows.at(-1).y-rows[0].y+1/512;
+  const width=.9/Math.max(visibleWidth,visibleHeight/aspect),height=width/aspect;
+  img.parentElement.style.position='relative';
+  Object.assign(img.style,{
+    position:'absolute',padding:'0',width:width*100+'%',height:height*100+'%',
+    left:(.5-width*(first+last+1)/1024)*100+'%',
+    top:(.5-height*(rows[0].y+rows.at(-1).y)/2)*100+'%'
+  });
+},true);
+
+function fitTagPortrait(rows,aspect,band,charms){
+  const {upper,lower,first,last}=portraitContour(rows);
+  // All front boards use the same 350 × 399 design coordinates.
+  // Keep the ink centred even when the PNG has uneven transparent margins.
+  const midpoint=(first+last+1)/1024;
   const bodyWidth=(band.right-band.left)/(1-2*NAME_SAFE_MARGIN);
-  const target=bodyWidth*.74*512/(last-first+1);
-  const tryWidth=width=>{
-    const height=width*candidate.height/candidate.width;
-    const left=band.cx-(first+last+1)/1024*width;
-    let upperLimit=0,lowerLimit=399-height;
-    for(let column=first;column<=last;column++){
-      if(!lower[column])continue;
-      const a=Math.max(0,Math.floor(left+column/512*width));
-      const b=Math.min(349,Math.ceil(left+(column+1)/512*width));
-      for(let x=a;x<=b;x++){
-        if(band.logoBottom[x]>=0)upperLimit=Math.max(upperLimit,band.logoBottom[x]+5-upper[column]*height);
-        if(band.top[x]>=0)lowerLimit=Math.min(lowerLimit,band.top[x]-8-lower[column]*height);
+  const widest=bodyWidth*.94*512/(last-first+1);
+  function place(width){
+    const height=width/aspect,left=band.cx-midpoint*width;
+    let ceiling=85-rows[0].y*height,floor=399;
+    const blocked=charms.map(()=>[Infinity,-Infinity]);
+    for(let col=first;col<=last;col++){
+      if(lower[col]===0)continue;
+      const x0=left+col*width/512,x1=x0+width/512;
+      const head=upper[col]*height,chin=lower[col]*height;
+      for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){
+        if(band.logoBottom[x]>=0)ceiling=Math.max(ceiling,band.logoBottom[x]+4-head);
+        if(band.top[x]>=0)floor=Math.min(floor,band.top[x]-5-chin);
+      }
+      if(floor<ceiling)return null;
+      for(let i=0;i<charms.length;i++){
+        const c=charms[i];
+        if(x1<c.x-19||x0>c.x+19)continue;
+        blocked[i][0]=Math.min(blocked[i][0],c.y-19-chin);
+        blocked[i][1]=Math.max(blocked[i][1],c.y+19-head);
       }
     }
-    if(upperLimit>lowerLimit)return null;
-    return {left,top:(upperLimit+lowerLimit)/2,width,height};
-  };
-  let fitting=tryWidth(target);
-  if(fitting)return fitting;
-  let low=0,high=target;
-  for(let i=0;i<12;i++){
-    const width=(low+high)/2,attempt=tryWidth(width);
-    if(attempt){low=width;fitting=attempt;}else{high=width;}
+    let best=null;
+    const middle=(ceiling+floor)/2;
+    function consider(lo,hi){
+      if(lo>hi)return;
+      const top=Math.max(lo,Math.min(hi,middle));
+      if(best===null||Math.abs(top-middle)<Math.abs(best-middle))best=top;
+    }
+    let start=ceiling;
+    for(const [lo,hi] of blocked.sort((a,b)=>a[0]-b[0])){
+      if(lo>floor)break;
+      consider(start,Math.min(lo,floor));
+      start=Math.max(start,hi);
+    }
+    consider(start,floor);
+    return best===null?null:{left,top:best,width,height};
   }
-  return fitting||candidate;
+  let result=place(widest);
+  if(result)return result;
+  let low=0,high=widest;
+  for(let i=0;i<14;i++){
+    const mid=(low+high)/2,attempt=place(mid);
+    if(attempt){low=mid;result=attempt;}else high=mid;
+  }
+  return result;
 }
