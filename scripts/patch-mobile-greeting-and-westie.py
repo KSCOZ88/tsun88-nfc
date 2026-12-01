@@ -69,18 +69,27 @@ def clean_portrait(match):
 
 
 source = re.sub(r"data:image/webp;base64,([a-zA-Z0-9+/=]+)", clean_portrait, source)
-replace(section("function portraitObjectOffset(", "function fitPetPortrait("), "")
-replace(section("      clearPortraitClearance(img);", "      for(const [p,v]"),
-        """      const rows=mobilePortraitRows(img);
-      if(!rows.length||!board.clientWidth||!board.clientHeight)return;
-      const charms=Array.from(board.querySelectorAll('.decor-layer .decor'),node=>({
-        x:parseFloat(node.style.left)*3.5,y:parseFloat(node.style.top)*3.99
-      }));
-      const placement=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms);
-      if(!placement)return;
-      const {left,top,width,height}=placement;
-""")
-replace("img.dataset.portraitScale=factor.toFixed(4);", "")
+# Resolve data-URI originals in the standalone HTML as well as the hashed
+# media URLs used by the published storefront.
+data = Path("scripts/portrait-layouts.json").read_text(encoding="utf-8")
+layouts = json.loads(data)
+known = set(layouts["boards"]) | layouts["portraits"].keys()
+inline_keys = {}
+for match in re.finditer(r"data:image/(?:webp|jpeg|png);base64,([a-zA-Z0-9+/=]+)", source):
+    uri = match[0]
+    digest = hashlib.sha256(base64.b64decode(match[1])).hexdigest()[:24]
+    if digest in known:
+        middle = len(uri) // 2
+        key = f"{len(uri)}:{uri[middle:middle+24]}:{uri[-24:]}"
+        if inline_keys.setdefault(key, digest) != digest:
+            raise SystemExit("Ambiguous standalone portrait asset")
+replace(section("const portraitClearanceSizes=", "function mobilePortraitRows("),
+        "const mobilePortraitRowCache=new Map();\n")
+replace("function mobilePortraitRows(img){", "function mobilePortraitRows(img){\n  if(!img.complete||!img.naturalWidth)return [];")
+layout_script = Path("scripts/apply-portrait-layout.js").read_text(encoding="utf-8")
+layout_script = layout_script.replace("__MEASURED_TAG_LAYOUTS__", data.strip())
+layout_script = layout_script.replace("__STANDALONE_ASSET_KEYS__", json.dumps(inline_keys))
+replace(section("function portraitObjectOffset(", "portraitMobileMedia.addEventListener("), layout_script + "\n")
 replace(section("const portraitBottomContours=", "window.addEventListener('resize',()=>document.querySelectorAll('.page:not(#home) .board-dog')"),
         Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\n")
 replace("if(side==='front'&&dog&&dog.dataset.frontDecor!==reserved)", "if(side==='front'&&dog)")

@@ -53,8 +53,8 @@ function fitTagPortrait(rows,aspect,band,charms){
       const x0=left+col*width/512,x1=x0+width/512;
       const head=upper[col]*height,chin=lower[col]*height;
       for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){
-        if(band.logoBottom[x]>=0)ceiling=Math.max(ceiling,band.logoBottom[x]+4-head);
-        if(band.top[x]>=0)floor=Math.min(floor,band.top[x]-5-chin);
+        if(band.logoBottom[x]>=0)ceiling=Math.max(ceiling,band.logoBottom[x]+5-head);
+        if(band.top[x]>=0)floor=Math.min(floor,band.top[x]-13-chin);
       }
       if(floor<ceiling)return null;
       for(let i=0;i<charms.length;i++){
