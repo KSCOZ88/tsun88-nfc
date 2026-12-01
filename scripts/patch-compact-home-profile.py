@@ -131,33 +131,56 @@ def question(english, traditional, answer, translation):
 
 
 questions = [
-    ("How does the NFC tag work?", "怎樣讀取 NFC 狗牌？",
-     "Hold a compatible phone near the tag and tap the notification to open the pet profile. The owner’s phone number is also printed on the back.",
-     "用支援 NFC 的手機靠近狗牌，點按通知即可開啟寵物檔案。狗牌背面亦印有主人的電話號碼。"),
-    ("When will my tag arrive?", "狗牌大約何時送到？",
-     "Standard Hong Kong delivery is included. Once payment and design details are confirmed, allow about 1–3 days for production and another 1–3 days for delivery after dispatch.",
-     "售價已包括香港標準配送。確認付款及製作資料後，製作約需 1 至 3 天，寄出後約 1 至 3 天送達。"),
-    ("Can I change a name or cancel my order?", "可以更改名字或取消訂單嗎？",
-     "Email us your order number as soon as possible. Before production begins, you can request a change or cancel for a full refund. Once production starts, changes and cancellations for a change of mind are usually unavailable.",
-     "請盡快電郵我們並附上訂單編號。開始製作前可申請修改，或取消訂單並獲全額退款。開始製作後，如因改變主意而要求修改或取消，一般未能受理。"),
-    ("What if my tag arrives damaged or incorrect?", "收到的狗牌損壞或與設計不符，怎麼辦？",
-     "Email us your order number and a photo if you have one. Once we confirm the issue, we’ll arrange a free remake, replacement or refund and cover any necessary return postage.",
-     "請電郵我們並附上訂單編號，如方便亦可附上照片。核實後，我們會安排免費補做、更換或退款，並承擔所需的退件運費。"),
+    ("How does the NFC tag work?",
+     "NFC 狗牌如何使用？",
+     "Simply tap the tag with a smartphone to open your pet’s digital profile. No app is required.",
+     "用手機輕觸狗牌即可開啟寵物數位檔案，無需下載任何應用程式。"),
+    ("Which phones are compatible?",
+     "哪些手機可以使用？",
+     "Most smartphones with NFC functionality currently on the market are compatible.<br>Just tap the tag with your phone — no app download is needed.",
+     "目前市場上大部分具備 NFC 功能的智慧型手機都可以使用。<br>只需用手機輕觸狗牌即可開啟檔案，無需下載任何應用程式。"),
+    ("Can I update the contact information later?",
+     "之後可以更新聯絡資訊嗎？",
+     "Yes. Contact us to update your details.<br>We also offer an update package for just +HK$10, which covers free profile updates for up to 2 years.",
+     "可以。請聯絡我們協助更新資料。<br>我們也提供更新套餐，只需加 HK$10，即可在兩年內免費更新檔案內容。"),
+    ("What is the size of the tag?",
+     "狗牌的尺寸是多少？",
+     "The tag measures 38 × 50 mm.",
+     "尺寸為 38 × 50 毫米。"),
+    ("Is this size too big for small dogs?",
+     "這個尺寸對小型犬來說會不會太大？",
+     "No. In fact, we recommend this size especially for small dogs.<br>If a small dog goes missing, a larger and more brightly coloured tag is much easier for people to notice and read from a distance. Based on our research and feedback, 38 × 50 mm is the most effective size for dogs of all breeds — it balances visibility and everyday comfort.",
+     "不會。事實上，我們特別推薦小型犬使用這個尺寸。<br>如果小型犬走失，較大且顏色鮮豔的狗牌更容易被路人從遠處注意到並看清楚資訊。根據我們的調查與客戶回饋，38 × 50 毫米是適合各種體型犬隻最有效的尺寸，兼顧可見性與日常配戴舒適度。"),
+    ("What material is it made of?",
+     "材質是什麼？",
+     "It is made from durable 3D-printed resin with an embedded NFC chip. The surface is smooth and water-resistant for daily use.",
+     "採用耐用的 3D 打印樹脂製成，內嵌 NFC 晶片。表面光滑並具備防潑水特性，適合日常使用。"),
+    ("How long does production and shipping take?",
+     "生產與配送需要多久？",
+     "Production and shipping together usually take about one week.",
+     "生產加上運輸大約需要一個星期。"),
+    ("Is the tag waterproof?",
+     "狗牌防水嗎？",
+     "The tag is water-resistant and suitable for daily outdoor activities and light rain. We recommend removing it for swimming or prolonged water exposure.",
+     "狗牌具備防潑水設計，適合日常戶外活動及輕微雨水。建議游泳或長時間接觸水時取下。"),
+    ("What if I need to change the design after ordering?",
+     "下單後可以修改設計嗎？",
+     "Please contact us as soon as possible. Once production begins, changes may no longer be possible.",
+     "請盡快與我們聯絡。一旦開始生產，可能無法再進行修改。"),
 ]
 footer = (
-    '<footer class="ts-home-help" translate="no"><div class="ts-help-grid"><section>'
-    '<span class="ts-help-brand">8TSUN8</span>'
-    '<h2>' + bilingual('About us', '關於我們') + '</h2><p>'
+    '<footer class="ts-home-help" translate="no"><div class="ts-help-grid"><details>'
+    '<summary><h2>' + bilingual('About Us', '關於我們') + '</h2></summary><p>'
     + bilingual('We make personalised 3D-printed pet tags for dogs in Hong Kong. Each tag pairs a name and phone number with an NFC profile, giving whoever finds your dog a way to reach you.',
                 '我們為香港的狗狗製作專屬 3D 打印名牌。每枚狗牌都印上名字和聯絡電話，並連結 NFC 寵物檔案，讓遇見走失狗狗的人可以聯絡主人。')
-    + '</p></section><section><h2>' + bilingual('FAQs', '常見問題') + '</h2>'
+    + '</p></details><details><summary><h2>' + bilingual('Frequently Asked Questions', '常見問題') + '</h2></summary>'
     + ''.join(question(*item) for item in questions)
-    + '</section><section><h2>' + bilingual('Customer care', '顧客服務') + '</h2>'
+    + '</details><details><summary><h2>' + bilingual('Customer Care', '顧客服務') + '</h2></summary>'
     + policy_link('shipping', 'Shipping & delivery', '製作與配送')
     + policy_link('returns', 'Returns & cancellations', '退換、退款及取消訂單')
     + policy_link('contact', 'Contact us', '聯絡我們')
     + '<a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a>'
-    + '<a href="tel:+85295189171">+852 9518 9171</a></section></div>'
+    + '<a href="tel:+85295189171">+852 9518 9171</a></details></div>'
     + '<div class="ts-help-legal"><span>8TSUN8 · ' + bilingual('Hong Kong', '香港') + '</span>'
     + policy_link('privacy', 'Privacy policy', '私隱政策')
     + policy_link('terms', 'Terms of service', '服務條款') + '</div></footer>'
@@ -185,9 +208,8 @@ replace("</head>", """<style>
 .ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e4;text-align:left;padding:38px max(5vw,18px) 18px}
 .ts-help-grid,.ts-help-legal{max-width:1100px;margin:auto}
 .ts-help-grid{display:grid;grid-template-columns:1fr 1.35fr .86fr;gap:clamp(24px,4vw,68px)}
-.ts-help-grid section{min-width:0}
-.ts-help-brand{display:block;letter-spacing:.15em;font-weight:800;margin-bottom:9px}
-.ts-home-help h2{font-size:19px;line-height:1.3;margin:0 0 10px;color:#203f4d}
+.ts-help-grid>details{min-width:0;align-self:start}
+.ts-home-help h2{font-size:19px;line-height:1.3;margin:0;color:#203f4d}
 .ts-home-help p{font-size:14px;line-height:1.55;color:#455f69;margin:0}
 .ts-home-help details{border-bottom:1px solid #cbdcdf}
 .ts-home-help summary{cursor:pointer;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:7px 0;list-style:none}
@@ -195,11 +217,11 @@ replace("</head>", """<style>
 .ts-home-help summary::after{content:'+';font-size:18px}.ts-home-help details[open]>summary::after{content:'−'}
 .ts-home-help details p{padding:0 16px 14px 0}
 .ts-home-help a{color:#245969;text-underline-offset:3px;font-size:14px}
-.ts-help-grid section>a{display:table;padding:5px 0}
+.ts-help-grid>details>a{display:table;padding:5px 0}
 .ts-help-legal{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;border-top:1px solid #cbdcdf;margin-top:24px;padding-top:14px;font-size:13px}
 .ts-help-legal>span{margin-right:auto}
 .ts-home-help :is(a,summary):focus-visible{outline:2px solid #32788a;outline-offset:3px}
-@media(max-width:760px){.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:22px}.ts-help-brand{margin-bottom:5px}.ts-help-legal{gap:10px 14px}}
+@media(max-width:760px){.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:0}.ts-help-legal{gap:10px 14px}}
 html:not([lang="zh-Hant"]) .ts-start-zh,html[lang="zh-Hant"] .ts-start-en{display:none}
 </style></head>""")
 
