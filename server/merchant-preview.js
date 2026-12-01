@@ -6,6 +6,7 @@ const {GMAIL_ADDRESS, sendGmail} = require('./gmail-mailer');
 const {historyPageSize, saveMerchantImages, loadMerchantPrintFiles, listReviews, loadReview, loadImage, printFiles} = require('./order-review');
 const {postgres} = require('./postgres');
 const {saleOptions, salesSummary} = require('./merchant-sales');
+const finance = require('./merchant-finance');
 const {labels, historyStatuses, onlinePayments, receiptSummary, saveOrderLabel} = require('./merchant-order-labels');
 const {shippingLabelAttachment, shippingLabelPrintTip} = require('./shipping-label');
 const {completeHongKongAddress} = require('./hong-kong-district');
@@ -411,6 +412,11 @@ function makeHandler({getConfig = configuration, getDb = postgres, getPayments =
       const payments = id => preview ? [] : getPayments(id);
       const origin = 'https://' + req.headers.host;
       if (req.method === 'GET') {
+        if (req.query?.finance === '1') {
+          if (!authenticated) throw failure(401, 'sign_in_required');
+          if (!preview) throw failure(404, 'not_available');
+          return res.status(200).json(await finance.overview(getDb(config.connection), await payments()));
+        }
         if (req.query?.profile) {
           if (!authenticated) throw failure(401, 'sign_in_required');
           return res.status(200).json(await loadProfile(getDb(config.connection), req.query.profile));
@@ -503,6 +509,10 @@ function makeHandler({getConfig = configuration, getDb = postgres, getPayments =
       if (!authenticated) throw failure(401, 'sign_in_required');
       const sql = getDb(config.connection);
       const {action, order, review, orderId, tagNumber, previews} = req.body || {};
+      if (typeof action === 'string' && action.startsWith('finance-')) {
+        if (!preview) throw failure(404, 'not_available');
+        return res.status(200).json(await finance.mutate(sql, req.body));
+      }
       if (action === 'save-order-label') {
         if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,120}$/.test(orderId)) throw failure(422, 'invalid_id');
         const [existing] = await listReviews(sql, orderId, 1, await payments(orderId));

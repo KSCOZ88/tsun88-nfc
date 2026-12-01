@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/assets/tsun-merchant-preview.css">
   <script src="/assets/tsun-merchant-product-labels.js" defer></script>
   <script src="/assets/tsun-merchant-order-review.js" defer></script>
+  <link rel="stylesheet" href="/assets/tsun-merchant-finance.css">
+  <script src="/assets/tsun-merchant-finance.js" defer></script>
   <script src="/assets/tsun-merchant-portal.js" defer></script>
 </head>
 <body class="merchant-portal">
@@ -36,8 +38,10 @@
         <a id="merchantPortalNew" class="primary" href="/merchant/new">建立免付款訂單</a>
         <a id="merchantPortalHistory" href="/merchant/orders">訂單歷史</a>
         <a id="merchantPortalSales" href="/merchant/orders?view=sales">銷售分析</a>
+        <a id="merchantPortalFinance" href="/merchant?view=finance" hidden>財務管理</a>
       </nav>
     </section>
   </main>
+  <main id="merchantFinance" hidden></main>
 </body>
 </html>

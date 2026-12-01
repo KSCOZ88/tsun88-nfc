@@ -12,6 +12,7 @@
   const language = byId('merchantPortalLanguage');
   const logout = byId('merchantPortalLogout');
   const orderRoute = location.pathname.replace(/\/$/, '') === '/merchant/orders';
+  const financeRoute = !orderRoute && new URLSearchParams(location.search).get('view') === 'finance';
   const localeKey = 'tsun88.merchant.locale';
   const local = (zh, en) => document.documentElement.lang === 'en' ? en : zh;
   let message = [];
@@ -36,7 +37,8 @@
       ['merchantPortalMenuTitle', '商家後台', 'Merchant dashboard'],
       ['merchantPortalNew', '建立免付款訂單', 'Create a no-payment order'],
       ['merchantPortalHistory', '訂單歷史', 'Order history'],
-      ['merchantPortalSales', '銷售分析', 'Sales analytics']
+      ['merchantPortalSales', '銷售分析', 'Sales analytics'],
+      ['merchantPortalFinance', '財務管理', 'Finance management']
     ]) byId(id).textContent = local(zh, en);
     language.textContent = local('English', '繁體中文');
     report(...message);
@@ -80,7 +82,9 @@
     signedIn = true;
     login.hidden = true;
     logout.hidden = false;
+    byId('merchantPortalFinance').hidden = result.preview === false;
     if (orderRoute) home.hidden = true;
+    else if (financeRoute && result.preview !== false) { home.hidden = true; window.openMerchantFinance(); }
     else byId('merchantPortalMenu').hidden = false;
   }
 
