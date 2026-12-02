@@ -2,6 +2,7 @@
 """Publish the assembled site with cacheable media separate from the HTML."""
 import base64
 import hashlib
+import os
 from pathlib import Path
 import re
 import shutil
@@ -98,3 +99,19 @@ page = replace_once(page, "const data=sceneAssets[field],mime=data.slice(5,data.
     const mime=data.slice(5,data.indexOf(';'));""")
 path.write_text(page, encoding="utf-8")
 print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.iterdir())} external media files.")
+
+# Reviewers can open the portrait step directly on a non-production deployment.
+if os.environ.get("VERCEL_ENV") == "preview":
+    review_entry = """<script>
+    window.addEventListener('load', () => {
+      TsunI18n.setLocale('zh-Hant');
+      document.getElementById('tsunEnterBtn').click();
+      const name = document.getElementById('firstName');
+      name.value = 'Lucky';
+      name.dispatchEvent(new Event('input', {bubbles:true}));
+      document.getElementById('customNextBtn').click();
+    }, {once:true});
+    </script>"""
+    (output / "portrait-preview.html").write_text(
+        page.replace("</body>", review_entry + "</body>"), encoding="utf-8"
+    )
