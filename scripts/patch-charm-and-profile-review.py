@@ -69,7 +69,7 @@ function applySideDecorColour(side,color){
 replace_section('function canSetDecorColour(', 'function decorColourLimitMessage(', '')
 replace_section(
     'function chooseBaseVariant(', 'function validateDecorColourLimit(',
-    """function chooseBaseVariant(variant){
+    """function chooseBaseVariant(variant,refresh=renderAll){
   if(!baseVariants[variant])return false;
   const options=decorColourOptions(variant),replacements=[];
   for(const side of ['front','back']){
@@ -82,7 +82,7 @@ replace_section(
   }
   state.baseVariant=variant;
   for(const side of replacements)applySideDecorColour(side,options[0]);
-  renderAll();return true;
+  refresh();return true;
 }
 """,
 )
