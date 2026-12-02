@@ -145,7 +145,7 @@ style = """<style id="mobile-card-browsing">
   html[lang="en"] .mobile-swipe-hint .swipe-zh,
   html[lang="zh-Hant"] .mobile-swipe-hint .swipe-en{display:none}
   #customize .mobile-swipe-hint:has(+ #breedLibrary>.breed-column:only-child){display:none}
-  #customize :is(#ownerName,#ownerPhone,#ownerCountry){
+  #customize :is(#ownerName,#ownerPhone[aria-invalid="true"],#ownerCountry){
     scroll-margin-top:calc(64px + var(--mobile-preview-height,178px) + var(--mobile-nav-height,44px) + 16px);
   }
 }

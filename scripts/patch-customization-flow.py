@@ -91,6 +91,23 @@ replace("    check.addEventListener('change',()=>{", """    const label=check.cl
       check.click();
     });
     check.addEventListener('change',()=>{""")
+# Phone entry updates its own preview and validation without rebuilding the form.
+replace('id="ownerPhone" required inputmode="tel"', 'id="ownerPhone" required inputmode="tel" enterkeyhint="done"')
+replace("function bindOwnerPhoneFields(){", Path("scripts/phone-entry-position.js").read_text() + "\nfunction bindOwnerPhoneFields(){")
+replace("    input.dataset.bound='1';\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);",
+        "    input.dataset.bound='1';\n    if(id==='ownerPhone')bindPhoneEntryPosition(input);\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);")
+replace("      syncOwnerPhoneControls();renderAll();\n    });\n    input.addEventListener('blur'",
+        """      syncOwnerPhoneControls();
+      if(id==='ownerPhone'){
+        syncBackContactState(false,false);
+        renderVisibleBoard(document.getElementById('builderPreview'),'back');
+      }else renderAll();
+    });
+    input.addEventListener('blur'""")
+replace("  if(help)help.textContent=country==='HK'?", """  if(help&&help.dataset.country!==country){
+    help.dataset.country=country;
+    help.textContent=country==='HK'?""")
+replace("完整国际号码。';\n  syncPhoneConfirmation();", "完整国际号码。';\n  }\n  syncPhoneConfirmation();")
 sync_summary = section("  const info=currentOwnerPhoneStatus();\n  const number=", "}\nfunction validatePhoneConfirmation")
 replace(sync_summary, "")
 
