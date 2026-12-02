@@ -95,7 +95,7 @@ replace("    check.addEventListener('change',()=>{", """    const label=check.cl
 replace('id="ownerPhone" required inputmode="tel"', 'id="ownerPhone" required inputmode="tel" enterkeyhint="done"')
 replace("function bindOwnerPhoneFields(){", Path("scripts/phone-entry-position.js").read_text() + "\nfunction bindOwnerPhoneFields(){")
 replace("    input.dataset.bound='1';\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);",
-        "    input.dataset.bound='1';\n    if(id==='ownerPhone')bindPhoneDoneKey(input);\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);")
+        "    input.dataset.bound='1';\n    if(id==='ownerPhone')bindPhoneReview(input);\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);")
 replace("      syncOwnerPhoneControls();renderAll();\n    });\n    input.addEventListener('blur'",
         """      syncOwnerPhoneControls();
       if(id==='ownerPhone'){
@@ -197,6 +197,10 @@ replace(
 #nfcDraftCard p:empty{display:none}
 @media(max-width:760px){
  html:has(#customize.active[data-step="decor-back"]){scroll-behavior:auto}
+ #customize[data-step="decor-back"][data-review-phone] .preview-stack{position:relative!important;top:auto}
+ #customize[data-step="decor-back"][data-review-phone] .controls>.mobile-builder-nav{top:64px}
+ body:has(#customize.active[data-step="decor-back"][data-review-phone]) #tsunMusicBtn{position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important}
+ #customize[data-step="decor-back"][data-review-phone] .back-owner-fields .field{scroll-margin-top:calc(64px + var(--mobile-nav-height,44px) + 8px)}
  #customize .mobile-builder-nav .base-color-tab{gap:3px}
  .base-colour-dot{width:8px;height:8px}
  .front-slot-shell .front-slot-grid{grid-template-columns:minmax(0,1fr)}

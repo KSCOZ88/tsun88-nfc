@@ -3,30 +3,59 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../scripts/phone-entry-position.js'),'utf8');
 
-test('mobile Done ends phone editing and leaves the current scroll position to the browser',()=>{
-  const input=new EventTarget(),window=new EventTarget(),document=new EventTarget();
-  const viewport=new EventTarget(),frames=[],scrollRequests=[];
-  Object.assign(viewport,{height:844,scale:1});
-  Object.assign(window,{visualViewport:viewport,innerWidth:390,scrollTo:options=>scrollRequests.push(options)});
-  document.documentElement={clientHeight:844};
-  input.closest=()=>true;
-  let blurs=0;
-  input.blur=()=>{blurs++;input.dispatchEvent(new Event('blur'));};
-  const context=vm.createContext({window,document,input,matchMedia:()=>({matches:true}),
-    currentBuilderTab:()=>'decor-back',requestAnimationFrame:callback=>frames.push(callback)});
-  vm.runInContext(fs.readFileSync(require.resolve('../scripts/phone-entry-position.js'),'utf8'),context);
-  context.bindPhoneDoneKey(input);
-  function resize(height){viewport.height=height;viewport.dispatchEvent(new Event('resize'));}
-  for(const manual of [false,true]){
-    window.scrollY=240;
-    input.dispatchEvent(new Event('focus'));resize(498);window.scrollY=400;
-    if(manual){document.dispatchEvent(new Event('touchmove'));window.scrollY+=60;}
-    const done=Object.assign(new Event('keydown',{cancelable:true}),{key:'Enter'});
-    input.dispatchEvent(done);assert.ok(done.defaultPrevented);
-    resize(750);resize(844);
-    while(frames.length)frames.shift()();
-  }
-  assert.equal(blurs,2);
-  assert.deepEqual(scrollRequests,[]);
+function phonePage(){
+  let fieldTop=200,frameId=0;
+  const frames=new Map(),distances=[];
+  const element=(top,bottom)=>({getBoundingClientRect:()=>({top:top(),bottom:bottom()})});
+  const document=new EventTarget(),viewport=new EventTarget();
+  Object.assign(viewport,{height:844,offsetTop:0});
+  const screen=Object.assign(new EventTarget(),{visualViewport:viewport,
+    scrollBy:({top})=>{fieldTop-=top;distances.push(top);}});
+  const field=element(()=>fieldTop,()=>fieldTop+140);
+  const label=element(()=>fieldTop+145,()=>fieldTop+188);
+  const input=Object.assign(new EventTarget(),element(()=>fieldTop+55,()=>fieldTop+103));
+  const contact={querySelector:()=>label};
+  const builder={matches:()=>true,toggleAttribute(){},querySelector:selector=>selector==='.mobile-builder-nav'
+    ?element(()=>64,()=>110):element(()=>viewport.height-70,()=>viewport.height)};
+  input.closest=selector=>({'#customize':builder,'.back-contact-box':contact,'.field':field})[selector];
+  input.blur=()=>{document.activeElement=null;input.dispatchEvent(new Event('blur'));};
+  document.querySelector=()=>element(()=>0,()=>64);
+  const context=vm.createContext({window:screen,document,matchMedia:()=>({matches:true}),
+    requestAnimationFrame:callback=>{frames.set(++frameId,callback);return frameId;},
+    cancelAnimationFrame:id=>frames.delete(id)});
+  vm.runInContext(source,context);
+  context.bindPhoneReview(input);
+  document.activeElement=input;
+  input.dispatchEvent(new Event('focus'));
+  return {input,document,distances,setTop:y=>{fieldTop=y;},flush(){for(const [id,run] of frames){frames.delete(id);run();}},
+    resize(h){viewport.height=h;viewport.dispatchEvent(new Event('resize'));}};
+}
+
+test('typing and dismissing the phone keyboard keep already-visible controls in place',()=>{
+  const page=phonePage();
+  page.resize(510);page.flush();
+  page.input.dispatchEvent(new Event('input'));page.flush();
+  const done=Object.assign(new Event('keydown',{cancelable:true}),{key:'Enter'});
+  page.input.dispatchEvent(done);
+  assert.ok(done.defaultPrevented);
+  assert.equal(page.document.activeElement,null);
+  page.resize(700);page.resize(844);page.flush();
+  assert.deepEqual(page.distances,[]);
+});
+
+test('keyboard release reveals the real number and confirmation together after native panning',()=>{
+  const page=phonePage();
+  page.resize(480);page.flush();
+  page.input.blur();page.setTop(15);page.resize(844);page.flush();
+  assert.deepEqual(page.distances,[-103]);
+  page.resize(850);page.flush();assert.deepEqual(page.distances,[-103]);
+});
+
+test('a customer gesture cancels queued repositioning during keyboard dismissal',()=>{
+  const page=phonePage();
+  page.resize(480);page.flush();page.setTop(15);page.input.blur();
+  page.document.dispatchEvent(new Event('touchmove'));
+  page.resize(844);page.flush();assert.deepEqual(page.distances,[]);
 });
