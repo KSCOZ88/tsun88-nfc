@@ -1,0 +1,12 @@
+#panel-base .board-colour-group{border:0;padding:0;margin:18px 0 0;min-width:0}
+#panel-base .board-colour-group+.board-colour-group{border-top:1px solid #deeaee;margin-top:18px}
+#panel-base .board-colour-group legend{padding:0 0 8px;font-size:15px;font-weight:750;color:#2e4856}
+#panel-base .board-swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#panel-base .board-colour-choice{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:48px;padding:3px 0;border:0;border-radius:8px;background:transparent;color:#425962;font-size:11px;line-height:1.25}
+#panel-base .board-colour-choice i{width:25px;height:25px;display:grid;place-items:center;background:var(--swatch);border-radius:50%;box-shadow:inset 0 0 0 1px #213c5026}
+#panel-base .board-colour-choice[aria-pressed=true] i{outline:2px solid #284955;outline-offset:2px}
+#panel-base .board-colour-choice[aria-pressed=true]{font-weight:800;color:#1a3644}
+#panel-base .board-colour-choice:disabled{opacity:.45;cursor:default}
+#panel-base .board-colour-choice:disabled i{background:linear-gradient(-45deg,transparent 46%,#778892 48% 52%,transparent 54%),var(--swatch)}
+#panel-base .board-colour-choice:focus-visible{outline:2px solid #285976;outline-offset:1px}
+@media(max-width:380px){#panel-base .board-swatches{gap:1px}#panel-base .board-colour-choice{font-size:10px}}
