@@ -10,6 +10,7 @@ const portraitGrid = (() => {
     ? state.selectedBreedColor : remembered.get(breed.key) || breed.colors[0];
 
   function select(breed, colour) {
+    const previousKey = state.selectedBreedKey;
     close();
     window.dispatchEvent(new Event('tsun-avatar-selection'));
     window.tsunPreviewBark?.stop();
@@ -18,7 +19,22 @@ const portraitGrid = (() => {
     state.selectedBreedColor = colour;
     remembered.set(breed.key, colour);
     syncNfcBreedFromSelection();
-    renderAll();
+    const board = document.getElementById('builderPreview');
+    renderVisibleBoard(board, 'front');
+    const dog = board.querySelector('.board-dog');
+    if (board.hasAttribute('data-awaiting-portrait')) {
+      const reveal = () => {
+        if (state.selectedBreedKey === breed.key && state.selectedBreedColor === colour)
+          board.removeAttribute('data-awaiting-portrait');
+      };
+      if (dog && !dog.complete) whenTagImageLoads(dog).then(reveal);
+      else reveal();
+    }
+    for (const key of new Set([previousKey, breed.key])) {
+      const tile = previousHost?.querySelector('[data-portrait-tile="'+CSS.escape(key || '')+'"]');
+      if (tile) updateTile(tile);
+    }
+    breedRenderKeys.delete(previousHost);
     if (window.tsunPreviewReaction) window.tsunPreviewReaction();
     else window.tsunPreviewBark?.play(breed.key);
   }
@@ -57,12 +73,14 @@ const portraitGrid = (() => {
     anchor = tile;
     menu = document.createElement('div');
     menu.className = 'portrait-tones'; menu.translate = false;
+    menu.style.setProperty('--tone-count',breed.colors.length);
     menu.setAttribute('role','group');
     menu.setAttribute('aria-label',TsunI18n.t(breed.name)+' · '+(en()?'Coat colour':'毛色'));
     menu.innerHTML = '<div class="portrait-tone-row">'+breed.colors.map(c =>
       '<button type="button" data-tone="'+escapeHtml(c)+'" aria-pressed="'+(colourOf(breed)===c)+'"><img draggable="false" alt="" src="'+breedAvatar(breed,c)+'"><span>'+escapeHtml(TsunI18n.t(c))+'</span></button>'
     ).join('')+'</div>';
     document.body.append(menu);
+    for (const image of menu.querySelectorAll('img')) image.decode().catch(()=>{});
     tile.querySelectorAll('[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','true'));
     menu.addEventListener('click',event=>{
       const b=event.target.closest('[data-tone]');
@@ -138,16 +156,42 @@ const portraitGrid = (() => {
     }).catch(() => {}); // Keep the current coat visible if the next image fails to load.
   }
 
+  function updateTile(tile) {
+    const breed = breedByKey(tile.dataset.portraitTile);
+    const button = tile.querySelector('.portrait-pick');
+    const pressed = String(portraitChosen && state.selectedBreedKey === breed.key);
+    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    updateThumbnail(button.querySelector('img'), breedAvatar(breed, colourOf(breed)));
+  }
+
+  function updateBoard(board, markup) {
+    const old = board.querySelector('.board-dog, .board-dog-placeholder');
+    const template = document.createElement('template');
+    template.innerHTML = markup;
+    const next = template.content.firstElementChild;
+    if (!old || !next) return;
+    if (old.tagName !== 'IMG' || next.tagName !== 'IMG') {
+      old.replaceWith(next);
+      if (next.tagName === 'IMG') fitPetPortrait(next);
+      return;
+    }
+    const src = next.getAttribute('src');
+    old.alt = next.alt;
+    old.className = next.className;
+    old.dataset.frontDecor = next.dataset.frontDecor;
+    old.fetchPriority = 'high';
+    if (old.getAttribute('src') !== src) old.src = src;
+    const fit = () => {
+      if (old.isConnected && old.getAttribute('src') === src) return fitPetPortrait(old);
+    };
+    if (old.complete && old.naturalWidth) fit();
+    else old.portraitFitPromise = whenTagImageLoads(old).then(fit);
+  }
+
   function render(host, breeds) {
     const listKey = JSON.stringify([TsunI18n.locale, ...breeds.map(b => b.key)]);
     if (listKeys.get(host) === listKey) {
-      for (const tile of host.querySelectorAll('[data-portrait-tile]')) {
-        const breed = breedByKey(tile.dataset.portraitTile);
-        const button = tile.querySelector('.portrait-pick');
-        const pressed = String(portraitChosen && state.selectedBreedKey === breed.key);
-        if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
-        updateThumbnail(button.querySelector('img'), breedAvatar(breed, colourOf(breed)));
-      }
+      host.querySelectorAll('[data-portrait-tile]').forEach(updateTile);
       return;
     }
     listKeys.set(host, listKey);
@@ -162,5 +206,5 @@ const portraitGrid = (() => {
         (multi?'<button class="portrait-more" type="button" aria-expanded="false" aria-label="'+moreLabel+'">•••</button>':'')+'</div>';
     }).join('') || '<div class="breed-empty">没有找到匹配的犬种，换个关键词试试。</div>';
   }
-  return {render};
+  return {render,updateBoard};
 })();

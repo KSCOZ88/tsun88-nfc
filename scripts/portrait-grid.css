@@ -7,14 +7,14 @@
 .portrait-pick img{display:block;width:78%;height:65px;object-fit:contain;pointer-events:none}
 .portrait-more{position:absolute;top:0;right:0;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#416476;font-size:10px;letter-spacing:0;padding:0;cursor:pointer}
 .portrait-pick:focus-visible,.portrait-more:focus-visible,.portrait-tones button:focus-visible{outline:2px solid #3897bb;outline-offset:2px}
-.portrait-tones{position:fixed;z-index:9999;max-width:calc(100vw - 16px);width:max-content;box-sizing:border-box;padding:5px;background:#283944;border:1px solid #47616f;border-radius:15px;box-shadow:0 5px 18px #172b3c38}
+.portrait-tones{position:fixed;z-index:9999;--tone-size:64px;max-width:calc(100vw - 16px);width:calc(var(--tone-count) * var(--tone-size) + 12px);box-sizing:border-box;padding:5px;background:#283944;border:1px solid #47616f;border-radius:15px;box-shadow:0 5px 18px #172b3c38}
 .portrait-tones::after{content:'';position:absolute;left:var(--tip);bottom:-6px;width:11px;height:11px;background:#283944;transform:translateX(-50%) rotate(45deg)}
 .portrait-tones[data-below]::after{bottom:auto;top:-6px}
-.portrait-tone-row{position:relative;z-index:1;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
-.portrait-tones button{flex:0 0 60px;display:grid;align-content:start;justify-items:center;gap:3px;padding:5px 2px;border:0;border-radius:9px;background:transparent;color:white;font:inherit;font-size:11px;text-align:center;cursor:pointer}
+.portrait-tone-row{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46px,100%),1fr))}
+.portrait-tones button{min-width:0;display:grid;align-content:start;justify-items:center;gap:3px;padding:5px 2px;border:0;border-radius:9px;background:transparent;color:white;font:inherit;font-size:11px;text-align:center;cursor:pointer}
 .portrait-tones button[aria-pressed=true]{background:#356cc0}
-.portrait-tones img{width:44px;height:44px;object-fit:contain;pointer-events:none}
-@media(max-width:520px){#customize #panel-face #breedLibrary{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.portrait-pick img{height:54px}.portrait-tones button{flex-basis:53px}}
+.portrait-tones img{width:44px;max-width:100%;height:44px;object-fit:contain;pointer-events:none}
+@media(max-width:520px){#customize #panel-face #breedLibrary{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.portrait-pick img{height:54px}.portrait-tones{--tone-size:57px}}
 
 #customize #panel-face .face-hint{display:block;margin:2px 0 10px;padding:0;border:0;background:none;text-align:start;color:#486573;font-size:13px;line-height:1.4}
 .portrait-tone-row button span{max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.18}
