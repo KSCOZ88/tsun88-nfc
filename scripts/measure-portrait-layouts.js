@@ -2,6 +2,7 @@
 // The output is used before the browser loads or measures either image.
 async function measurePortraitLayouts(){
   const boards=new Set(),bands=[];
+  const widthRatios={'rough-collie':1.18,westie:1.10,pug:1.10};
   const assetKey=src=>src.split('/').pop().split('.')[0];
   for(const base of Object.values(baseVariants)){
     const img=await loadExportImage(base.front);
@@ -25,8 +26,9 @@ async function measurePortraitLayouts(){
     const src=breedAvatar(breed,color),key=assetKey(src);
     if(portraits[key])continue;
     const img=await loadExportImage(src),rows=mobilePortraitRows(img),poses=[],indices=[];
+    const widthRatio=widthRatios[breed.key]||1;
     for(const charms of masks){
-      const rect=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms);
+      const rect=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms,widthRatio);
       if(!rect)throw Error('No safe placement for '+breed.key+' '+color);
       const pose=[rect.left,rect.top,rect.width,rect.height].map(v=>Math.round(v*100)/100);
       const id=pose.join(',');
@@ -35,6 +37,7 @@ async function measurePortraitLayouts(){
       poses.push(index);
     }
     portraits[key]={poses:indices.map(id=>id.split(',').map(Number)),masks:poses};
+    if(widthRatio!==1)portraits[key].widthRatio=widthRatio;
   }
   return {boards:[...boards],slots:FRONT_DECOR_SLOTS.map(({x,y})=>[x,y]),portraits};
 }

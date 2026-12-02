@@ -90,6 +90,18 @@ layout_script = Path("scripts/apply-portrait-layout.js").read_text(encoding="utf
 layout_script = layout_script.replace("__MEASURED_TAG_LAYOUTS__", data.strip())
 layout_script = layout_script.replace("__STANDALONE_ASSET_KEYS__", json.dumps(inline_keys))
 replace(section("function portraitObjectOffset(", "portraitMobileMedia.addEventListener("), layout_script + "\n")
+replace("Object.assign(current.canvas.style,{left:(r.left-b.left)",
+        "Object.assign(current.canvas.style,{objectFit:current.img.style.objectFit,left:(r.left-b.left)")
+replace("async function dogPortraitBlob(){",
+        "async function dogPortraitBlob(){\n  const baseSrc=currentBaseVariant().front,charms=state.decorItems.front.map(({x,y})=>({x:Number(x),y:Number(y)}));")
+replace(
+    "const out=document.createElement('canvas');out.width=maxX-minX+1;out.height=maxY-minY+1;out.getContext('2d').drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);return canvasBlob(out);",
+    """const cropWidth=maxX-minX+1,cropHeight=maxY-minY+1;
+  const out=document.createElement('canvas');
+  out.width=Math.round(cropWidth*await printPortraitWidthRatio(img,baseSrc,charms));out.height=cropHeight;
+  out.getContext('2d').drawImage(source,minX,minY,cropWidth,cropHeight,0,0,out.width,out.height);
+  return canvasBlob(out);""",
+)
 replace(section("const portraitBottomContours=", "window.addEventListener('resize',()=>document.querySelectorAll('.page:not(#home) .board-dog')"),
         Path("scripts/fit-tag-portrait.js").read_text(encoding="utf-8") + "\n")
 replace("if(side==='front'&&dog&&dog.dataset.frontDecor!==reserved)", "if(side==='front'&&dog)")

@@ -37,15 +37,17 @@ document.addEventListener('load',event=>{
   });
 },true);
 
-function fitTagPortrait(rows,aspect,band,charms){
+function fitTagPortrait(rows,aspect,band,charms,widthRatio=1){
   const {upper,lower,first,last}=portraitContour(rows);
   // All front boards use the same 350 × 399 design coordinates.
   // Keep the ink centred even when the PNG has uneven transparent margins.
   const midpoint=(first+last+1)/1024;
   const bodyWidth=(band.right-band.left)/(1-2*NAME_SAFE_MARGIN);
   const widest=bodyWidth*.94*512/(last-first+1);
+  const original=widthRatio===1?null:fitTagPortrait(rows,aspect,band,charms);
   function place(width){
-    const height=width/aspect,left=band.cx-midpoint*width;
+    const height=Math.max(original?original.height*.98:0,width/(aspect*widthRatio));
+    const left=band.cx-midpoint*width;
     let ceiling=85-rows[0].y*height,floor=399;
     const blocked=charms.map(()=>[Infinity,-Infinity]);
     for(let col=first;col<=last;col++){
@@ -82,10 +84,13 @@ function fitTagPortrait(rows,aspect,band,charms){
   }
   let result=place(widest);
   if(result)return result;
-  let low=0,high=widest;
+  let low=original?.width||0,high=widest;
   for(let i=0;i<14;i++){
     const mid=(low+high)/2,attempt=place(mid);
     if(attempt){low=mid;result=attempt;}else high=mid;
   }
+  // With charms on both sides there may be no room to widen the portrait.
+  // Keep the original fit if widening would reduce the visible portrait area.
+  if(original&&(!result||result.width*result.height<=original.width*original.height))return original;
   return result;
 }

@@ -11,12 +11,11 @@ function tagArtKey(img){
   return standaloneAssetKeys[src.length+':'+src.slice(offset,offset+24)+':'+src.slice(-24)];
 }
 
-function measuredPortraitBox(img,bg,board){
+function measuredPortraitBox(img,bg,charms){
   const portrait=measuredTagLayouts.portraits[tagArtKey(img)];
   if(!portrait||!measuredTagBoards.has(tagArtKey(bg)))return null;
   let mask=0;
-  for(const charm of board.querySelectorAll('.decor-layer .decor')){
-    const x=parseFloat(charm.style.left),y=parseFloat(charm.style.top);
+  for(const {x,y} of charms){
     const index=measuredTagLayouts.slots.findIndex(slot=>slot[0]===x&&slot[1]===y);
     if(index<0)return null;
     mask|=1<<index;
@@ -24,9 +23,29 @@ function measuredPortraitBox(img,bg,board){
   return portrait.poses[portrait.masks[mask]];
 }
 
-function applyPortraitBox(img,left,top,width,height){
+function fitPortraitToBand(img,band,charms,widthRatio){
+  const rows=mobilePortraitRows(img);
+  if(!rows.length)return null;
+  return fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,
+    charms.map(({x,y})=>({x:x*3.5,y:y*3.99})),widthRatio);
+}
+
+async function printPortraitWidthRatio(img,baseSrc,charms){
+  const ratio=tagPortraitWidthRatio(img);
+  if(ratio===1)return 1;
+  const bg=await loadExportImage(baseSrc);
+  const pose=measuredPortraitBox(img,bg,charms);
+  const box=pose?{width:pose[2],height:pose[3]}:fitPortraitToBand(img,await nameBandGeometry(bg),charms,ratio);
+  return box?box.width/box.height*img.naturalHeight/img.naturalWidth:1;
+}
+
+function tagPortraitWidthRatio(img){
+  return measuredTagLayouts.portraits[tagArtKey(img)]?.widthRatio||1;
+}
+
+function applyPortraitBox(img,left,top,width,height,widthRatio=1){
   const style={left:left/350*100+'%',top:top/399*100+'%',width:width/350*100+'%',height:height/399*100+'%',
-    transform:'none',translate:'none','object-fit':'contain','object-position':'center'};
+    transform:'none',translate:'none','object-fit':widthRatio===1?'contain':'fill','object-position':'center'};
   for(const [key,value] of Object.entries(style))img.style.setProperty(key,value,'important');
 }
 
@@ -48,9 +67,13 @@ function fitPetPortrait(img){
   const board=img.closest('.board'),bg=board?.querySelector('.board-bg');
   if(!bg)return Promise.resolve();
   const ticket={};portraitClearanceJobs.set(img,ticket);
-  const measured=measuredPortraitBox(img,bg,board);
+  const charms=Array.from(board.querySelectorAll('.decor-layer .decor'),node=>({
+    x:parseFloat(node.style.left),y:parseFloat(node.style.top)
+  }));
+  const measured=measuredPortraitBox(img,bg,charms);
+  const widthRatio=tagPortraitWidthRatio(img);
   if(measured){
-    applyPortraitBox(img,...measured);
+    applyPortraitBox(img,...measured,widthRatio);
     img.dataset.portraitClearance='catalogue';
     img.portraitFitPromise=Promise.all([whenTagImageLoads(img),whenTagImageLoads(bg)]);
     return img.portraitFitPromise;
@@ -64,14 +87,9 @@ function fitPetPortrait(img){
     if(!img.naturalWidth||!bg.naturalWidth)return;
     const band=await nameBandGeometry(bg);
     if(!img.isConnected||portraitClearanceJobs.get(img)!==ticket)return;
-    const rows=mobilePortraitRows(img);
-    if(!rows.length)return;
-    const charms=Array.from(board.querySelectorAll('.decor-layer .decor'),node=>({
-      x:parseFloat(node.style.left)*3.5,y:parseFloat(node.style.top)*3.99
-    }));
-    const box=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms);
+    const box=fitPortraitToBand(img,band,charms,widthRatio);
     if(!box)return;
-    applyPortraitBox(img,box.left,box.top,box.width,box.height);
+    applyPortraitBox(img,box.left,box.top,box.width,box.height,widthRatio);
     img.dataset.portraitClearance='measured';
   })().catch(error=>console.warn('Portrait clearance:',error));
   img.portraitFitPromise=task;return task;
