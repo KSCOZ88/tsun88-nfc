@@ -95,7 +95,7 @@ replace("    check.addEventListener('change',()=>{", """    const label=check.cl
 replace('id="ownerPhone" required inputmode="tel"', 'id="ownerPhone" required inputmode="tel" enterkeyhint="done"')
 replace("function bindOwnerPhoneFields(){", Path("scripts/phone-entry-position.js").read_text() + "\nfunction bindOwnerPhoneFields(){")
 replace("    input.dataset.bound='1';\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);",
-        "    input.dataset.bound='1';\n    if(id==='ownerPhone')bindPhoneEntryPosition(input);\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);")
+        "    input.dataset.bound='1';\n    if(id==='ownerPhone')bindPhoneDoneKey(input);\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);")
 replace("      syncOwnerPhoneControls();renderAll();\n    });\n    input.addEventListener('blur'",
         """      syncOwnerPhoneControls();
       if(id==='ownerPhone'){
@@ -196,6 +196,7 @@ replace(
 #nfcDraftCard h3,#nfcDraftCard p{margin-inline:16px}
 #nfcDraftCard p:empty{display:none}
 @media(max-width:760px){
+ html:has(#customize.active[data-step="decor-back"]){scroll-behavior:auto}
  #customize .mobile-builder-nav .base-color-tab{gap:3px}
  .base-colour-dot{width:8px;height:8px}
  .front-slot-shell .front-slot-grid{grid-template-columns:minmax(0,1fr)}
