@@ -183,6 +183,10 @@ story = [
     ("Every tag carries the same gentle wish: a little magic, a way home.",
      "每一枚狗牌，都承載著同一個溫柔的心願：a little magic, a way home。"),
 ]
+old_footer = re.search(r'<footer class="footer ts-policy-footer">.*?</footer>', source, re.S)
+assert old_footer
+credits = re.search(r'<details class="tsun-sound-credits">.*?</details>', old_footer[0], re.S)
+assert credits
 footer = (
     '<footer class="ts-home-help"><div class="ts-help-grid" translate="no"><details>'
     '<summary><h2>' + bilingual('About Us', '關於 8TSUN8') + '</h2></summary>'
@@ -198,15 +202,15 @@ footer = (
     + policy_link('returns', 'Refunds & cancellations', '退款與取消')
     + policy_link('privacy', 'Privacy', '私隱政策')
     + policy_link('terms', 'Terms', '服務條款') + '</nav>'
+    + credits[0]
     + '<p class="ts-help-brand" translate="no">8TSUN8</p></footer>'
 )
+replace(old_footer[0], footer)
 replace(splash.group(), footer)
-old_footer = re.search(r'<footer class="footer ts-policy-footer">.*?</footer>', source, re.S)
-assert old_footer
-credits = re.search(r'<details class="tsun-sound-credits">.*?</details>', old_footer[0], re.S)
-assert credits
-about_end = '</details><details><summary><h2>'
-replace(old_footer[0], footer.replace(about_end, '<div translate="yes">' + credits[0] + '</div>' + about_end, 1))
+# Use the same source key in the mobile toggle and both locale dictionaries.
+replace("expanded?'收起预览':'放大预览'", "expanded?'缩小预览':'放大预览'")
+replace('"收起预览":"收起預覽"', '"缩小预览":"縮小預覽"')
+replace('"收起预览":"Minimise"', '"缩小预览":"Minimise"')
 for obsolete in ("document.getElementById('tsunScrollProfileText').textContent=",
                  "document.getElementById('tsunScrollProfile').setAttribute(",
                  "document.getElementById('tsunScrollProfile').addEventListener(",
@@ -245,6 +249,8 @@ footer.ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e
 .ts-home-help a{color:#245969;text-underline-offset:3px;font-size:14px}
 .ts-help-legal{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid #cbdcdf;margin-top:12px;padding-top:8px}
 .ts-help-legal a{font-size:12px;padding:4px 0}
+.ts-home-help>.tsun-sound-credits{max-width:1100px;margin:0 auto;border:0}
+.ts-home-help>.tsun-sound-credits>summary{margin:0;font-size:12px}
 .ts-home-help .ts-help-brand{max-width:1100px;margin:8px auto 0;font-size:12px}
 .ts-home-help :is(a,summary):focus-visible{outline:2px solid #32788a;outline-offset:3px}
 @media(max-width:760px){footer.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:0}.ts-help-legal{gap:4px 10px}}
