@@ -2,7 +2,7 @@
 // The output is used before the browser loads or measures either image.
 async function measurePortraitLayouts(){
   const boards=new Set(),bands=[];
-  const widthRatios={'rough-collie':1.18,westie:1.10,pug:1.10,
+  const widthRatios={'rough-collie':1.18,westie:1.10,pug:1.10,'french-bulldog':1.10,
     'border-collie':1.22,'tu-song':1.10,bernese:1.10,samoyed:1.11};
   const assetKey=src=>src.split('/').pop().split('.')[0];
   for(const base of Object.values(baseVariants)){
