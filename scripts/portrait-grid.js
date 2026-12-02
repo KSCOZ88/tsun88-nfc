@@ -2,6 +2,8 @@
 const portraitGrid = (() => {
   let anchor, menu, gesture, blockedClick, previousHost;
   const remembered = new Map();
+  const desiredSources = new WeakMap();
+  const listKeys = new WeakMap();
   const en = () => TsunI18n.locale === 'en';
   const tileOf = target => target?.closest?.('[data-portrait-tile]');
   const colourOf = breed => breed.key === state.selectedBreedKey && breed.colors.includes(state.selectedBreedColor)
@@ -120,7 +122,35 @@ const portraitGrid = (() => {
     window.addEventListener('tsun-language-change',()=>{close();renderFaceOptions();});
     new MutationObserver(()=>{if(menu&&!anchor.getClientRects().length)close();}).observe(document.getElementById('panel-face'),{attributes:true,attributeFilter:['class']});
   }
+  function updateThumbnail(img, src) {
+    if (desiredSources.get(img) === src) return;
+    if (img.getAttribute('src') === src) {
+      desiredSources.delete(img);
+      return;
+    }
+    desiredSources.set(img, src);
+    const next = new Image();
+    next.src = src;
+    next.decode().then(() => {
+      if (img.isConnected && desiredSources.get(img) === src) img.src = src;
+    }).finally(() => {
+      if (desiredSources.get(img) === src) desiredSources.delete(img);
+    }).catch(() => {}); // Keep the current coat visible if the next image fails to load.
+  }
+
   function render(host, breeds) {
+    const listKey = JSON.stringify([TsunI18n.locale, ...breeds.map(b => b.key)]);
+    if (listKeys.get(host) === listKey) {
+      for (const tile of host.querySelectorAll('[data-portrait-tile]')) {
+        const breed = breedByKey(tile.dataset.portraitTile);
+        const button = tile.querySelector('.portrait-pick');
+        const pressed = String(portraitChosen && state.selectedBreedKey === breed.key);
+        if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+        updateThumbnail(button.querySelector('img'), breedAvatar(breed, colourOf(breed)));
+      }
+      return;
+    }
+    listKeys.set(host, listKey);
     cancelHold();close();bind(host);
     const help=document.querySelector('#panel-face .hint-text');
     if(help){help.parentElement.translate=false;help.textContent=en()?'Tap a dog to select it. Hold to choose its coat colour.':'輕點選擇狗狗，長按頭像選毛色。';}
