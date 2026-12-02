@@ -1,4 +1,23 @@
 /* Included in the storefront runtime by patch-checkout-return.py. */
+// A browser can restore the same document, including the disabled launch
+// button, when the customer comes back from hosted checkout.
+let hostedCheckoutButton=null;
+function leaveForHostedCheckout(url,button){
+ hostedCheckoutButton=button;
+ try{location.assign(url);}catch(error){hostedCheckoutButton=null;throw error;}
+}
+function releaseHostedCheckout(){
+ if(!hostedCheckoutButton)return;
+ hostedCheckoutButton.disabled=false;
+ hostedCheckoutButton=null;
+ if(currentOrder)renderPaymentOrder(currentOrder);
+}
+window.addEventListener('pageshow',releaseHostedCheckout);
+window.addEventListener('popstate',releaseHostedCheckout);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible')releaseHostedCheckout();
+});
+
 function checkoutReturnCopy(en,zh){return window.TsunI18n?.locale==='zh-Hant'?zh:en;}
 function showCheckoutReturnNotice(message,blocked=false){
  const checkout=document.getElementById('checkout');

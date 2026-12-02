@@ -37,7 +37,7 @@ document.addEventListener('load',event=>{
   });
 },true);
 
-function fitTagPortrait(rows,aspect,band,charms,widthRatio=1){
+function fitTagPortrait(rows,aspect,band,charms,widthRatio=1,minHeightRatio=.98){
   const {upper,lower,first,last}=portraitContour(rows);
   // All front boards use the same 350 × 399 design coordinates.
   // Keep the ink centred even when the PNG has uneven transparent margins.
@@ -46,7 +46,7 @@ function fitTagPortrait(rows,aspect,band,charms,widthRatio=1){
   const widest=bodyWidth*.94*512/(last-first+1);
   const original=widthRatio===1?null:fitTagPortrait(rows,aspect,band,charms);
   function place(width){
-    const height=Math.max(original?original.height*.98:0,width/(aspect*widthRatio));
+    const height=Math.max(original?original.height*minHeightRatio:0,width/(aspect*widthRatio));
     const left=band.cx-midpoint*width;
     let ceiling=85-rows[0].y*height,floor=399;
     const blocked=charms.map(()=>[Infinity,-Infinity]);

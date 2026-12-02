@@ -27,7 +27,7 @@ function fitPortraitToBand(img,band,charms,widthRatio){
   const rows=mobilePortraitRows(img);
   if(!rows.length)return null;
   return fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,
-    charms.map(({x,y})=>({x:x*3.5,y:y*3.99})),widthRatio);
+    charms.map(({x,y})=>({x:x*3.5,y:y*3.99})),widthRatio,measuredTagLayouts.portraits[tagArtKey(img)]?.minHeightRatio);
 }
 
 async function printPortraitWidthRatio(img,baseSrc,charms){

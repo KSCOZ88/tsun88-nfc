@@ -3,7 +3,7 @@
 async function measurePortraitLayouts(){
   const boards=new Set(),bands=[];
   const widthRatios={'rough-collie':1.18,westie:1.10,pug:1.10,
-    'border-collie':1.16,bernese:1.10,samoyed:1.11};
+    'border-collie':1.22,'tu-song':1.10,bernese:1.10,samoyed:1.11};
   const assetKey=src=>src.split('/').pop().split('.')[0];
   for(const base of Object.values(baseVariants)){
     const img=await loadExportImage(base.front);
@@ -28,8 +28,9 @@ async function measurePortraitLayouts(){
     if(portraits[key])continue;
     const img=await loadExportImage(src),rows=mobilePortraitRows(img),poses=[],indices=[];
     const widthRatio=widthRatios[breed.key]||1;
+    const minHeightRatio=breed.key === 'border-collie' ? .95 : .98;
     for(const charms of masks){
-      const rect=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms,widthRatio);
+      const rect=fitTagPortrait(rows,img.naturalWidth/img.naturalHeight,band,charms,widthRatio,minHeightRatio);
       if(!rect)throw Error('No safe placement for '+breed.key+' '+color);
       const pose=[rect.left,rect.top,rect.width,rect.height].map(v=>Math.round(v*100)/100);
       const id=pose.join(',');
@@ -38,6 +39,7 @@ async function measurePortraitLayouts(){
       poses.push(index);
     }
     portraits[key]={poses:indices.map(id=>id.split(',').map(Number)),masks:poses};
+    if(minHeightRatio!==.98)portraits[key].minHeightRatio=minHeightRatio;
     if(widthRatio!==1)portraits[key].widthRatio=widthRatio;
   }
   return {boards:[...boards],slots:FRONT_DECOR_SLOTS.map(({x,y})=>[x,y]),portraits};

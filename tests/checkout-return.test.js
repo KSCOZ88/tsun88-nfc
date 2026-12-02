@@ -74,3 +74,30 @@ test('existing checkout API routes recovery without creating a payment session',
  assert.equal(res.code,401);
  assert.match(res.body.error,/Return link/);
 });
+
+test('return from hosted checkout unlocks only its completed handoff',()=>{
+ const vm=require('node:vm');
+ const fs=require('node:fs');
+ const window=new EventTarget(),document=new EventTarget();
+ const order={id:'TS-BACK'},navigations=[],renders=[];
+ const app=vm.createContext({window,document,currentOrder:order,
+  location:{assign:url=>navigations.push(url)},renderPaymentOrder:value=>renders.push(value)});
+ vm.runInContext(fs.readFileSync(require.resolve('../assets/tsun-checkout-return.js'),'utf8'),app);
+ for(const signal of ['pageshow','popstate','visibilitychange']){
+  const button={disabled:true};
+  const dispatch=()=>signal==='visibilitychange'?document.dispatchEvent(new Event(signal)):window.dispatchEvent(new Event(signal));
+  document.visibilityState='visible';
+  dispatch();
+  assert.equal(button.disabled,true);
+  app.leaveForHostedCheckout('/hosted',button);
+  document.visibilityState='hidden';document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(button.disabled,true);
+  document.visibilityState='visible';dispatch();
+  assert.equal(button.disabled,false);
+  // Browsers can send both pageshow and visibilitychange on the same return.
+  button.disabled=true;dispatch();
+  assert.equal(button.disabled,true);
+ }
+ assert.deepEqual(navigations,Array(3).fill('/hosted'));
+ assert.deepEqual(renders,Array(3).fill(order));
+});

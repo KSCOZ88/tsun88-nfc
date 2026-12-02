@@ -77,6 +77,20 @@ function renderFrontSlotPage(host,side='front'){
 phone_box = section('<section class="phone-confirmation-box"', '          <fieldset class="contact-font-picker">')
 check = phone_box[phone_box.index(' <label class="phone-confirm-check"'):phone_box.index('</section>')]
 replace(phone_box, '            <div class="inline-phone-confirm">\n' + check.replace('phonePrintWarning ', '') + '            </div>\n')
+# Keep a tap on the label from asking the browser to scroll the checkbox into focus.
+replace("    check.addEventListener('change',()=>{", """    const label=check.closest('label');
+    label.addEventListener('mousedown',event=>{
+      if(event.button!==0||check.disabled)return;
+      event.preventDefault();
+      check.focus({preventScroll:true});
+    });
+    label.addEventListener('click',event=>{
+      if(event.target===check||check.disabled)return;
+      event.preventDefault();
+      check.focus({preventScroll:true});
+      check.click();
+    });
+    check.addEventListener('change',()=>{""")
 sync_summary = section("  const info=currentOwnerPhoneStatus();\n  const number=", "}\nfunction validatePhoneConfirmation")
 replace(sync_summary, "")
 

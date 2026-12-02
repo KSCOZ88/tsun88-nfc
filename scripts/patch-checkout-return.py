@@ -51,6 +51,14 @@ block=s[start:end]
 block=block.replace('location.assign(result.url);',"history.replaceState({},document.title,'/?paypal_return=cancelled&order_id='+encodeURIComponent(currentOrder.id));location.assign(result.url);")
 s=s[:start]+block+s[end:]
 
+for name in ('Paypal','Stripe'):
+    start=s.index('async function start'+name+'Checkout(){')
+    end=s.index('\n}',start)
+    block=s[start:end]
+    if block.count('location.assign(result.url);')!=1:
+        raise SystemExit(name+' hosted checkout redirect changed')
+    s=s[:start]+block.replace('location.assign(result.url);','leaveForHostedCheckout(result.url,button);')+s[end:]
+
 replace("  if(reveal)window.tsunPreviewBark?.playReveal();", "  if(reveal)window.tsunPreviewBark?.playReveal();\n  if(id==='confirm')scrollToTagReveal();")
 
 # Hide the initial Home markup on wallet returns even before the large legacy

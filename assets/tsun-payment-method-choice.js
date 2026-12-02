@@ -169,6 +169,7 @@
   }
   function refresh(){
    const order=checkoutOrder();
+   const busy=openingPayment||stripeBtn.disabled||paypalBtn.disabled||Boolean(airwallexBtn?.disabled);
    const pending=pendingAirwallex(order);
    const active=pending&&directMethod(order);
    if(active)selected=available.find(choice=>choice.qr===active)?.id||selected;
@@ -234,11 +235,11 @@
    changeMethod.disabled=openingPayment;
    changeMethod.textContent=msg('更換付款方式','Change payment method');
    if(preview())continueButton.textContent=msg('檢視付款介面（不會扣款）','Preview only · No charge');
-   continueButton.disabled=openingPayment;
+   continueButton.disabled=busy;
    nodes.forEach(({choice,b,name,detail})=>{
      name.textContent=zh()?choice.zh:choice.en;detail.textContent=zh()?choice.subZh:choice.subEn;
      b.setAttribute('aria-checked',String(selected===choice.id));
-     b.disabled=openingPayment;
+     b.disabled=busy;
    });
   }
   async function checkQr(order){
@@ -426,8 +427,16 @@
    }
   });
   refresh();
+  const launchState=new MutationObserver(refresh);
+  for(const button of [paypalBtn,stripeBtn,airwallexBtn]){
+   if(button)launchState.observe(button,{attributes:true,attributeFilter:['disabled']});
+  }
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  panel.addEventListener('focusin',refresh);
+  // Refresh when checkout is shown. Rewriting a focused button during a tap
+  // can break the press/release sequence in a mobile browser.
+  const checkout=panel.closest('#checkout');
+  if(checkout)new MutationObserver(refresh).observe(checkout,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('pageshow',refresh);
   document.addEventListener('visibilitychange',()=>{
    if(os&&qrOrder&&document.visibilityState==='visible')void checkQr(qrOrder);
   });
