@@ -83,8 +83,11 @@ replace("if(id==='nfcPhotoPreview')preview.style.display='none';", "")
 replace("  const photoDefault=document.getElementById('nfcPhotoDefault');if(photoDefault)photoDefault.style.display='';\n", "")
 replace("['nfcDraftSelectedAvatar','nfcUploadSelectedAvatar']", "['nfcDraftSelectedAvatar']")
 replace("    const image=document.getElementById('nfcPhotoPreview');image.src=data;image.style.display='block';document.getElementById('nfcPhotoDefault').style.display='none';\n", "")
-replace("document.getElementById('nfcPhotoStatus').textContent='宠物照片已加入 NFC 档案';renderNfcDraftCard();",
-        "window.TsunPetFocus?.prepare(data);document.getElementById('nfcPhotoStatus').textContent='宠物照片已加入 NFC 档案';renderNfcDraftCard();")
+# Bake the same portrait into the profile payload for the shop and merchant builder.
+replace("function queueNfcPhoto(file){", Path("scripts/nfc-dog-portrait.js").read_text() + "\nfunction queueNfcPhoto(file){")
+start = source.index("      try{const scale=Math.min(1,700/", source.index("function queueNfcPhoto(file)"))
+end = source.index("\n", start)
+source = source[:start] + "      nfcDogPortrait(image).then(resolve,reject);" + source[end:]
 replace("  {id:'nfcPhotoInput',image:'nfcPhotoPreview',en:['Choose photo','No photo selected','Photo added'],zh:['選擇照片','尚未選擇照片','已加入照片']},\n", "")
 
 replace("  const sequence=++nfcPhotoSequence;if(!file)return;", "  if(!file)return;\n  const sequence=++nfcPhotoSequence;")

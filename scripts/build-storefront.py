@@ -11,6 +11,8 @@ output = Path("dist")
 media = output / "assets" / "store-media"
 media.mkdir(parents=True, exist_ok=True)
 shutil.copytree("assets", output / "assets", dirs_exist_ok=True)
+shutil.copyfile("node_modules/jsfeat/build/jsfeat-min.js", output / "assets/dog-face/jsfeat-min.js")
+shutil.copyfile("node_modules/jsfeat/LICENSE", output / "assets/dog-face/jsfeat-LICENSE.txt")
 for pattern in ("*.html", "policies.css", "policies.js", "fps-qr.jpeg"):
     for file in Path(".").glob(pattern):
         shutil.copy2(file, output / file.name)
