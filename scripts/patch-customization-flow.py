@@ -205,6 +205,12 @@ replace(
 #nfcDraftCard #nfcDraftFallback{background:transparent}
 #nfcDraftCard h3,#nfcDraftCard p{margin-inline:16px}
 #nfcDraftCard p:empty{display:none}
+@media(min-width:761px){
+ #customize.active .controls>.action-row{
+   position:sticky;bottom:0;z-index:10;
+   padding:12px 0;background:#fff;border-top:1px solid #d6e4ea;
+ }
+}
 @media(max-width:760px){
  html:has(#customize.active[data-step="decor-back"]){scroll-behavior:auto}
  #customize[data-step="decor-back"][data-review-contact] .preview-stack{position:relative!important;top:auto}
