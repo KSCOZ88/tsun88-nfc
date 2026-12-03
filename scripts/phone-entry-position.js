@@ -8,6 +8,17 @@ function bindOwnerContactReview(input){
   const viewport=window.visualViewport;
   let editing=false,minimumHeight=0,frame=0;
 
+  function syncPreviewViewport(){
+    if(!mobile.matches||!builder.hasAttribute('data-review-contact'))return;
+    // Safari can pan the visible area down inside the layout viewport when typing.
+    builder.style.setProperty('--contact-visual-top',(viewport?.offsetTop??0)+'px');
+    builder.toggleAttribute('data-short-contact-view',(viewport?.height??window.innerHeight)<560);
+  }
+  // Both fields share a single sticky preview, even while the keyboard is closing.
+  if(input.id==='ownerName'){
+    (viewport??window).addEventListener('resize',syncPreviewViewport);
+    viewport?.addEventListener('scroll',syncPreviewViewport);
+  }
   function stopReview(){
     editing=false;
     cancelAnimationFrame(frame);
@@ -39,6 +50,7 @@ function bindOwnerContactReview(input){
   input.addEventListener('focus',()=>{
     if(!mobile.matches)return;
     builder.toggleAttribute('data-review-contact',true);
+    syncPreviewViewport();
     editing=true;
     minimumHeight=viewport?.height??window.innerHeight;
     scheduleReveal();
@@ -59,6 +71,9 @@ function bindOwnerContactReview(input){
     if(document.activeElement===input||height>minimumHeight)scheduleReveal();
     minimumHeight=Math.min(minimumHeight,height);
   });
+  if('ResizeObserver' in window){
+    new ResizeObserver(scheduleReveal).observe(builder.querySelector('.preview-stack'));
+  }
   // The customer's next gesture takes precedence, including during keyboard dismissal.
   document.addEventListener('touchmove',stopReview,{capture:true,passive:true});
   document.addEventListener('wheel',stopReview,{capture:true,passive:true});

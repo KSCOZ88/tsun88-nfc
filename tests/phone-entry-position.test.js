@@ -18,7 +18,10 @@ function phonePage(id='ownerPhone'){
   const input=Object.assign(new EventTarget(),element(()=>fieldTop+55,()=>fieldTop+103));
   input.id=id;
   const contact={querySelector:()=>label};
-  const builder={matches:()=>true,toggleAttribute(){},querySelector:selector=>selector==='.mobile-builder-nav'
+  const attrs=new Set(),styles=new Map();
+  const builder={matches:()=>true,hasAttribute:key=>attrs.has(key),
+    toggleAttribute:(key,on)=>on?attrs.add(key):attrs.delete(key),style:{setProperty:(key,value)=>styles.set(key,value)},
+    querySelector:selector=>selector==='.mobile-builder-nav'
     ?element(()=>64,()=>110):element(()=>viewport.height-70,()=>viewport.height)};
   input.closest=selector=>({'#customize':builder,'.back-contact-box':contact,'.field':field})[selector];
   input.blur=()=>{document.activeElement=null;input.dispatchEvent(new Event('blur'));};
@@ -30,7 +33,8 @@ function phonePage(id='ownerPhone'){
   context.bindOwnerContactReview(input);
   document.activeElement=input;
   input.dispatchEvent(new Event('focus'));
-  return {input,document,distances,setTop:y=>{fieldTop=y;},flush(){for(const [id,run] of frames){frames.delete(id);run();}},
+  return {input,document,distances,attrs,styles,setTop:y=>{fieldTop=y;},flush(){for(const [id,run] of frames){frames.delete(id);run();}},
+    pan(top){viewport.offsetTop=top;viewport.dispatchEvent(new Event('scroll'));},
     resize(h){viewport.height=h;viewport.dispatchEvent(new Event('resize'));}};
 }
 
@@ -68,4 +72,17 @@ test('owner review keeps a visible name in place even if the phone confirmation 
   page.input.blur();page.resize(844);page.flush();
   assert.deepEqual(page.distances,[]);
   assert.equal(page.document.activeElement,null);
+});
+
+test('the live preview follows the visible viewport through keyboard pan and dismissal without taking focus',()=>{
+  const page=phonePage('ownerName');
+  page.resize(390);page.pan(135);page.flush();
+  assert.equal(page.styles.get('--contact-visual-top'),'135px');
+  assert.ok(page.attrs.has('data-short-contact-view'));
+  assert.equal(page.document.activeElement,page.input);
+  page.input.blur();page.pan(0);page.resize(844);page.flush();
+  assert.equal(page.styles.get('--contact-visual-top'),'0px');
+  assert.ok(!page.attrs.has('data-short-contact-view'));
+  assert.ok(page.attrs.has('data-review-contact'));
+  assert.deepEqual(page.distances,[]);
 });
