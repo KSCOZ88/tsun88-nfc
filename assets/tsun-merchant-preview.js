@@ -115,9 +115,11 @@
   const homeButton = topNav.querySelector('button[data-go="home"]');
   if (homeButton) homeButton.replaceWith(homeLink);
   else topNav.prepend(homeLink);
-  const nameBackLink = homeLink.cloneNode();
-  nameBackLink.className = 'secondary merchant-name-back';
-  byId('name').querySelector('button[data-go="home"]').replaceWith(nameBackLink);
+  byId('customPrevBtn').addEventListener('click', event => {
+    if (currentBuilderTab() !== 'name') return;
+    event.stopImmediatePropagation();
+    window.location.assign(homeLink.href);
+  }, {capture: true});
   topNav.append(merchantNav);
 
   const receiptLink = byId('merchantReceiptReview');
@@ -146,7 +148,6 @@
     byId('merchantSubmit').textContent = previewMode ? local('提交測試訂單', 'Submit test order') : local('提交訂單', 'Submit order');
     byId('merchantNewOrder').textContent = previewMode ? local('建立下一筆測試訂單', 'Start another test order') : local('建立下一筆訂單', 'Start another order');
     homeLink.textContent = local('網站首頁', 'Storefront');
-    nameBackLink.textContent = local('返回網站首頁', 'Back to storefront');
     logout.textContent = local('商家登出', 'Merchant sign out');
     orderList.textContent = local('訂單後台', 'Order dashboard');
     receiptLink.textContent = local('查看訂單詳情', 'View order details');
