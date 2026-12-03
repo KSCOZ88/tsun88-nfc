@@ -435,7 +435,7 @@ test('Hong Kong labels separate the district and country for manual and automati
   assert.equal(hongKongAddressParts('台灣台南市北區示範路18號'), null);
 });
 
-test('sign-in works without PDF assets and labels only use their embedded fonts', () => {
+test('sign-in works without PDF assets and labels use explicitly loaded fonts', () => {
   const {execFileSync} = require('node:child_process');
   execFileSync(process.execPath, ['--no-require-module', '-e', `
     const assert = require('node:assert/strict');
@@ -496,6 +496,12 @@ test('sign-in works without PDF assets and labels only use their embedded fonts'
         return originalLoad.call(this, request, ...rest);
       };
       const {shippingLabelAttachment} = require('./server/shipping-label');
+      for (const shipAddress of ['Bonham Road, Central and Western District, Hong Kong', 'Main Street, London, United Kingdom']) {
+        const attachment = await shippingLabelAttachment({shipName: 'RICH', shipAddress}, {threeAcross: true});
+        const pdf = Buffer.from(attachment.content, 'base64').toString('latin1');
+        assert.ok(pdf.includes('/BaseFont /Times-BoldItalic'));
+        assert.ok(pdf.includes('/BaseFont /Times-Italic'));
+      }
       const label = await shippingLabelAttachment({
         shipName: '陳小明',
         shipAddress: ['示範道8號', 'Central and Western District', 'Hong Kong'].join(String.fromCharCode(10))

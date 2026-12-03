@@ -22,11 +22,12 @@ function addressLines(value) {
   return lines.length === 1 ? lines[0].split(/(?<=[,，])\s*/).filter(Boolean) : lines;
 }
 
-function wrap(doc, lines, size) {
+function wrap(doc, lines, size, latinFont = 'Times-Italic') {
   const rows = [];
   const segmenter = new Intl.Segmenter('zh-Hant', {granularity: 'word'});
   for (const text of lines) {
-    const font = latin.test(text) ? 'Script' : 'Hant';
+    if (!text) continue;
+    const font = latin.test(text) ? latinFont : 'Hant';
     doc.font(font).fontSize(size);
     let row = '';
     const add = part => { rows.push({text: part, font}); };
@@ -53,10 +54,10 @@ function wrap(doc, lines, size) {
   return rows;
 }
 
-function addressLabels(doc, lines) {
+function addressLabels(doc, [name, ...address]) {
   let layout;
   for (const size of [12, 11, 10, 9]) {
-    const rows = wrap(doc, lines, size);
+    const rows = [...wrap(doc, [name], size, 'Times-BoldItalic'), ...wrap(doc, address, size)];
     layout = {rows, size};
     if (rows.length <= addressLineOffsets.length) break;
   }
@@ -70,15 +71,19 @@ function addressLabels(doc, lines) {
 }
 
 function hongKongLabels(doc, name, {street, district, country}) {
-  const recipient = wrap(doc, [name], 11.84);
+  const recipient = wrap(doc, [name], 11.84, 'Times-BoldItalic');
   const streetText = street.split(/[,，;；\r\n]+/).map(line => line.trim()).filter(Boolean).join(', ');
-  const address = [...recipient.slice(1).map(row => row.text), streetText].filter(Boolean);
-  const fullSize = wrap(doc, address, 11.48);
+  const continuedName = recipient.slice(1).map(row => row.text);
+  const addressAtSize = size => [
+    ...wrap(doc, continuedName, size, 'Times-BoldItalic'),
+    ...wrap(doc, [streetText], size)
+  ];
+  const fullSize = addressAtSize(11.48);
   const size = fullSize.length > 1 ? 8.5 : 11.48;
-  const rows = fullSize.length > 1 ? wrap(doc, address, size) : fullSize;
+  const rows = fullSize.length > 1 ? addressAtSize(size) : fullSize;
   const locality = [
-    ...(district ? [{text: district, font: 'Script', size: 11.3, offset: addressLineOffsets[2]}] : []),
-    {text: country, font: 'Script', size: 11.3, offset: addressLineOffsets[3]}
+    ...(district ? [{text: district, font: 'Times-Italic', size: 11.3, offset: addressLineOffsets[2]}] : []),
+    {text: country, font: 'Times-Italic', size: 11.3, offset: addressLineOffsets[3]}
   ];
   const labels = [];
   for (let i = 0; i < Math.max(1, rows.length); i += 2) {
@@ -117,7 +122,12 @@ async function shippingLabelAttachment(order, {threeAcross = false} = {}) {
   const locality = hongKongAddressParts(address);
   const lines = [name, ...addressLines(address)].map(line => line.replace(/\s+/g, ' '));
   // Checkout and sign-in share this module. Load the renderer and its assets only for PDFs.
-  const {default: PDFDocument} = await import('pdfkit');
+  const [{default: PDFDocument, registerStdFonts}, boldItalic, italic] = await Promise.all([
+    import('pdfkit'),
+    import('pdfkit/standard-fonts/TimesBoldItalic'),
+    import('pdfkit/standard-fonts/TimesItalic')
+  ]);
+  registerStdFonts(boldItalic.default, italic.default);
   background ??= readFileSync(join(process.cwd(), 'server/print-assets/address-vintage.jpg'));
   script ??= readFileSync(join(process.cwd(), 'node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff'));
   const doc = new PDFDocument({
