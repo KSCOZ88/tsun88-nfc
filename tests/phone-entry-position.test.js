@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../scripts/phone-entry-position.js'),'utf8');
 
-function phonePage(){
+function phonePage(id='ownerPhone'){
   let fieldTop=200,frameId=0;
   const frames=new Map(),distances=[];
   const element=(top,bottom)=>({getBoundingClientRect:()=>({top:top(),bottom:bottom()})});
@@ -16,6 +16,7 @@ function phonePage(){
   const field=element(()=>fieldTop,()=>fieldTop+140);
   const label=element(()=>fieldTop+145,()=>fieldTop+188);
   const input=Object.assign(new EventTarget(),element(()=>fieldTop+55,()=>fieldTop+103));
+  input.id=id;
   const contact={querySelector:()=>label};
   const builder={matches:()=>true,toggleAttribute(){},querySelector:selector=>selector==='.mobile-builder-nav'
     ?element(()=>64,()=>110):element(()=>viewport.height-70,()=>viewport.height)};
@@ -26,7 +27,7 @@ function phonePage(){
     requestAnimationFrame:callback=>{frames.set(++frameId,callback);return frameId;},
     cancelAnimationFrame:id=>frames.delete(id)});
   vm.runInContext(source,context);
-  context.bindPhoneReview(input);
+  context.bindOwnerContactReview(input);
   document.activeElement=input;
   input.dispatchEvent(new Event('focus'));
   return {input,document,distances,setTop:y=>{fieldTop=y;},flush(){for(const [id,run] of frames){frames.delete(id);run();}},
@@ -58,4 +59,13 @@ test('a customer gesture cancels queued repositioning during keyboard dismissal'
   page.resize(480);page.flush();page.setTop(15);page.input.blur();
   page.document.dispatchEvent(new Event('touchmove'));
   page.resize(844);page.flush();assert.deepEqual(page.distances,[]);
+});
+
+test('owner review keeps a visible name in place even if the phone confirmation is below the keyboard',()=>{
+  const page=phonePage('ownerName');
+  page.setTop(290);page.resize(480);page.flush();
+  assert.deepEqual(page.distances,[]);
+  page.input.blur();page.resize(844);page.flush();
+  assert.deepEqual(page.distances,[]);
+  assert.equal(page.document.activeElement,null);
 });
