@@ -1,6 +1,7 @@
 'use strict';
 
 const {postgres} = require('./postgres');
+const {scheduleProfileMail} = require('./profile-change-mail');
 const {registeredPrintSide, printSet, combinePrintSides} = require('./print-layout');
 const {salesItems} = require('./merchant-sales');
 const {namedPath, readSlug} = require('../assets/tsun-profile-url');
@@ -140,12 +141,16 @@ async function storePaidReview(sql, provider, order, previews) {
   const items = salesItems(order).map((item, index) => ({
     ...item, petName: String(order.items[index].petName || 'Pet').slice(0, 80)
   }));
-  await sql.transaction([
+  const profile = profiles[0];
+  const slug = readSlug(new URL(profile.url));
+  const results = await sql.transaction([
     sql`insert into public.tsun_order_reviews (merchant_order_id, payment_provider, profiles, items)
       values (${orderId}, ${provider}, ${JSON.stringify(profiles)}::jsonb, ${JSON.stringify(items)}::jsonb)
       on conflict do nothing`,
-    insertImages(sql, orderId, rows)
+    insertImages(sql, orderId, rows),
+    sql`select tsun_profile_mail.record_revision(${orderId},${provider},${slug},${JSON.stringify(profile)}::jsonb) as event_id`
   ]);
+  return results?.[2]?.[0]?.event_id;
 }
 
 // The callers must authenticate the payment with its provider first. Preview
@@ -159,7 +164,8 @@ async function publishPaidReview(provider, order, previews, env = process.env) {
   const linked = await sql`select public_slug from public.pet_profiles
     where order_id = ${checkOrderId(order.id)} and public_slug = ${slug} and is_published`;
   if (!linked.length) throw fail(422, 'invalid_review_profile');
-  await storePaidReview(sql, provider, order, previews);
+  const eventId = await storePaidReview(sql, provider, order, previews);
+  if (eventId) scheduleProfileMail(sql, order.id);
 }
 
 const historyPageSize = 100;

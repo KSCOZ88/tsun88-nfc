@@ -35,7 +35,9 @@ test('verified paid providers store the NFC link and both sides atomically', asy
     let stored;
     sql.transaction = async statements => { stored = statements; };
     await storePaidReview(sql, provider, order, previews);
-    assert.equal(stored.length, 2);
+    assert.equal(stored.length, 3);
+    assert.match(stored[2].statement, /record_revision/);
+    assert.deepEqual(stored[2].values.slice(0,3), [order.id, provider, order.cloudProfile.publicSlug]);
     assert.equal(stored[0].values[1], provider);
     assert.deepEqual(JSON.parse(stored[0].values[2]), [{name: 'Lucky', url: order.cloudProfile.publicUrl}]);
     const images = JSON.parse(stored[1].values[1]);
