@@ -3,8 +3,8 @@
 (function(){
  const choices=[
   {id:'card',en:'Credit / Debit Card',zh:'信用卡／扣賬卡',subEn:'Visa · Mastercard · Amex',subZh:'Visa · Mastercard · Amex',logos:['visa','mastercard','americanexpress'],stripe:'card'},
-  {id:'apple',en:'Apple Pay',zh:'Apple Pay',subEn:'Shown by Stripe when supported',subZh:'Stripe 僅於支援時顯示',logos:['applepay'],stripe:'card'},
-  {id:'google',en:'Google Pay',zh:'Google Pay',subEn:'Shown by Stripe when supported',subZh:'Stripe 僅於支援時顯示',logos:['googlepay'],stripe:'card'},
+  {id:'apple',en:'Apple Pay',zh:'Apple Pay',subEn:'Shown by Stripe when supported',subZh:'Stripe 僅於支援時顯示',logos:['applepay']},
+  {id:'google',en:'Google Pay',zh:'Google Pay',subEn:'Shown by Stripe when supported',subZh:'Stripe 僅於支援時顯示',logos:['googlepay']},
   {id:'paypal',en:'PayPal',zh:'PayPal',subEn:'Secure PayPal checkout',subZh:'使用 PayPal 安全付款',logos:['paypal'],provider:'paypal'},
   {id:'alipayhk',en:'AlipayHK',zh:'AlipayHK 支付寶香港',subEn:'Hong Kong wallet · Airwallex',subZh:'香港錢包 · Airwallex',logos:['alipayhk'],provider:'airwallex',qr:'alipayhk'},
   {id:'fps',en:'FPS',zh:'FPS 轉數快',subEn:'Hong Kong bank app · Airwallex',subZh:'香港銀行 App · Airwallex',logos:['fps'],provider:'airwallex',qr:'fps'},
@@ -177,13 +177,13 @@
    discardWallet();
    const entry={id:choice.id,order,email:order.customerEmail,lang:zh(),phase:'loading'};
    wallet=entry;refresh();
-   function unavailable(){
+   function unavailable(phase='error'){
     if(!walletCurrent(entry))return;
-    entry.phase='fallback';entry.destroy?.();entry.destroy=null;
+    entry.phase=phase;entry.destroy?.();entry.destroy=null;
     walletHost.replaceChildren();refresh();
    }
    try{
-    const {walletStripe,mountWallet}=await import('/assets/tsun-express-wallet.mjs');
+    const {walletStripe,mountWallet}=await import('/assets/tsun-express-wallet.mjs?v=2');
     const stripe=await walletStripe(entry.lang?'zh-HK':'en');
     if(!walletCurrent(entry))return;
     if(!stripe){unavailable();return;}
@@ -202,7 +202,9 @@
     order.stripeSessionRetired=false;order.stripeCheckoutPending=true;updateStoredOrder(order);
     if(!walletCurrent(entry))return;
     history.replaceState({},document.title,location.pathname+'?checkout_resume='+encodeURIComponent(order.id));
-    entry.destroy=mountWallet(stripe,session,choice.id==='apple'?'applePay':'googlePay',walletHost,{
+    const method=choice.id==='apple'?'applePay':'googlePay';
+    if(session.walletDomain?.[method]==='inactive'){unavailable();return;}
+    entry.destroy=mountWallet(stripe,session,method,walletHost,{
      current:()=>walletCurrent(entry)&&order.stripeSessionId===session.id&&!order.stripeSessionRetired&&!pendingAirwallex(order),
      ready(){if(walletCurrent(entry)){entry.phase='ready';refresh();}},
      unavailable,
@@ -302,22 +304,26 @@
    changeMethod.textContent=msg('更換付款方式','Change payment method');
    if(preview())continueButton.textContent=msg('檢視付款介面（不會扣款）','Preview only · No charge');
    if(!warmedWallet&&!preview()&&!MERCHANT_ORDER_MODE&&!LOCAL_FILE_REVIEW&&!PROFILE_PREVIEW_MODE&&order&&panel.closest('#checkout')?.classList.contains('active')){
-    warmedWallet=true;void import('/assets/tsun-express-wallet.mjs').then(module=>module.preloadWallet()).catch(()=>{});
+    warmedWallet=true;void import('/assets/tsun-express-wallet.mjs?v=2').then(module=>module.preloadWallet()).catch(()=>{});
    }
    if(wallet&&!walletCurrent(wallet))discardWallet();
    continueButton.hidden=false;
    if(wallet){
     const row=nodes.find(node=>node.choice.id===selected)?.b;
     if(row&&row.nextElementSibling!==walletArea)row.after(walletArea);
-    const status=wallet.phase==='loading'?msg('正在載入 '+choice.en+'…','Loading '+choice.en+'…'):
-     wallet.phase==='fallback'?msg('目前無法在此頁開啟 '+choice.en+'。可前往 Stripe 或選擇其他付款方式。',
-      choice.en+' is unavailable here. Continue to Stripe or choose another payment method.'):'';
+    let status='';
+    if(wallet.phase==='loading')status=msg('正在載入 '+choice.en+'…','Loading '+choice.en+'…');
+    if(wallet.phase==='unavailable')status=msg('此裝置或瀏覽器目前無法使用 '+choice.en+'。請選擇其他付款方式。',
+     choice.en+' is unavailable on this device or browser. Please choose another payment method.');
+    if(wallet.phase==='error')status=msg('暫時無法載入 '+choice.en+'。請重試或選擇其他付款方式。',
+     choice.en+' could not load. Please retry or choose another payment method.');
     if(wallet.phase!=='ready'||walletStatus.dataset.phase!=='ready')walletStatus.textContent=status;
     walletStatus.dataset.phase=wallet.phase;
-    walletHost.hidden=wallet.phase==='fallback';
+    const canRetry=wallet.phase==='unavailable'||wallet.phase==='error';
+    walletHost.hidden=canRetry;
     walletHost.inert=wallet.phase!=='ready';
-    continueButton.hidden=wallet.phase!=='fallback';
-    if(wallet.phase==='fallback')continueButton.textContent=msg('前往 Stripe 付款','Continue to Stripe');
+    continueButton.hidden=!canRetry;
+    if(canRetry)continueButton.textContent=msg('重試 '+choice.en,'Retry '+choice.en);
    }else if(isWallet(selected)&&!preview())continueButton.textContent=msg('使用 '+choice.en,'Pay with '+choice.en);
    continueButton.disabled=busy;
    nodes.forEach(({choice,b,name,detail})=>{
@@ -457,16 +463,13 @@
     if(!await switchPayment(choice.id)||(!choice.qr&&choice.id!=='unionpay'))return;
    }
    if(pendingAirwallex(order)&&choice.provider!=='airwallex')return;
-   if(isWallet(choice.id)&&wallet?.phase!=='fallback'){
-    await prepareWallet(choice);return;
+   if(isWallet(choice.id)){
+    if(!wallet||wallet.phase==='unavailable'||wallet.phase==='error')await prepareWallet(choice);
+    return;
    }
    if(choice.stripe){
-    // The server expires an earlier unpaid Stripe Session before issuing a new
-    // one for the newly selected method. The same order and previews are retained.
     window.__tsunStripeMethod=choice.stripe;
-    if(choice.id==='apple'||choice.id==='google'){
-      warning.textContent=msg('Stripe 會按裝置判斷是否提供 '+choice.en+'，否則可使用銀行卡。','Stripe will show '+choice.en+' only when eligible. You can use a bank card otherwise.');
-    }else warning.textContent='';
+    warning.textContent='';
     stripeBtn.click();
    }else if(choice.provider==='airwallex'){
     warning.textContent='';

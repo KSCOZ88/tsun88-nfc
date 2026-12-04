@@ -57,10 +57,13 @@ async function ensureWalletDomain(origin){
     body:new URLSearchParams({domain_name:domain})
    });
    if(!methodDomain.enabled)throw fail('The wallet domain is disabled in Stripe',503);
+   const statuses={applePay:methodDomain.apple_pay?.status,googlePay:methodDomain.google_pay?.status};
+   if(Object.values(statuses).includes('inactive'))walletDomains.delete(domain);
+   return statuses;
   })().catch(error=>{walletDomains.delete(domain);throw error;});
   walletDomains.set(domain,task);
  }
- await walletDomains.get(domain);
+ return walletDomains.get(domain);
 }
 async function createSession(req,order,previews=[],locale='en',paymentMethod='card'){
  const express=paymentMethod==='express_card';
@@ -71,16 +74,14 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
  const total=pricing(order),email=String(order.customerEmail||'').trim();
  if(!/^[\w-]{1,100}$/.test(order.id||''))throw fail('订单号无效');
  if(!emailValid(email))throw fail('请填写有效邮箱');
- if(express){
-  if(!walletKey())throw fail('Express wallet checkout is unavailable',503);
-  await ensureWalletDomain(req?.origin);
- }
+ if(express&&!walletKey())throw fail('Express wallet checkout is unavailable',503);
+ const walletDomain=express?await ensureWalletDomain(req?.origin):undefined;
  const store=require('./stripe-order-store');
  const lease=await store.begin(order,previews,total,paymentMethod,Boolean(req?.switchPaymentMethod));
  order=lease.order;
  const success=require('./checkout-return').forOrder('stripe',order,'success');
  function result(session){
-  const payment=express?{clientSecret:session.client_secret,returnUrl:success+'&session_id='+encodeURIComponent(session.id)}:{url:session.url};
+  const payment=express?{clientSecret:session.client_secret,walletDomain,returnUrl:success+'&session_id='+encodeURIComponent(session.id)}:{url:session.url};
   return {id:session.id,...payment,totalCents:total.totalCents,language:order.language};
  }
  if(lease.existing){

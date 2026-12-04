@@ -50,7 +50,9 @@ if "checkout_resume='+encodeURIComponent(currentOrder.id)" not in block:
     if block.count(needle)!=1: raise SystemExit("Payment choice: Stripe redirect missing")
     block=block.replace(needle,"history.replaceState({},document.title,location.pathname+'?checkout_resume='+encodeURIComponent(currentOrder.id));"+needle)
 s=s[:start]+block+s[end:]
-script='<script src="/assets/tsun-payment-method-choice.js" defer></script>'
+legacy_script='<script src="/assets/tsun-payment-method-choice.js" defer></script>'
+script='<script src="/assets/tsun-payment-method-choice.js?v=2" defer></script>'
+s=s.replace(legacy_script,script)
 if script not in s:
     if s.count('</body>')!=1:
         raise SystemExit("Payment choices: expected one closing body")

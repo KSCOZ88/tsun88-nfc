@@ -128,7 +128,7 @@ test('custom wallet Checkout binds the signed return, order email and HKD price;
  t.mock.method(store,'begin',async order=>({order,fresh:true,attempt:1,...previous}));
  t.mock.method(store,'complete',async()=>{});
  t.mock.method(global,'fetch',async(url,opt)=>{
-  if(url.includes('payment_method_domains?'))return Response.json({data:[{domain_name:'www.8tsun8.com',enabled:true}]});
+  if(url.includes('payment_method_domains?'))return Response.json({data:[{domain_name:'www.8tsun8.com',enabled:true,apple_pay:{status:'active'},google_pay:{status:'active'}}]});
   form=opt.body;
   const custom=form.get('ui_mode')==='custom';
   if(custom)assert.equal(opt.headers['Stripe-Version'],'2025-09-30.clover');
@@ -138,6 +138,7 @@ test('custom wallet Checkout binds the signed return, order email and HKD price;
  });
  const args=[{origin:'https://www.8tsun8.com'},order,[],'zh-Hant','express_card'];
  const res=await stripe.createSession(...args);
+ assert.deepEqual(res.walletDomain,{applePay:'active',googlePay:'active'});
  assert.equal(form.get('payment_method_types[0]'),'card');assert.equal(form.get('locale'),'zh-HK');
  assert.equal(form.get('line_items[0][price_data][currency]'),'hkd');assert.equal(res.totalCents,30200);
  assert.ok(!form.has('success_url')&&!form.has('cancel_url'));
@@ -164,14 +165,14 @@ test('native Apple Pay and Google Pay confirm once on the selected wallet and re
   const events={},session={clientSecret:'test',returnUrl:'https://www.8tsun8.com/?stripe_return=success'};
   let ready=0,verified,submitted=0,alive=true,failed=0,unavailable=0,destroyed=false;
   const checkout={createExpressCheckoutElement(options){
-   assert.equal(options.paymentMethods[option],'auto');
+   assert.equal(options.paymentMethods[option],'always');
    assert.equal(options.paymentMethods[option==='applePay'?'googlePay':'applePay'],'never');
    return {on:(type,fn)=>events[type]=fn,mount(){},destroy(){destroyed=true;}};
   },loadActions:async()=>({type:'success',actions:{confirm:async({expressCheckoutConfirmEvent})=>{
    assert.equal(expressCheckoutConfirmEvent.expressPaymentType,eventType);submitted++;return {type:'success'};
   }}})};
   const dispose=mountWallet({initCheckout:()=>checkout},session,option,{},{
-   ready(){ready++;},unavailable(){unavailable++;},busy(){},current:()=>alive,verify(url){verified=url;}
+   ready(){ready++;},unavailable(reason){assert.equal(reason,'unavailable');unavailable++;},busy(){},current:()=>alive,verify(url){verified=url;}
   });
   events.ready({availablePaymentMethods:{[option]:true}});await Promise.resolve();
   assert.equal(ready,1);

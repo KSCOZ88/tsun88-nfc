@@ -31,7 +31,7 @@ export async function walletStripe(locale){
 export function mountWallet(stripe,session,method,host,callbacks){
  const checkout=stripe.initCheckout({clientSecret:session.clientSecret});
  const element=checkout.createExpressCheckoutElement({buttonHeight:48,paymentMethods:{
-  applePay:method==='applePay'?'auto':'never',googlePay:method==='googlePay'?'auto':'never',
+  applePay:method==='applePay'?'always':'never',googlePay:method==='googlePay'?'always':'never',
   link:'never',amazonPay:'never',paypal:'never',klarna:'never'
  }});
  let active=true,confirming=false,actions,eligible=false;
@@ -42,7 +42,7 @@ export function mountWallet(stripe,session,method,host,callbacks){
  element.on('ready',event=>{
   if(!active)return;
   eligible=Boolean(event.availablePaymentMethods?.[method]);
-  if(eligible)ready();else callbacks.unavailable();
+  if(eligible)ready();else callbacks.unavailable('unavailable');
  });
  element.on('loaderror',()=>{if(active)callbacks.unavailable();});
  element.on('confirm',async event=>{
