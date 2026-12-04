@@ -1,14 +1,20 @@
 let sdkPromise;
-export async function walletStripe(locale){
+let configPromise;
+async function getKey(){
  const config=await fetch('/api/create-checkout-session?action=walletConfig',{cache:'no-store',signal:AbortSignal.timeout(10000)});
  if(!config.ok)throw new Error('Wallet configuration unavailable');
  const {publishableKey}=await config.json();
+ return publishableKey;
+}
+export async function preloadWallet(){
+ if(!configPromise)configPromise=getKey().catch(error=>{configPromise=null;throw error;});
+ const publishableKey=await configPromise;
  if(!publishableKey)return null;
  if(!sdkPromise){
   sdkPromise=new Promise((resolve,reject)=>{
    const script=document.createElement('script');
    const failed=()=>{clearTimeout(timer);script.remove();reject(new Error('Wallet library unavailable'));};
-   const timer=setTimeout(failed,12000);
+   const timer=setTimeout(failed,35000);
    script.src='https://js.stripe.com/clover/stripe.js';
    script.onload=()=>{clearTimeout(timer);resolve(window.Stripe);};
    script.onerror=failed;
@@ -16,7 +22,11 @@ export async function walletStripe(locale){
   }).catch(error=>{sdkPromise=null;throw error;});
  }
  const Stripe=await sdkPromise;
- return Stripe(publishableKey,{locale});
+ return {Stripe,publishableKey};
+}
+export async function walletStripe(locale){
+ const sdk=await preloadWallet();
+ return sdk?sdk.Stripe(sdk.publishableKey,{locale}):null;
 }
 export function mountWallet(stripe,session,method,host,callbacks){
  const checkout=stripe.initCheckout({clientSecret:session.clientSecret});
@@ -25,7 +35,7 @@ export function mountWallet(stripe,session,method,host,callbacks){
   link:'never',amazonPay:'never',paypal:'never',klarna:'never'
  }});
  let active=true,confirming=false,actions,eligible=false;
- const timer=setTimeout(()=>{if(active)callbacks.unavailable();},15000);
+ const timer=setTimeout(()=>{if(active)callbacks.unavailable();},45000);
  function ready(){
   if(active&&eligible&&actions){clearTimeout(timer);callbacks.ready();}
  }

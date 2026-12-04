@@ -156,7 +156,7 @@
   const walletHost=el('div');
   walletArea.append(walletStatus,walletHost);
   const emailInput=document.getElementById('customerEmail');
-  let wallet=null,preparingWallet=false;
+  let wallet=null,preparingWallet=false,warmedWallet=false;
   const isWallet=id=>id==='apple'||id==='google';
   function discardWallet(){
    if(!wallet)return;
@@ -176,7 +176,7 @@
    if(!ensureCheckoutProfiles()||!validateOrderPhoneConfirmations(order.items||[captureTagDesign()])||!validateCustomerEmail())return;
    discardWallet();
    const entry={id:choice.id,order,email:order.customerEmail,lang:zh(),phase:'loading'};
-   wallet=entry;preparingWallet=true;refresh();
+   wallet=entry;refresh();
    function unavailable(){
     if(!walletCurrent(entry))return;
     entry.phase='fallback';entry.destroy?.();entry.destroy=null;
@@ -191,6 +191,7 @@
     order.pricing=calculateOrderPricing(order.items||[]);updateStoredOrder(order);
     const previews=await prepareEmailPreviews(order);
     if(!walletCurrent(entry))return;
+    preparingWallet=entry;refresh();
     const response=await fetch('/api/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},
      body:JSON.stringify({order,previews,locale:entry.lang?'zh-HK':'en',paymentMethod:'express_card',
       switchPaymentMethod:Boolean(order.stripeSessionId)})});
@@ -210,7 +211,7 @@
      verify(url){location.assign(url);}
     });
    }catch{unavailable();}
-   finally{preparingWallet=false;refresh();}
+   finally{if(preparingWallet===entry)preparingWallet=false;refresh();}
   }
   emailInput?.addEventListener('input',()=>{if(wallet&&!walletCurrent(wallet)){discardWallet();refresh();}});
   const nodes=[];
@@ -300,6 +301,9 @@
    changeMethod.disabled=openingPayment;
    changeMethod.textContent=msg('更換付款方式','Change payment method');
    if(preview())continueButton.textContent=msg('檢視付款介面（不會扣款）','Preview only · No charge');
+   if(!warmedWallet&&!preview()&&!MERCHANT_ORDER_MODE&&!LOCAL_FILE_REVIEW&&!PROFILE_PREVIEW_MODE&&order&&panel.closest('#checkout')?.classList.contains('active')){
+    warmedWallet=true;void import('/assets/tsun-express-wallet.mjs').then(module=>module.preloadWallet()).catch(()=>{});
+   }
    if(wallet&&!walletCurrent(wallet))discardWallet();
    continueButton.hidden=false;
    if(wallet){
