@@ -318,3 +318,44 @@ test('Vercel packaging remains within twelve API entrypoints and has no removed 
  }
  assert.equal(config.crons.length,2,'reuse existing provider cron schedules');
 });
+
+function signedReturnBrowser(local,recovered,{ok=true}={}){
+ const requests=[],writes=[],window=new EventTarget(),document=new EventTarget();
+ document.getElementById=()=>({value:''});window.scrollTo=()=>{};
+ const context=vm.createContext({window,document,URLSearchParams,AbortSignal:{timeout:()=>({})},
+  location:{search:'?checkout_token=signed-return-capability'},state:{},go(){},
+  loadOrders:()=>local?[local]:[],updateStoredOrder:order=>writes.push(copy(order)),
+  fetch:async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return {ok,json:async()=>({order:recovered})};}});
+ vm.runInContext(readFileSync(join(__dirname,'../assets/tsun-checkout-return.js'),'utf8'),context);
+ context.showCheckoutReturnNotice=()=>{};context.scrollReturnedCheckout=()=>{};
+ return {context,requests,writes};
+}
+
+test('signed PayPal return restores only the cancelled Stripe identity while keeping local design and photos',async()=>{
+ const local=draft({items:[{petName:'Lucky',photoData:'data:image/png;base64,local-photo'}]});
+ const savedItems=local.items;
+ const recovered={...draft(),stripeSessionId:'cs_live_retired_123',stripeSessionEmail:local.customerEmail,
+  stripeSessionRetired:true,stripeCheckoutPending:false};
+ const h=signedReturnBrowser(local,recovered);
+ const order=await h.context.restoreReturnedCheckout(local.id,'paypal');
+ assert.equal(order,local);assert.equal(order.items,savedItems);assert.equal(order.items[0].photoData,'data:image/png;base64,local-photo');
+ assert.equal(order.stripeSessionId,'cs_live_retired_123');assert.equal(order.stripeSessionRetired,true);assert.equal(order.stripeCheckoutPending,false);
+ assert.equal(h.requests.length,1,'local checkout still consults the signed recovery endpoint');
+ assert.equal(h.requests[0].body.provider,'paypal');assert.equal(h.requests[0].body.token,'signed-return-capability');
+});
+
+test('signed return never replaces active or paid Stripe identity or merges mismatched recovery data',async()=>{
+ for(const [localPatch,remotePatch] of [
+  [{stripeSessionId:'cs_live_active',stripeSessionRetired:false},{}],
+  [{paymentStatus:'paid'},{}],[{}, {customerEmail:'another@example.com'}],
+  [{}, {stripeSessionRetired:false}],[{}, {checkoutServerPaid:true}],[{}, {stripeSessionId:'invalid'}]
+ ]){
+  const local=draft(localPatch),before=copy(local);
+  const recovered={...draft(),stripeSessionId:'cs_live_retired',stripeSessionEmail:local.customerEmail,stripeSessionRetired:true,...remotePatch};
+  const h=signedReturnBrowser(local,recovered);await h.context.restoreReturnedCheckout(local.id,'paypal');
+  assert.deepEqual(local,before);
+ }
+ const local=draft(),h=signedReturnBrowser(local,{...draft(),stripeSessionId:'cs_live_retired',stripeSessionRetired:true},{ok:false});
+ assert.equal(await h.context.restoreReturnedCheckout(local.id,'paypal'),local);
+ assert.equal(local.stripeSessionId,undefined,'failed recovery cannot manufacture a cancelled identity');
+});

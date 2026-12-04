@@ -124,6 +124,89 @@ test('existing checkout API routes recovery without creating a payment session',
  assert.match(res.body.error,/Return link/);
 });
 
+function recoveryDatabase(t,{provider='paypal',retired,table=true,failure=false}={}){
+ const env=process.env.DATABASE_URL;
+ process.env.DATABASE_URL='postgresql://unused@mock.invalid/test';
+ t.after(()=>{if(env===undefined)delete process.env.DATABASE_URL;else process.env.DATABASE_URL=env;});
+ const calls=[];
+ const source={email:'buyer@example.com',amount_cents:29900,payment_status:'retired',status:'cancelled',
+  paypal_order_id:'PAYPALTEST12345',payment_link_id:'int_retired',fps_attempt:2,
+  order_snapshot:{id,customerEmail:'buyer@example.com',items:[{petName:'Mock',decorItems:{front:[],back:[]}}],
+   stripeSessionId:'cs_live_untrusted_snapshot',stripeOrderToken:'must-not-copy'}};
+ const sql=async(strings,...values)=>{
+  const query=strings.join('?').replace(/\s+/g,' ').trim();calls.push({query,values});
+  if(query.includes(provider==='paypal'?'FROM tsun_paypal_orders':'FROM tsun_airwallex_orders'))return [source];
+  if(query.startsWith('SELECT to_regclass'))return [{stripe_table:table?'tsun_stripe_orders':null}];
+  if(query.includes('FROM tsun_stripe_orders')){
+   assert.match(query,/status='cancelled'/);assert.match(query,/lower\(email\)=lower\(\?\)/);assert.match(query,/amount_cents=\?/);
+   assert.deepEqual(values,[id,source.email,source.amount_cents]);
+   if(failure)throw new Error('synthetic recovery database failure');
+   return retired?[retired]:[];
+  }
+  throw new Error('Unexpected recovery SQL: '+query);
+ };
+ const path=require.resolve('@neondatabase/serverless');require(path);
+ const dbModule=require.cache[path],original=dbModule.exports;
+ dbModule.exports={...original,neon:()=>sql};
+ t.after(()=>{dbModule.exports=original;});
+ t.mock.method(global,'fetch',async()=>{throw new Error('Recovery must not call a payment provider');});
+ return {source,calls};
+}
+
+test('signed PayPal recovery retains only a same-order, same-email, same-amount cancelled Stripe identity',async t=>{
+ const retired={merchant_order_id:id,email:'BUYER@example.com',amount_cents:29900,status:'cancelled',stripe_session_id:'cs_live_verified_retired'};
+ const {calls}=recoveryDatabase(t,{retired});
+ const recovered=await recover('paypal',id,issue('paypal',id));
+ assert.equal(recovered.stripeSessionId,retired.stripe_session_id);
+ assert.equal(recovered.stripeSessionEmail,retired.email);
+ assert.equal(recovered.stripeSessionRetired,true);assert.equal(recovered.stripeCheckoutPending,false);
+ assert.equal(recovered.stripeOrderToken,undefined);assert.equal(recovered.paymentStatus,'pending');
+ assert.equal(recovered.paypalOrderId,'PAYPALTEST12345');assert.equal(recovered.items[0].petName,'Mock');
+ assert.equal(calls.length,3);
+});
+
+test('signed Airwallex recovery can retain the same confirmed-cancelled Stripe identity',async t=>{
+ const retired={merchant_order_id:id,email:'buyer@example.com',amount_cents:29900,status:'cancelled',stripe_session_id:'cs_live_verified_retired'};
+ recoveryDatabase(t,{provider:'airwallex',retired});
+ const recovered=await recover('airwallex',id,issue('airwallex',id));
+ assert.equal(recovered.stripeSessionId,retired.stripe_session_id);assert.equal(recovered.stripeSessionRetired,true);
+ assert.equal(recovered.airwallexSessionId,undefined);assert.equal(recovered.airwallexFpsAttempt,2);
+});
+
+test('cross-provider recovery never enriches an active, paid, mismatched or malformed Stripe record',async t=>{
+ const retired={merchant_order_id:id,email:'buyer@example.com',amount_cents:29900,status:'cancelled',stripe_session_id:'cs_live_verified_retired'};
+ recoveryDatabase(t,{retired});
+ for(const changed of [
+  {status:'pending'},{status:'paid'},{status:'creating'},
+  {email:'other@example.com'},{amount_cents:30200},{merchant_order_id:'TS-OTHER'},{stripe_session_id:'not-a-stripe-session'}
+ ]){
+  const original={...retired};Object.assign(retired,changed);
+  const recovered=await recover('paypal',id,issue('paypal',id));
+  assert.equal(recovered.stripeSessionId,undefined);assert.equal(recovered.stripeSessionRetired,undefined);
+  Object.assign(retired,original);
+ }
+});
+
+test('a missing optional Stripe table leaves signed recovery intact, while DB errors fail closed',async t=>{
+ await t.test('absent table',async sub=>{
+  const {calls}=recoveryDatabase(sub,{table:false});
+  const recovered=await recover('paypal',id,issue('paypal',id));
+  assert.equal(recovered.stripeSessionId,undefined);assert.equal(recovered.paypalOrderId,'PAYPALTEST12345');
+  assert.equal(calls.length,2);
+ });
+ await t.test('failed table query',async sub=>{
+  recoveryDatabase(sub,{failure:true});
+  await assert.rejects(()=>recover('paypal',id,issue('paypal',id)),/synthetic recovery database failure/);
+ });
+});
+
+test('invalid or cross-order return tokens cannot query retired Stripe metadata',async t=>{
+ const {calls}=recoveryDatabase(t);
+ await assert.rejects(()=>recover('paypal',id,issue('paypal','TS-OTHER')),{status:401});
+ await assert.rejects(()=>recover('paypal',id,issue('airwallex',id)),{status:401});
+ assert.equal(calls.length,0);
+});
+
 test('return from hosted checkout unlocks only its completed handoff',()=>{
  const vm=require('node:vm');
  const fs=require('node:fs');

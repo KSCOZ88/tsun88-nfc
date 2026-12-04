@@ -123,9 +123,31 @@ async function recover(provider,orderId,token){
  if(!process.env.DATABASE_URL)throw Object.assign(new Error('Checkout recovery is temporarily unavailable.'),{status:503});
  const sql=neon(process.env.DATABASE_URL);
  let rows;
- if(provider==='airwallex')rows=await sql`SELECT order_snapshot,status,payment_link_id,payment_link_url,payment_kind,fps_attempt,fps_qr FROM tsun_airwallex_orders WHERE merchant_order_id=${orderId}`;
- else if(provider==='stripe')rows=await sql`SELECT order_snapshot,status,stripe_session_id,payment_method FROM tsun_stripe_orders WHERE merchant_order_id=${orderId}`;
- else rows=await sql`SELECT order_snapshot,payment_status,paypal_order_id FROM tsun_paypal_orders WHERE merchant_order_id=${orderId}`;
- return restore(provider,rows[0],orderId);
+ if(provider==='airwallex')rows=await sql`SELECT order_snapshot,email,amount_cents,status,payment_link_id,payment_link_url,payment_kind,fps_attempt,fps_qr FROM tsun_airwallex_orders WHERE merchant_order_id=${orderId}`;
+ else if(provider==='stripe')rows=await sql`SELECT order_snapshot,email,amount_cents,status,stripe_session_id,payment_method FROM tsun_stripe_orders WHERE merchant_order_id=${orderId}`;
+ else rows=await sql`SELECT order_snapshot,email,amount_cents,payment_status,paypal_order_id FROM tsun_paypal_orders WHERE merchant_order_id=${orderId}`;
+ const row=rows[0],order=restore(provider,row,orderId);
+ // A signed return from another provider may follow an already expired Stripe
+ // attempt. Preserve only its server-confirmed retired identity so the existing
+ // Stripe canonical-snapshot check can authorize a new attempt. Never revive an
+ // active session or trust stale provider IDs carried in an order snapshot.
+ if(provider!=='stripe'&&!order.checkoutServerPaid&&Number.isSafeInteger(row.amount_cents)&&row.amount_cents>0&&
+     typeof row.email==='string'&&row.email.toLowerCase()===String(order.customerEmail||'').toLowerCase()){
+  const [tables]=await sql`SELECT to_regclass('public.tsun_stripe_orders') AS stripe_table`;
+  if(tables?.stripe_table){
+   const [retired]=await sql`SELECT merchant_order_id,email,amount_cents,status,stripe_session_id
+    FROM tsun_stripe_orders WHERE merchant_order_id=${orderId} AND status='cancelled'
+      AND lower(email)=lower(${row.email}) AND amount_cents=${row.amount_cents}`;
+   if(retired?.merchant_order_id===orderId&&retired.status==='cancelled'&&
+       retired.email.toLowerCase()===row.email.toLowerCase()&&retired.amount_cents===row.amount_cents&&
+       /^cs_live_[A-Za-z0-9_]+$/.test(retired.stripe_session_id||'')){
+    order.stripeSessionId=retired.stripe_session_id;
+    order.stripeSessionEmail=retired.email;
+    order.stripeSessionRetired=true;
+    order.stripeCheckoutPending=false;
+   }
+  }
+ }
+ return order;
 }
 module.exports={issue,verify,url,forOrder,startAttempt,restore,recover};

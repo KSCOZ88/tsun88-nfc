@@ -34,6 +34,18 @@ function scrollReturnedCheckout(){
   if(target)window.scrollTo({top:Math.max(0,scrollY+target.getBoundingClientRect().top-header-12),behavior:'instant'});
  }));
 }
+function mergeRetiredStripeCheckout(order,recovered){
+ // Only a signed recovery response may restore a cancelled Stripe identity.
+ // Keep local designs/photos and never replace an active or paid checkout.
+ if(order.paymentStatus==='paid'||recovered?.checkoutServerPaid||order.id!==recovered?.id||
+  String(order.customerEmail||'').toLowerCase()!==String(recovered.customerEmail||'').toLowerCase()||
+  recovered.stripeSessionRetired!==true||!/^cs_live_[A-Za-z0-9_]+$/.test(recovered.stripeSessionId||'')||
+  (order.stripeSessionId&&!order.stripeSessionRetired))return order;
+ order.stripeSessionId=recovered.stripeSessionId;
+ order.stripeSessionEmail=recovered.stripeSessionEmail;
+ order.stripeSessionRetired=true;order.stripeCheckoutPending=false;
+ return order;
+}
 async function restoreReturnedCheckout(orderId,provider){
  // A wallet can return in a different browser. Restore by a signed, expiring
  // capability, never by the predictable order number alone.
@@ -41,12 +53,13 @@ async function restoreReturnedCheckout(orderId,provider){
  showCheckoutReturnNotice(checkoutReturnCopy('Returning to your payment options…','正在返回此訂單的付款選項…'),true);
  let order=loadOrders().find(item=>item.id===orderId);
  const token=new URLSearchParams(location.search).get('checkout_token');
- if(!order&&token){
+ if(token){
   try{
    const response=await fetch('/api/create-checkout-session?action=resumeCheckout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId,provider,token}),signal:AbortSignal.timeout(12000)});
    const result=await response.json();
    if(!response.ok||result.order?.id!==orderId)throw Error('Checkout recovery failed');
-   order=result.order;updateStoredOrder(order);
+   order=order?mergeRetiredStripeCheckout(order,result.order):result.order;
+   updateStoredOrder(order);
   }catch{}
  }
  if(!order){
