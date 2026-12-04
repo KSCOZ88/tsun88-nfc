@@ -24,8 +24,9 @@ function profileChangeMessage(row) {
   }).format(new Date(row.created_at));
   return {
     subject:('[8TSUN8] 客戶已修改寵物檔案｜' + row.pet_name + '｜' + row.order_id).replace(/[\r\n]/g,' '),
-    text:['訂單編號：' + row.order_id, '寵物：' + row.pet_name, '提交時間（香港）：' + time,
-      '', ...lines, '', '最新寵物檔案：' + row.profile_url].join('\n')
+    text:['請重新錄入 NFC 狗牌', '請將以下最新寵物檔案連結寫入狗牌：', row.profile_url, '',
+      '訂單編號：' + row.order_id, '寵物：' + row.pet_name, '提交時間（香港）：' + time,
+      '', ...lines].join('\n')
   };
 }
 

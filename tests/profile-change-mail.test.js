@@ -13,7 +13,9 @@ test('merchant message gives old and new values and a useful photo summary', () 
   assert.match(mail.text,/主人電話：1111 → 2222/);
   assert.match(mail.text,/飲食：old → （已清空）/);
   assert.match(mail.text,/寵物照片：已更換/);
-  assert.ok(mail.text.includes(event.profile_url));
+  assert.deepEqual(mail.text.split('\n').slice(0,3), [
+    '請重新錄入 NFC 狗牌', '請將以下最新寵物檔案連結寫入狗牌：', event.profile_url
+  ]);
   assert.doesNotMatch(mail.text,/性別|data:image/);
 });
 
