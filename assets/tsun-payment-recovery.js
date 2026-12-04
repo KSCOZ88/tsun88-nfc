@@ -91,8 +91,8 @@ function acceptPaypalPayment(order,result){
 async function checkPaypalPayment(order=currentOrder,{retire=false}={}){
  if(!order?.paypalOrderId||order.paymentStatus==='paid')return {paid:order?.paymentStatus==='paid'};
  await ensurePaypalCredentials(order);
- const response=await fetch('/api/'+(retire?'paypal-retire-order':'paypal-order-status'),{
-  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(paypalRequestCredentials(order)),signal:AbortSignal.timeout(45000)});
+ const response=await fetch(PAYPAL_CREATE_ENDPOINT,{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:retire?'retire':'status',...paypalRequestCredentials(order)}),signal:AbortSignal.timeout(45000)});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||paymentRecoveryCopy('PayPal 狀態尚待核實，請稍後再試。','The PayPal status is still being checked. Please try again.'));
  if(acceptPaypalPayment(order,result))return result;

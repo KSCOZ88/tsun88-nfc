@@ -326,14 +326,29 @@ test('optional review storage failures do not roll back a saved completed notifi
  assert.equal(res.code,200);assert.equal(res.body.queued,true);assert.deepEqual(calls,['saved','review']);
 });
 
-test('the optional worker endpoint is authenticated and never runs jobs from a public health request',async()=>{
- let sweeps=0;
- const worker=endpoint('api/order-notifications.js',{'../server/order-notifications':{retryPending:async args=>{
-  assert.equal(args.limit,2);sweeps++;return [{pending:true}];}}},{VERCEL_ENV:'production',CRON_SECRET:'test-worker-secret'});
- const publicResponse=response();await worker({method:'GET',headers:{}},publicResponse);
- assert.equal(publicResponse.code,401);assert.equal(sweeps,0);
- const postResponse=response();await worker({method:'POST',headers:{authorization:'Bearer test-worker-secret'}},postResponse);
- assert.equal(postResponse.code,405);assert.equal(sweeps,0);
+test('the existing Stripe cron retries notifications only after authenticated production dispatch',async()=>{
+ const calls=[],background=[];
+ const mocks={
+  '@vercel/functions':{waitUntil:promise=>background.push(promise)},
+  '../server/stripe-order-store':{retryPending:async limit=>{assert.equal(limit,5);calls.push('stripe');return [];}},
+  '../server/production-queue':{scheduleProductionSync(){throw Error('No production sync requested');}},
+  '../server/postgres':{postgres(){throw Error('No database access expected');}},
+  '../server/profile-change-mail':{scheduleProfileMail(){throw Error('No profile mail requested');}},
+  '../server/paypal-orders':{reconcilePending:async limit=>{assert.equal(limit,3);calls.push('paypal');return [];}},
+  '../server/order-notifications':{retryPending:async args=>{assert.equal(args.limit,2);calls.push('notifications');return [];}}
+ };
+ const worker=endpoint('api/stripe-webhook.js',mocks,{VERCEL_ENV:'production',CRON_SECRET:'test-worker-secret'});
+ for(const authorization of [undefined,'Bearer incorrect']){
+  const res=response();await worker({method:'GET',headers:{authorization}},res);
+  assert.equal(res.code,200);assert.equal(res.body.webhook,'reachable');assert.equal(calls.length,0);
+ }
+ const unauthenticatedPost=response();await worker({method:'POST',headers:{}},unauthenticatedPost);
+ assert.equal(unauthenticatedPost.code,503);assert.equal(calls.length,0);
  const allowed=response();await worker({method:'GET',headers:{authorization:'Bearer test-worker-secret'}},allowed);
- assert.equal(allowed.code,200);assert.equal(allowed.body.processed,1);assert.equal(sweeps,1);
+ await Promise.all(background.splice(0));
+ assert.equal(allowed.code,200);assert.equal(allowed.body.retry,'scheduled');assert.deepEqual(calls,['stripe','paypal','notifications']);
+ calls.length=0;
+ const preview=endpoint('api/stripe-webhook.js',mocks,{VERCEL_ENV:'preview',CRON_SECRET:'test-worker-secret'});
+ await preview({method:'GET',headers:{authorization:'Bearer test-worker-secret'}},response());await Promise.all(background);
+ assert.deepEqual(calls,['stripe'],'new live reconciliation and notification tasks do not run on preview');
 });

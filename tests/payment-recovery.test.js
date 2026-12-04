@@ -104,7 +104,7 @@ function browser(order=draft(),options={}){
 test('PayPal cancel return retires the existing order without capturing or creating a replacement',async()=>{
  const order=draft({paypalOrderId:'PAYPAL_OLD',paypalPaymentToken:'capability'});
  const h=browser(order,{search:'?paypal_return=cancelled&order_id='+order.id+'&token=PAYPAL_OLD',fetch:async request=>{
-  assert.equal(request.url,'/api/paypal-retire-order');return {retired:true,status:'APPROVED'};
+  assert.equal(request.url,'/api/paypal-create-order');assert.equal(request.body.action,'retire');return {retired:true,status:'APPROVED'};
  }});
  await h.context.handlePaypalReturn();
  assert.equal(h.requests.length,1);assert.equal(order.paypalOrderId,undefined);assert.equal(order.previousPaypalOrderId,'PAYPAL_OLD');
@@ -115,7 +115,7 @@ test('PayPal cancel return retires the existing order without capturing or creat
 test('PayPal recover and explicit status only retrieve state, including APPROVED orders',async()=>{
  const order=draft({paypalOrderId:'PAYPAL_STATUS',paypalPaymentToken:'capability'});
  const h=browser(order,{search:'?paypal_recover=1&order_id='+order.id,fetch:async request=>{
-  assert.equal(request.url,'/api/paypal-order-status');return {paid:false,status:'APPROVED'};
+  assert.equal(request.url,'/api/paypal-create-order');assert.equal(request.body.action,'status');return {paid:false,status:'APPROVED'};
  }});
  await h.context.handlePaypalReturn();await h.context.checkPaypalPayment(order);
  assert.equal(h.requests.length,2);assert.equal(order.paypalOrderId,'PAYPAL_STATUS');assert.equal(order.paypalLastStatus,'APPROVED');
@@ -125,8 +125,9 @@ test('PayPal recover and explicit status only retrieve state, including APPROVED
 test('an old PayPal checkout upgrades credentials with resumeOnly and still does not capture',async()=>{
  const order=draft({paypalOrderId:'PAYPAL_LEGACY'});
  const h=browser(order,{fetch:async request=>{
-  if(request.url==='/api/paypal-create-order'){assert.equal(request.body.resumeOnly,true);return {id:'PAYPAL_LEGACY',paymentToken:'upgraded'};}
-  assert.equal(request.url,'/api/paypal-order-status');return {paid:false,status:'CREATED'};
+  assert.equal(request.url,'/api/paypal-create-order');
+  if(request.body.resumeOnly){assert.equal(request.body.action,undefined);return {id:'PAYPAL_LEGACY',paymentToken:'upgraded'};}
+  assert.equal(request.body.action,'status');return {paid:false,status:'CREATED'};
  }});
  await h.context.checkPaypalPayment(order);
  assert.equal(order.paypalPaymentToken,'upgraded');assert.equal(h.requests.length,2);
@@ -136,7 +137,7 @@ test('an old PayPal checkout upgrades credentials with resumeOnly and still does
 test('failed PayPal retirement retains the original IDs and keeps method selection retryable',async()=>{
  const order=draft({paypalOrderId:'PAYPAL_KEEP',paypalPaymentToken:'capability',paypalSessionEmail:'original@example.com'});
  const h=browser(order,{choices:true,fetch:async request=>{
-  assert.equal(request.url,'/api/paypal-retire-order');return {ok:false,status:409,body:{error:'Retirement is still pending'}};
+  assert.equal(request.url,'/api/paypal-create-order');assert.equal(request.body.action,'retire');return {ok:false,status:409,body:{error:'Retirement is still pending'}};
  }});
  await h.method('unionpay').fire();
  assert.equal(order.paypalOrderId,'PAYPAL_KEEP');assert.equal(order.paypalPaymentToken,'capability');
@@ -148,7 +149,7 @@ test('failed PayPal retirement retains the original IDs and keeps method selecti
 test('a paid result found while switching PayPal restores success and never starts another payment',async()=>{
  const order=draft({paypalOrderId:'PAYPAL_PAID',paypalPaymentToken:'capability'});
  const h=browser(order,{choices:true,fetch:async request=>{
-  assert.equal(request.url,'/api/paypal-retire-order');return {paid:true,orderToken:'paid-proof',captureId:'CAPTURE_1',amountTotal:30200,mode:'live'};
+  assert.equal(request.url,'/api/paypal-create-order');assert.equal(request.body.action,'retire');return {paid:true,orderToken:'paid-proof',captureId:'CAPTURE_1',amountTotal:30200,mode:'live'};
  }});
  await h.method('unionpay').fire();
  assert.equal(order.paymentStatus,'paid');assert.equal(order.paypalOrderId,'PAYPAL_PAID');assert.equal(order.paypalOrderToken,'paid-proof');
@@ -256,4 +257,64 @@ test('an HTTP retry failure retains knowledge of the queued completion job',asyn
  await h.context.retryCompletionMail(order);
  assert.equal(order.completionMailQueued,true);assert.equal(h.fileCalls.length,0);
  assert.equal(h.mailButton().disabled,false);assert.equal(h.mailButton().hidden,false);
+});
+
+function paypalDispatcher(service){
+ const module={exports:{}};
+ vm.runInNewContext(readFileSync(join(__dirname,'../api/paypal-create-order.js'),'utf8'),{
+  module,exports:module.exports,require:name=>{assert.equal(name,'../server/paypal-orders');return service;}});
+ return module.exports;
+}
+function apiResponse(){return {statusCode:200,status(code){this.statusCode=code;return this;},json(body){this.body=body;return this;}};}
+
+test('the shared PayPal endpoint dispatches status and retirement with original credentials and never captures',async()=>{
+ for(const action of ['status','retire']){
+  const calls=[],body={action,orderId:'TS-DISPATCH',paypalOrderId:'PAYPAL123456',paymentToken:'attempt-token',checkoutToken:'return-token'};
+  const handler=paypalDispatcher({post:()=>true,bodyOf:req=>req.body,
+   status:async(...args)=>{calls.push({action:'status',args});return {status:'APPROVED',paid:false};},
+   retire:async(...args)=>{calls.push({action:'retire',args});return {status:'RETIRED',retired:true};},
+   create(){throw Error('status/retire must not create a replacement');},capture(){throw Error('status/retire must not capture');},
+   error:(res,error)=>res.status(error.status||500).json({error:error.message})});
+  const res=apiResponse();await handler({method:'POST',body},res);
+  assert.equal(res.statusCode,200);assert.equal(calls.length,1);assert.equal(calls[0].action,action);
+  assert.equal(calls[0].args[0],body.orderId);assert.equal(calls[0].args[1],body.paypalOrderId);assert.equal(calls[0].args[2],body);
+ }
+});
+
+test('the shared PayPal endpoint preserves create/resumeOnly and rejects unknown actions before creating',async()=>{
+ const creates=[];
+ const handler=paypalDispatcher({post:()=>true,bodyOf:req=>req.body,
+  create:async(req,order,locale,options)=>{creates.push({order,locale,resumeOnly:options.resumeOnly});return {id:'PAYPAL_CREATED'};},
+  status(){throw Error('unexpected status');},retire(){throw Error('unexpected retirement');},
+  error:(res,error)=>res.status(error.status||500).json({error:error.message})});
+ for(const body of [{order:draft(),locale:'en-HK'},{order:draft(),locale:'zh-HK',resumeOnly:true},{action:'create',order:draft()}]){
+  const res=apiResponse();await handler({method:'POST',body},res);assert.equal(res.statusCode,200);
+  assert.equal(creates.at(-1).order,body.order);assert.equal(creates.at(-1).resumeOnly,body.resumeOnly===true);
+ }
+ for(const action of ['capture','constructor','unexpected']){
+  const res=apiResponse();await handler({method:'POST',body:{action,order:draft()}},res);assert.equal(res.statusCode,422);
+ }
+ assert.equal(creates.length,3);
+});
+
+test('shared PayPal routing preserves method and payment authorization failures without create fallback',async()=>{
+ const calls=[];
+ const handler=paypalDispatcher({post:(req,res)=>{if(req.method==='POST')return true;res.status(405).json({error:'POST required'});return false;},
+  bodyOf:req=>req.body,status:async()=>{calls.push('status');throw Object.assign(Error('invalid payment capability'),{status:401});},
+  create(){throw Error('no create fallback');},error:(res,error)=>res.status(error.status||500).json({error:error.message})});
+ const get=apiResponse();await handler({method:'GET'},get);assert.equal(get.statusCode,405);assert.equal(calls.length,0);
+ const post=apiResponse();await handler({method:'POST',body:{action:'status',orderId:'TS-DISPATCH',paypalOrderId:'PAYPAL123456'}},post);
+ assert.equal(post.statusCode,401);assert.deepEqual(calls,['status']);
+});
+
+test('Vercel packaging remains within twelve API entrypoints and has no removed function configuration',()=>{
+ const {readdirSync,existsSync}=require('node:fs'),root=join(__dirname,'..');
+ const files=readdirSync(join(root,'api')).filter(name=>/\.(?:js|mjs|ts)$/.test(name));
+ assert.ok(files.length<=12,'Hobby permits at most 12 deployed functions');
+ const config=JSON.parse(readFileSync(join(root,'vercel.json'),'utf8'));
+ for(const name of Object.keys(config.functions))assert.ok(existsSync(join(root,name)),name);
+ for(const removed of ['order-notifications.js','paypal-order-status.js','paypal-retire-order.js']){
+  assert.ok(!files.includes(removed));assert.equal(config.functions['api/'+removed],undefined);
+ }
+ assert.equal(config.crons.length,2,'reuse existing provider cron schedules');
 });
