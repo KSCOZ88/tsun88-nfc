@@ -184,10 +184,13 @@
       const backImage = await createImageBitmap(back);
       try {
         // Preserve the artwork scale and leave the space between panels transparent.
+        if (frontImage.width !== backImage.width || frontImage.height !== backImage.height) {
+          throw new Error('The two print plates have different dimensions');
+        }
         const gap = Math.max(1,Math.round(frontImage.width*.05));
         const canvas = document.createElement('canvas');
         canvas.width = frontImage.width+gap+backImage.width;
-        canvas.height = Math.max(frontImage.height,backImage.height);
+        canvas.height = frontImage.height;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(frontImage,0,0);
         ctx.drawImage(backImage,frontImage.width+gap,0);

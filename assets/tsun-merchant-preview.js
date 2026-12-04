@@ -302,7 +302,7 @@
 
   const printSides = ['front', 'back', 'dog'];
 
-  async function printPngData(blob) {
+  async function portraitPngData(blob) {
     // Match the server's per-image budget for a single email with up to 20 tags.
     if (blob.size <= 300000) return blobToDataUrl(blob);
     const url = URL.createObjectURL(blob);
@@ -342,7 +342,7 @@
       for (const tagNumber of missingPrints) {
         const key = 'tag' + String(tagNumber).padStart(2, '0') + '_';
         const previews = await Promise.all(printSides.map(async side => ({
-          data: await printPngData(files[key + side].blob)
+          data: await (side === 'dog' ? portraitPngData : blobToDataUrl)(files[key + side].blob)
         })));
         uploads.push({action: 'save-print-images', orderId: order.id, tagNumber, previews});
       }

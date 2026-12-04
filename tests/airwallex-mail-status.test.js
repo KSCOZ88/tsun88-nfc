@@ -51,7 +51,8 @@ test('production attachment failure preserves the customer receipt and merchant 
  const order={id:'TS-TEST',items:[{petName:'Lucky'}],customerEmail:'customer@example.com',paidAmountCents:29900,
   shipName:'陳小明',shipPhone:'51234567',shipAddress:'示範道8號\nCentral and Western District\nHong Kong',
   cloudProfile:{publicUrl:'https://www.8tsun8.com/p/lucky-tag-04AABBCCDDEE'}};
- const attachments=['01-front','02-dog','03-back'].map(name=>({name:name+'.png',data:png}));
+ const plate='data:image/png;base64,'+require('./production-plate-fixture').plateFixture(125).toString('base64');
+ const attachments=['01-front','02-dog','03-back'].map(name=>({name:name+'.png',data:name==='02-dog'?png:plate}));
  const attempted=await deliver('order_completed',order,[{data:png}],attachments);
  assert.equal(attempted.customerSent,true);
  assert.equal(attempted.merchantSent,false);

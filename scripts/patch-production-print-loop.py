@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Export both production plates with a common, centred eyelet."""
+import json
 from pathlib import Path
 
 index = Path("index.html")
@@ -92,6 +93,50 @@ replace(
     for(let x=0;x<halfWidth;x++)rgba[row+cap.width-1-x]=rgba[row+x];
   }
   context.putImageData(cap,rimX,0);
+  return canvasBlob(canvas);""",
+)
+
+# Use the identical versioned geometry in the browser and the mail/download server.
+mask = json.loads(Path('server/print-assets/registered-plate.json').read_text())
+registration = Path('server/register-plate-pixels.js').read_text().split("if (typeof module")[0]
+replace(
+    "async function boardLayerBlob(side){",
+    registration + """
+let registeredPlateMaster;
+function loadRegisteredPlateMaster(){
+  if(!registeredPlateMaster){
+    registeredPlateMaster=loadExportImage('data:image/png;base64,""" + mask + """').then(img=>{
+      const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+      return ctx.getImageData(0,0,c.width,c.height).data;
+    }).catch(error=>{registeredPlateMaster=null;throw error;});
+  }
+  return registeredPlateMaster;
+}
+async function boardLayerBlob(side){""",
+)
+# Render the substrate first so correcting the name-band boundary can never
+# recolour a letter or charm. Both layers use the original SVG coordinates.
+replace(
+    "  const fittedSvg=new XMLSerializer().serializeToString(svgNode);",
+    """  const bare=svgNode.cloneNode(false);
+  bare.append(svgNode.firstElementChild,svgNode.firstElementChild.nextElementSibling);
+  const serializer=new XMLSerializer();
+  const foreground=await loadExportImage('data:image/svg+xml;charset=utf-8,'+
+    encodeURIComponent(serializer.serializeToString(svgNode)));
+  const fittedSvg=serializer.serializeToString(bare);""",
+)
+replace(
+    "  context.putImageData(cap,rimX,0);\n  return canvasBlob(canvas);",
+    """  context.putImageData(cap,rimX,0);
+  const master=await loadRegisteredPlateMaster();
+  const platePixels=context.getImageData(0,0,canvas.width,canvas.height);
+  registerPlatePixels(platePixels,master,true);
+  context.putImageData(platePixels,0,0);
+  context.drawImage(foreground,8,8,1400,1644);
+  const finished=context.getImageData(0,0,canvas.width,canvas.height);
+  for(let i=0;i<finished.data.length;i+=4)finished.data[i+3]=master[i];
+  context.putImageData(finished,0,0);
   return canvasBlob(canvas);""",
 )
 

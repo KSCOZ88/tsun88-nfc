@@ -1,7 +1,7 @@
 'use strict';
 
 const {postgres} = require('./postgres');
-const {combinePrintSides} = require('./print-layout');
+const {registeredPrintSide, printSet, combinePrintSides} = require('./print-layout');
 const {salesItems} = require('./merchant-sales');
 const {namedPath, readSlug} = require('../assets/tsun-profile-url');
 
@@ -10,7 +10,7 @@ const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const printSides = ['print_front', 'print_back', 'print_dog'];
 const printFiles = [...printSides, 'print_combined'];
 // Keep the individual print exports small enough for upload and email.
-const printImageLimit = 300000;
+const printImageLimit = 1300000;
 
 function fail(status, code) {
   return Object.assign(new Error(code), {status, code});
@@ -62,11 +62,15 @@ async function saveMerchantImages(sql, orderId, tagNumber, previews, forPrinting
     from public.tsun_merchant_orders where merchant_order_id = ${orderId}`;
   if (!order || tagNumber > order.tag_count) throw fail(404, 'order_missing');
   const rows = forPrinting ? printSides.map((side, index) => {
-    const image = pngContent(previews[index], printImageLimit);
+    const image = pngContent(previews[index], side === 'print_dog' ? 300000 : printImageLimit);
     // PNG colour types 4 and 6 store an alpha channel.
     if (image.length < 33 || image.toString('ascii', 12, 16) !== 'IHDR' ||
         ![4, 6].includes(image[25])) throw fail(422, 'invalid_print_image');
-    return {tag_number: tagNumber, side, content: image.toString('base64')};
+    let content = image;
+    if (side !== 'print_dog') {
+      try { content = registeredPrintSide(image); } catch { throw fail(422, 'invalid_print_image'); }
+    }
+    return {tag_number: tagNumber, side, content: content.toString('base64')};
   }) : imageRows(previews, tagNumber);
   await insertImages(sql, orderId, rows);
 }
@@ -86,9 +90,11 @@ async function loadMerchantPrintFiles(sql, orderId, items) {
       return {filename: tag + '-' + name + '-' + labels[i] + '.png', content, content_type: 'image/png'};
     });
     try {
-      const combined = combinePrintSides(
+      const {front, back, combined} = printSet(
         Buffer.from(attachments[0].content, 'base64'), Buffer.from(attachments[1].content, 'base64')
       );
+      attachments[0].content = front.toString('base64');
+      attachments[1].content = back.toString('base64');
       attachments.push({
         filename: tag + '-' + name + '-04-正反面並排.png',
         content: combined.toString('base64'),
@@ -242,7 +248,7 @@ async function loadImage(sql, orderId, tag, side) {
   const [row] = await sql`select image_png from public.tsun_order_review_images
     where merchant_order_id = ${orderId} and tag_number = ${Number(tag)} and side = ${side}`;
   if (!row) throw fail(404, 'image_missing');
-  return row.image_png;
+  return ['print_front', 'print_back'].includes(side) ? registeredPrintSide(row.image_png) : row.image_png;
 }
 
 module.exports = {historyPageSize, printFiles, saveMerchantImages, loadMerchantPrintFiles, storePaidReview, publishPaidReview, listReviews, loadReview, loadImage};

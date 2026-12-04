@@ -2,7 +2,7 @@ const {createHash}=require('node:crypto');
 const {render,renderMerchant,safeUrl}=require('./email-template');
 const {sendGmail,GMAIL_ADDRESS}=require('./gmail-mailer');
 const {shippingLabelAttachment,shippingLabelPrintTip}=require('./shipping-label');
-const {combinePrintSides}=require('./print-layout');
+const {printSet}=require('./print-layout');
 function pngAttachments(list,inline=false){
   if(!Array.isArray(list)||list.length>60)throw new Error('订单图片数量不正确');
   return list.map((item,index)=>{const data=String(item.data||'');if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data))throw new Error('订单图片必须为 PNG');const content=data.slice(data.indexOf(',')+1);if(!Buffer.from(content,'base64').subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw new Error('PNG 图片内容无效');const filename=String(item.name||('狗牌-'+index+'.png')).replace(/[\r\n/\\]/g,'-').slice(0,120);return {filename,content,content_type:'image/png',...(inline?{content_id:'tag-preview-'+index}:{})};});
@@ -16,10 +16,12 @@ async function sendMerchantProduction(order,attachments,eventId){
     for(let i=0;i<layers.length;i+=3){
       // Each tag is uploaded as front plate, portrait, then back plate.
       const [front,dog,back]=layers.slice(i,i+3);
-      const combined=combinePrintSides(Buffer.from(front.content,'base64'),Buffer.from(back.content,'base64'));
+      const registered=printSet(Buffer.from(front.content,'base64'),Buffer.from(back.content,'base64'));
+      front.content=registered.front.toString('base64');
+      back.content=registered.back.toString('base64');
       files.push(front,back,dog,{
         filename:front.filename.replace(/(?:-01-[^.]+)?\.png$/i,'')+'-04-正反面並排.png',
-        content:combined.toString('base64'),content_type:'image/png'
+        content:registered.combined.toString('base64'),content_type:'image/png'
       });
     }
     step='shipping label';

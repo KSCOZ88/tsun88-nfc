@@ -1,52 +1,70 @@
 'use strict';
 
 const {PNG} = require('pngjs');
+const {registerPlatePixels} = require('./register-plate-pixels');
+const master = PNG.sync.read(Buffer.from(require('./print-assets/registered-plate.json'), 'base64'));
+const {width, height} = master;
 
 function readPrintImage(bytes) {
   if (bytes.length < 33) throw new Error('Invalid print image header');
-  const width = bytes.readUInt32BE(16);
-  const height = bytes.readUInt32BE(20);
-  // The production export is 1416 × 1660, and older exports are shorter.
-  // Cap the decoded image before inflating uploaded PNG data.
-  if (!width || !height || width > 1800 || height > 1800) throw new Error('Invalid print image dimensions');
+  const w = bytes.readUInt32BE(16), h = bytes.readUInt32BE(20);
+  if (!w || !h || w > 1800 || h > 1800) throw new Error('Invalid print image dimensions');
   return PNG.sync.read(bytes);
 }
 
-function sideHeight(image, width) {
-  return Math.max(1, Math.round(image.height * width / image.width));
-}
-
-function copySide(image, target, x, width) {
-  if (image.width === width) {
-    PNG.bitblt(image, target, 0, 0, image.width, image.height, x, 0);
-    return;
-  }
-
-  // A source may have been reduced to fit the attachment budget. Match the
-  // panel widths without blending print colours or adding a background.
-  const height = sideHeight(image, width);
-  for (let y = 0; y < height; y++) {
-    const sourceRow = Math.floor(y * image.height / height) * image.width;
-    const targetRow = y * target.width + x;
-    for (let column = 0; column < width; column++) {
-      const sourceIndex = sourceRow + Math.floor(column * image.width / width);
-      target.data.writeUInt32LE(image.data.readUInt32LE(sourceIndex * 4), (targetRow + column) * 4);
+function nativePlate(image) {
+  if (image.width === width && image.height === height) return image;
+  // Older exports used the same scale with 24 fewer clear pixels at each
+  // end. Upload compression could also have reduced either side separately.
+  const nativeHeight = [height, 1612].find(h => Math.abs(image.height - image.width * h / width) <= 1);
+  if (!nativeHeight) throw new Error('Unknown archived plate proportions');
+  const result = new PNG({width, height, fill: true});
+  const pad = (height - nativeHeight) / 2;
+  for (let y = 0; y < nativeHeight; y++) {
+    const row = Math.floor((y + 0.5) * image.height / nativeHeight) * image.width;
+    for (let x = 0; x < width; x++) {
+      const src = row + Math.floor((x + 0.5) * image.width / width);
+      result.data.writeUInt32LE(image.data.readUInt32LE(src * 4), ((y + pad) * width + x) * 4);
     }
   }
+  return result;
 }
 
-function combinePrintSides(frontBytes, backBytes) {
-  const front = readPrintImage(frontBytes);
-  const back = readPrintImage(backBytes);
-  const width = Math.max(front.width, back.width);
-  const gap = Math.max(1, Math.round(width * 0.05));
-  const height = Math.max(sideHeight(front, width), sideHeight(back, width));
-  if (height > 2000) throw new Error('Invalid print panel proportions');
+function registeredImage(bytes) {
+  const source = readPrintImage(bytes);
+  const image = nativePlate(source);
+  if (image === source) {
+    let i = 0;
+    while (i < image.data.length && image.data[i + 3] === master.data[i]) i += 4;
+    if (i === image.data.length) return {image, bytes};
+  }
+  const changed = registerPlatePixels(image, master.data);
+  return {image, bytes: changed || image !== source ? PNG.sync.write(image, {deflateLevel: 9}) : bytes};
+}
+
+function registeredPrintSide(bytes) {
+  return registeredImage(bytes).bytes;
+}
+
+function printSet(frontBytes, backBytes) {
+  const front = registeredImage(frontBytes), back = registeredImage(backBytes);
+  const gap = Math.round(width * 0.05);
   const combined = new PNG({width: width * 2 + gap, height, fill: true});
-  copySide(front, combined, 0, width);
-  copySide(back, combined, width + gap, width);
-
-  return PNG.sync.write(combined, {deflateLevel: 9});
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4, mirror = (y * width + width - 1 - x) * 4;
+      if (front.image.data[i + 3] !== master.data[i] || back.image.data[mirror + 3] !== master.data[i]) {
+        throw new Error('Front and back plate outlines do not register');
+      }
+    }
+  }
+  PNG.bitblt(front.image, combined, 0, 0, width, height, 0, 0);
+  PNG.bitblt(back.image, combined, 0, 0, width, height, width + gap, 0);
+  return {front: front.bytes, back: back.bytes, combined: PNG.sync.write(combined, {deflateLevel: 9})};
 }
 
-module.exports = {combinePrintSides};
+function combinePrintSides(front, back) {
+  return printSet(front, back).combined;
+}
+
+module.exports = {registeredPrintSide, printSet, combinePrintSides};

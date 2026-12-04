@@ -2,7 +2,7 @@
 
 const {db}=require('./airwallex-order-store');
 const {mailDatabase,productionPayload}=require('./airwallex-production-mail');
-const {combinePrintSides}=require('./print-layout');
+const {registeredPrintSide,combinePrintSides}=require('./print-layout');
 
 const paymentSources={
   airwallex:{table:'tsun_airwallex_orders',status:'status'},
@@ -102,7 +102,9 @@ async function loadPaidProductionImage(provider,id,tag,side){
   const row=await assetRow(provider,id,offset+(combined?0:layerIndex[side]),combined?offset+2:null);
   if(!row?.first?.data||(combined&&!row.second?.data))throw fail('image_missing',404);
   const decode=file=>Buffer.from(file.data.slice('data:image/png;base64,'.length),'base64');
-  return combined?combinePrintSides(decode(row.first),decode(row.second)):decode(row.first);
+  const first=decode(row.first);
+  if(combined)return combinePrintSides(first,decode(row.second));
+  return side==='print_dog'?first:registeredPrintSide(first);
 }
 
 async function recoverPaidProduction(provider,order,attachments,profileUrl){

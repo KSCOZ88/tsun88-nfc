@@ -5,7 +5,7 @@ const test = require('node:test');
 const {PNG} = require('pngjs');
 const {inflateSync} = require('node:zlib');
 const {completeHongKongAddress, hongKongAddressParts} = require('../server/hong-kong-district');
-const {combinePrintSides} = require('../server/print-layout');
+const {registeredPrintSide, combinePrintSides} = require('../server/print-layout');
 const {salesItems, salesSummary} = require('../server/merchant-sales');
 const {preferredPayments, saveOrderLabel} = require('../server/merchant-order-labels');
 const {listReviews, storePaidReview, publishPaidReview, saveMerchantImages, loadMerchantPrintFiles} = require('../server/order-review');
@@ -18,6 +18,9 @@ function makePng(width, height, colour) {
   return PNG.sync.write(image);
 }
 const png = 'data:image/png;base64,' + makePng(3, 3, [255, 0, 0, 255]).toString('base64');
+const {plateFixture} = require('./production-plate-fixture');
+const plate = plateFixture(120);
+const platePreview = {data: 'data:image/png;base64,' + plate.toString('base64')};
 const previews = [{data: png}, {data: png}];
 const id = 'TEST-M-' + 'c'.repeat(32);
 const order = {
@@ -107,13 +110,14 @@ test('merchant print layers are saved together and all three are required before
   };
   const layers = ['print_front', 'print_back', 'print_dog'];
   await assert.rejects(saveMerchantImages(sql, id, 1, previews, true), {code: 'invalid_review_images'});
-  await saveMerchantImages(sql, id, 1, [...previews, previews[0]], true);
+  await assert.rejects(saveMerchantImages(sql, id, 1, [...previews, previews[0]], true), {code:'invalid_print_image'});
+  await saveMerchantImages(sql, id, 1, [platePreview, platePreview, previews[0]], true);
   assert.deepEqual(written.map(image => image.side), layers);
   const attachments = await loadMerchantPrintFiles(sql, id, [{petName:'LOKI'}]);
   assert.deepEqual(attachments.map(file => file.filename), [
     '01-LOKI-01-正面底板.png', '01-LOKI-02-完整背面.png', '01-LOKI-03-狗狗頭像.png', '01-LOKI-04-正反面並排.png'
   ]);
-  assert.ok(attachments.slice(0, 3).every(file => file.content === png.split(',')[1]));
+  assert.deepEqual(attachments.slice(0, 3).map(file => file.content), [platePreview, platePreview, previews[0]].map(p => p.data.split(',')[1]));
   assert.ok(attachments.every(file => file.content_type === 'image/png'));
   written.pop();
   await assert.rejects(loadMerchantPrintFiles(sql, id, [{petName:'LOKI'}]), {code:'print_images_incomplete'});
@@ -177,17 +181,29 @@ test('merchant notification includes four images, the NFC link and a PDF of the 
   assert.equal(sent, 3);
 });
 
-test('the combined PNG matches side scale and preserves a transparent gap', () => {
-  const red = [255, 0, 0, 255];
-  const green = [0, 255, 0, 255];
-  const combined = PNG.sync.read(combinePrintSides(makePng(6, 6, red), makePng(3, 3, green)));
-  assert.deepEqual([combined.width, combined.height], [13, 6]);
-  const pixel = (x, y) => [...combined.data.subarray((y * combined.width + x) * 4, (y * combined.width + x + 1) * 4)];
-  assert.deepEqual(pixel(3, 3), red);
-  assert.deepEqual(pixel(9, 3), green);
-  assert.deepEqual(pixel(10, 3), green);
-  assert.deepEqual(pixel(6, 3), [0, 0, 0, 0]);
-  assert.deepEqual(pixel(0, 0), [0, 0, 0, 0]);
+test('native plates agree at every mirrored alpha pixel and both preview panels are exact copies', () => {
+  const greenPlate = plateFixture(37);
+  const front = PNG.sync.read(plate);
+  const back = PNG.sync.read(greenPlate);
+  const {width, height} = front;
+  const gap = Math.round(width * .05);
+  const joined = PNG.sync.read(combinePrintSides(plate, greenPlate));
+  assert.deepEqual([joined.width, joined.height], [2 * width + gap, height]);
+  const clearGap = Buffer.alloc(gap * 4);
+  for (let y = 0; y < height; y++) {
+    const row = y * joined.width * 4, src = y * width * 4;
+    assert.ok(front.data.subarray(src, src + width * 4).equals(joined.data.subarray(row, row + width * 4)));
+    assert.ok(clearGap.equals(joined.data.subarray(row + width * 4, row + (width + gap) * 4)));
+    assert.ok(back.data.subarray(src, src + width * 4).equals(joined.data.subarray(row + (width + gap) * 4, row + joined.width * 4)));
+    for (let x = 0; x < width; x++) {
+      if (front.data[src + 4*x + 3] !== back.data[src + 4*(width - 1 - x) + 3]) assert.fail('asymmetric physical outline');
+    }
+  }
+  // An old attachment with one stray outer pixel is restored before it is used.
+  front.data[0] = 255; front.data[3] = 255;
+  const repaired = PNG.sync.read(registeredPrintSide(PNG.sync.write(front)));
+  assert.equal(repaired.data[3], 0);
+  assert.throws(() => combinePrintSides(plate, makePng(6, 3, [255,0,0,255])), /proportions/);
 });
 
 test('oversized merchant orders send one mail with the PDF, complete tag images and signed-in downloads', async () => {
@@ -237,7 +253,7 @@ test('order details and production downloads require a merchant session before a
       if (statement.includes('select profile_slugs')) return [{profile_slugs:['ABCDEF012345'],items:[{petName:'Lucky'}],delivery}];
       if (statement.includes('select tag_number')) return [];
       if (statement.includes("side in ('print_front', 'print_back')"))
-        return ['print_front', 'print_back'].map(side => ({side, image_png: Buffer.from(png.split(',')[1], 'base64')}));
+        return ['print_front', 'print_back'].map(side => ({side, image_png: plate}));
       return [{image_png: Buffer.from('test')}];
     };
   }});
