@@ -50,19 +50,32 @@ test('typing and dismissing the phone keyboard keep already-visible controls in 
   assert.deepEqual(page.distances,[]);
 });
 
-test('keyboard release reveals the real number and confirmation together after native panning',()=>{
+test('keyboard dismissal leaves the browser scroll position alone after native panning',()=>{
   const page=phonePage();
   page.resize(480);page.flush();
   page.input.blur();page.setTop(15);page.resize(844);page.flush();
-  assert.deepEqual(page.distances,[-103]);
-  page.resize(850);page.flush();assert.deepEqual(page.distances,[-103]);
+  assert.deepEqual(page.distances,[]);
+  page.resize(850);page.flush();assert.deepEqual(page.distances,[]);
 });
 
-test('a customer gesture cancels queued repositioning during keyboard dismissal',()=>{
+test('customers can continue scrolling during keyboard dismissal',()=>{
   const page=phonePage();
   page.resize(480);page.flush();page.setTop(15);page.input.blur();
   page.document.dispatchEvent(new Event('touchmove'));
   page.resize(844);page.flush();assert.deepEqual(page.distances,[]);
+});
+
+test('typing or tapping confirmation does not recenter a partly covered phone field',()=>{
+  const page=phonePage();
+  page.setTop(430);page.resize(480);page.flush();
+  page.input.dispatchEvent(new Event('input'));page.flush();
+  page.setTop(15);
+  const checkbox=new EventTarget();
+  page.input.dispatchEvent(Object.assign(new Event('blur'),{relatedTarget:checkbox}));
+  page.document.activeElement=checkbox;
+  page.resize(640);page.flush();page.resize(844);page.flush();
+  assert.deepEqual(page.distances,[]);
+  assert.equal(page.document.activeElement,checkbox);
 });
 
 test('owner review keeps a visible name in place even if the phone confirmation is below the keyboard',()=>{
