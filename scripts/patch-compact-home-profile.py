@@ -1,4 +1,6 @@
 """Reduce homepage NFC spacing and collapse secondary demo details on phones."""
+from html import escape, unescape
+import json
 from pathlib import Path
 import re
 
@@ -443,12 +445,30 @@ page.write_text(source)
 
 # Standalone customer pages use the same markup and language styles as the shop.
 help_css = source[source.index('.ts-help-contact{'):source.index('</style>', source.index('.ts-help-contact{'))]
+
+# Public profiles select their language with the HTML lang attribute, without the shop's translator.
+locale_data = json.loads(re.search(r'<script type="application/json" id="tsun-locale-data">(.*?)</script>', source, re.S)[1])
+
+
+def profile_credit_text(match):
+    raw = match[0]
+    key = unescape(raw.strip())
+    if key == '：':
+        return bilingual(': ', '：')
+    if key not in locale_data['en']:
+        return raw
+    english = 'Audio credits' if key == '声音素材与署名' else locale_data['en'][key]
+    return raw.replace(raw.strip(), bilingual(escape(english), escape(locale_data['zh'].get(key, key))))
+
+
+profile_credits = re.sub(r'(?<=>)[^<>]+(?=<)', profile_credit_text, credits[0])
+profile_footer = footer.replace(credits[0], profile_credits)
 for slug in ('shipping', 'returns', 'contact', 'privacy', 'terms', 'lucky88'):
     path = Path(slug + '.html')
     document = path.read_text()
     if slug == 'lucky88':
         # An embedded profile belongs to a host page that already has its own footer.
-        document = document.replace('</body>', footer + '<script>if (window.self !== window.top) document.currentScript.previousElementSibling.hidden = true;</script></body>')
+        document = document.replace('</body>', profile_footer + '<script>if (window.self !== window.top) document.currentScript.previousElementSibling.hidden = true;</script></body>')
     else:
         document, count = re.subn(r'<footer>.*?</footer>', lambda _: footer, document, flags=re.S)
         assert count == 1
