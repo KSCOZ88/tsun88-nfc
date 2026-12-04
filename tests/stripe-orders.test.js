@@ -162,25 +162,25 @@ test('custom wallet Checkout binds the signed return, order email and HKD price;
 test('native Apple Pay and Google Pay confirm once on the selected wallet and recover through the signed return',async()=>{
  const {mountWallet}=await import('../assets/tsun-express-wallet.mjs');
  for(const [option,eventType] of [['applePay','apple_pay'],['googlePay','google_pay']]){
-  const events={},session={clientSecret:'test',returnUrl:'https://www.8tsun8.com/?stripe_return=success'};
+  const events={},session={clientSecret:'test',totalCents:29900,returnUrl:'https://www.8tsun8.com/?stripe_return=success'};
   let ready=0,verified,submitted=0,alive=true,failed=0,unavailable=0,destroyed=false;
   const checkout={createExpressCheckoutElement(options){
    assert.equal(options.paymentMethods[option],'always');
    assert.equal(options.paymentMethods[option==='applePay'?'googlePay':'applePay'],'never');
    return {on:(type,fn)=>events[type]=fn,mount(){},destroy(){destroyed=true;}};
-  },loadActions:async()=>({type:'success',actions:{confirm:async({expressCheckoutConfirmEvent})=>{
+  },on(){},loadActions:async()=>({type:'success',actions:{getSession:()=>({currency:'hkd',total:{total:{amount:'HK$299.00',minorUnitsAmount:29900}}}),confirm:async({expressCheckoutConfirmEvent})=>{
    assert.equal(expressCheckoutConfirmEvent.expressPaymentType,eventType);submitted++;return {type:'success'};
   }}})};
   const dispose=mountWallet({initCheckout:()=>checkout},session,option,{},{
-   ready(){ready++;},unavailable(reason){assert.equal(reason,'unavailable');unavailable++;},busy(){},current:()=>alive,verify(url){verified=url;}
+   total(amount){assert.equal(amount,'HK$299.00');},ready(){ready++;},unavailable(reason){assert.equal(reason,'unavailable');unavailable++;},busy(){},current:()=>alive,verify(url){verified=url;}
   });
   events.ready({availablePaymentMethods:{[option]:true}});await Promise.resolve();
   assert.equal(ready,1);
   await events.confirm({expressPaymentType:eventType,paymentFailed(){failed++;}});
   assert.equal(verified,session.returnUrl);assert.equal(submitted,1);assert.equal(failed,0);
   alive=false;await events.confirm({expressPaymentType:eventType,paymentFailed(){failed++;}});
-  assert.equal(failed,1);assert.equal(submitted,1);
-  events.ready({availablePaymentMethods:null});assert.equal(unavailable,1);
+  assert.equal(failed,0);assert.equal(submitted,1);
+  events.ready({availablePaymentMethods:null});assert.equal(unavailable,0);
   dispose();assert.ok(destroyed);
  }
 });

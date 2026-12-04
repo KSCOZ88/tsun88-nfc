@@ -40,5 +40,10 @@
 #tsunPaymentImageDialog button{min-height:44px;padding:10px 20px;border:1px solid #97aaa2;border-radius:24px;background:#fff;color:#234b3f;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 @media(max-width:600px){#tsunSpecificPaymentMethods .payment-code-box{padding:16px 13px;border-radius:14px}#tsunSpecificPaymentMethods button.tsun-method-option{padding:10px;gap:9px}#tsunSpecificPaymentMethods button.tsun-method-option[aria-checked=true]{padding:9px}#tsunSpecificPaymentMethods .tsun-method-logo{width:27px;height:24px}#tsunSpecificPaymentMethods .tsun-method-logo.tsun-single-logo{width:52px;height:28px}#tsunSpecificPaymentMethods .tsun-method-logos{gap:4px}}
 #tsunSpecificPaymentMethods .tsun-wallet-area{width:100%;min-width:0}
-#tsunSpecificPaymentMethods .tsun-wallet-status{font-size:.9rem;text-align:start}
+#tsunSpecificPaymentMethods .tsun-wallet-area{box-sizing:border-box;padding:14px;border:1px solid #d9e2de;border-radius:12px;background:#fff}
+#tsunSpecificPaymentMethods .tsun-wallet-status{font-size:.9rem;line-height:1.5;text-align:start}
+#tsunSpecificPaymentMethods .tsun-wallet-status:not(:empty){margin-bottom:12px}
+#tsunSpecificPaymentMethods .tsun-wallet-total{font-size:1rem;font-weight:650;line-height:1.4;margin:0 0 14px;text-align:start}
+#tsunSpecificPaymentMethods .tsun-card-pay{margin-top:16px;font-size:1rem}
+#customerEmail[readonly]{background:#f1f4f2;color:#687b75}
 #tsunSpecificPaymentMethods .tsun-wallet-area [hidden],#tsunSpecificPaymentMethods .tsun-method-continue[hidden]{display:none}

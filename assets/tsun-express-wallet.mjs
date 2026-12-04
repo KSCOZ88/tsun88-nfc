@@ -28,45 +28,83 @@ export async function walletStripe(locale){
  const sdk=await preloadWallet();
  return sdk?sdk.Stripe(sdk.publishableKey,{locale}):null;
 }
-export function mountWallet(stripe,session,method,host,callbacks){
+// Both forms use the existing Checkout Session and signed return. Never confirm
+// a separate PaymentIntent or treat the client-side result as a paid order.
+function mountCheckout(stripe,session,method,host,callbacks){
  const checkout=stripe.initCheckout({clientSecret:session.clientSecret});
- const element=checkout.createExpressCheckoutElement({buttonHeight:48,paymentMethods:{
+ const card=method==='card';
+ const element=card?checkout.createPaymentElement({
+  wallets:{applePay:'never',googlePay:'never',link:'never'},
+  layout:{type:'accordion',defaultCollapsed:false,radios:false}
+ }):checkout.createExpressCheckoutElement({buttonHeight:48,paymentMethods:{
   applePay:method==='applePay'?'always':'never',googlePay:method==='googlePay'?'always':'never',
   link:'never',amazonPay:'never',paypal:'never',klarna:'never'
  }});
- let active=true,confirming=false,actions,eligible=false;
- const timer=setTimeout(()=>{if(active)callbacks.unavailable();},45000);
+ let active=true,confirming=false,verifying=false,actions,eligible=false,totalReady=false,failed=false;
+ const timer=setTimeout(()=>unavailable(),45000);
+ function unavailable(reason){
+  if(!active||confirming||verifying||failed)return;
+  failed=true;clearTimeout(timer);callbacks.unavailable(reason);
+ }
+ function renderTotal(value){
+  if(!active||failed)return;
+  // Reading and displaying the SDK's formatted total is required by Clover.
+  // Compare the underlying amount too, before enabling a payment control.
+  const total=value.total.total;
+  const amount=total.amount;
+  if(typeof amount!=='string'||!amount||value.currency.toLowerCase()!=='hkd'||
+    total.minorUnitsAmount!==session.totalCents){unavailable();return;}
+  callbacks.total(amount);totalReady=true;
+ }
  function ready(){
-  if(active&&eligible&&actions){clearTimeout(timer);callbacks.ready();}
+  if(active&&!failed&&eligible&&actions&&totalReady){clearTimeout(timer);callbacks.ready();}
  }
  element.on('ready',event=>{
   if(!active)return;
-  eligible=Boolean(event.availablePaymentMethods?.[method]);
-  if(eligible)ready();else callbacks.unavailable('unavailable');
+  eligible=card||Boolean(event.availablePaymentMethods?.[method]);
+  if(eligible)ready();else unavailable('unavailable');
  });
- element.on('loaderror',()=>{if(active)callbacks.unavailable();});
- element.on('confirm',async event=>{
-  if(!active||!actions||!callbacks.current()||event.expressPaymentType!==(method==='applePay'?'apple_pay':'google_pay')){event.paymentFailed();return;}
-  if(confirming)return;
+ element.on('loaderror',()=>unavailable());
+ async function confirm(event){
+  if(confirming||verifying)return;
+  if(!active||failed||!actions||!eligible||!totalReady||!callbacks.current()||
+    (!card&&event?.expressPaymentType!==(method==='applePay'?'apple_pay':'google_pay'))){event?.paymentFailed();return;}
   confirming=true;callbacks.busy(true);
   try{
-   const result=await actions.confirm({expressCheckoutConfirmEvent:event,redirect:'if_required',returnUrl:session.returnUrl});
-   if(result.type==='success'){callbacks.verify(session.returnUrl);return;}
-   event.paymentFailed();
+   const result=await actions.confirm({...(card?{}:{expressCheckoutConfirmEvent:event}),redirect:'if_required',returnUrl:session.returnUrl});
+   if(result.type==='success'){verifying=true;callbacks.verify(session.returnUrl);return;}
+   event?.paymentFailed();
    callbacks.error(result.error?.message);
   }catch{
    // The provider may have accepted the payment before the connection broke.
-   callbacks.verify(session.returnUrl);return;
+   verifying=true;callbacks.verify(session.returnUrl);
   }finally{
    confirming=false;
-   if(active)callbacks.busy(false);
+   if(active&&!verifying)callbacks.busy(false);
   }
- });
+ }
+ if(!card){
+  element.on('confirm',confirm);
+  // Some browsers also emit cancel after confirmation. Do not unlock an
+  // in-flight charge, cancel an order, or create a replacement session here.
+  element.on('cancel',()=>{if(active&&!confirming&&!verifying)callbacks.cancel?.();});
+ }
  element.mount(host);
  checkout.loadActions().then(result=>{
   if(!active)return;
-  if(result.type!=='success'){callbacks.unavailable();return;}
-  actions=result.actions;ready();
- }).catch(()=>{if(active)callbacks.unavailable();});
- return ()=>{active=false;clearTimeout(timer);element.destroy();};
+  if(result.type!=='success'){unavailable();return;}
+  actions=result.actions;
+  renderTotal(actions.getSession());
+  checkout.on('change',value=>{renderTotal(value);ready();});
+  ready();
+ }).catch(()=>unavailable());
+ const destroy=()=>{active=false;clearTimeout(timer);element.destroy();};
+ destroy.confirm=()=>confirm();
+ return destroy;
+}
+export function mountWallet(stripe,session,method,host,callbacks){
+ return mountCheckout(stripe,session,method,host,callbacks);
+}
+export function mountCard(stripe,session,host,callbacks){
+ return mountCheckout(stripe,session,'card',host,callbacks);
 }

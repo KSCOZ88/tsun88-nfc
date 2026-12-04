@@ -2,9 +2,9 @@
 /* 8TSUN8 checkout. Payment marks are served locally. */
 (function(){
  const choices=[
-  {id:'card',en:'Credit / Debit Card',zh:'信用卡／扣賬卡',subEn:'Visa · Mastercard · Amex',subZh:'Visa · Mastercard · Amex',logos:['visa','mastercard','americanexpress'],stripe:'card'},
-  {id:'apple',en:'Apple Pay',zh:'Apple Pay',subEn:'Shown by Stripe when supported',subZh:'Stripe 僅於支援時顯示',logos:['applepay']},
-  {id:'google',en:'Google Pay',zh:'Google Pay',subEn:'Shown by Stripe when supported',subZh:'Stripe 僅於支援時顯示',logos:['googlepay']},
+  {id:'card',en:'Credit / Debit Card',zh:'信用卡／扣賬卡',subEn:'Enter your card securely here',subZh:'在此安全輸入銀行卡資料',logos:['visa','mastercard','americanexpress']},
+  {id:'apple',en:'Apple Pay',zh:'Apple Pay',subEn:'Confirm with Apple Pay on a supported device',subZh:'於支援的裝置使用 Apple Pay 確認',logos:['applepay']},
+  {id:'google',en:'Google Pay',zh:'Google Pay',subEn:'Confirm with Google Pay on a supported device',subZh:'於支援的裝置使用 Google Pay 確認',logos:['googlepay']},
   {id:'paypal',en:'PayPal',zh:'PayPal',subEn:'Secure PayPal checkout',subZh:'使用 PayPal 安全付款',logos:['paypal'],provider:'paypal'},
   {id:'alipayhk',en:'AlipayHK',zh:'AlipayHK 支付寶香港',subEn:'Hong Kong wallet · Airwallex',subZh:'香港錢包 · Airwallex',logos:['alipayhk'],provider:'airwallex',qr:'alipayhk'},
   {id:'fps',en:'FPS',zh:'FPS 轉數快',subEn:'Hong Kong bank app · Airwallex',subZh:'香港銀行 App · Airwallex',logos:['fps'],provider:'airwallex',qr:'fps'},
@@ -45,7 +45,7 @@
   if(airwallex){airwallex.hidden=true;airwallex.style.display='none';}
   const available=choices.filter(choice=>choice.provider!=='airwallex'||(airwallexBtn&&recover));
   if(!document.getElementById('tsunSpecificPaymentMethodsStyle')){
-   const link=el('link');link.id='tsunSpecificPaymentMethodsStyle';link.rel='stylesheet';link.href='/assets/tsun-payment-method-choice.css';document.head.append(link);
+   const link=el('link');link.id='tsunSpecificPaymentMethodsStyle';link.rel='stylesheet';link.href='/assets/tsun-payment-method-choice.css?v=3';document.head.append(link);
   }
   const panel=el('div','payment-panel');panel.id='tsunSpecificPaymentMethods';panel.setAttribute('role','group');panel.setAttribute('aria-label','Payment methods');
   const wrap=el('div','payment-code-box');panel.append(wrap);
@@ -54,6 +54,7 @@
   const warning=el('small');warning.id='tsunMethodWarning';warning.setAttribute('role','status');warning.setAttribute('aria-live','polite');
   const continueButton=el('button','tsun-method-continue');continueButton.type='button';
   const foot=el('div','tsun-method-footnote');
+  const checkStripe=el('button','secondary tsun-method-recover');checkStripe.type='button';checkStripe.hidden=true;
   const qrBox=el('section','tsun-fps-qr');
   qrBox.hidden=true;
   const qrImage=el('img');
@@ -79,6 +80,7 @@
   wrap.append(heading,subtitle,buttons,warning,continueButton,foot);
   wrap.insertBefore(qrBox,continueButton);
   wrap.insertBefore(changeMethod,foot);
+  wrap.insertBefore(checkStripe,foot);
   paypal.parentNode.insertBefore(panel,paypal);
   if(recover){
    recover.classList.add('tsun-method-recover');
@@ -153,16 +155,54 @@
   const walletArea=el('div','tsun-wallet-area');
   const walletStatus=el('div','tsun-wallet-status');
   walletStatus.setAttribute('role','status');
+  const walletTotal=el('p','tsun-wallet-total');walletTotal.hidden=true;
   const walletHost=el('div');
-  walletArea.append(walletStatus,walletHost);
+  walletArea.append(walletStatus,walletTotal,walletHost);
+  const cardPay=el('button','tsun-method-continue tsun-card-pay');cardPay.type='button';cardPay.hidden=true;
+  walletArea.append(cardPay);
   const emailInput=document.getElementById('customerEmail');
   let wallet=null,preparingWallet=false,warmedWallet=false;
   const isWallet=id=>id==='apple'||id==='google';
+  const isInlineStripe=id=>id==='card'||isWallet(id);
+  let confirmationLocked=false,previousEmailReadOnly=false;
+  const navigationLocks=new Map();
+  function lockConfirmation(locked){
+   if(confirmationLocked===locked)return;
+   confirmationLocked=locked;
+   if(locked){
+    if(emailInput){previousEmailReadOnly=emailInput.readOnly;emailInput.readOnly=true;}
+    // Keep the Stripe iframe interactive for card authentication, while
+    // preventing changes to the order that the customer is authorising.
+    document.querySelectorAll('[data-go],[data-set-language]').forEach(control=>{
+     if('disabled' in control){navigationLocks.set(control,control.disabled);control.disabled=true;}
+    });
+   }else{
+    if(emailInput)emailInput.readOnly=previousEmailReadOnly;
+    navigationLocks.forEach((disabled,control)=>{control.disabled=disabled;});navigationLocks.clear();
+   }
+  }
+  document.addEventListener('click',event=>{
+   if(!confirmationLocked)return;
+   const target=event.target.closest?.('[data-go],[data-set-language],header .brand,header a');
+   if(target){event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+  function stripeReturnUrl(order){
+   try{
+    const url=new URL(order?.stripeReturnUrl||'',location.origin);
+    return url.origin===location.origin&&url.searchParams.get('order_id')===order.id&&
+     url.searchParams.get('session_id')===order.stripeSessionId&&url.searchParams.get('stripe_return')==='success'
+     ?url.href:null;
+   }catch{return null;}
+  }
+  checkStripe.addEventListener('click',()=>{
+   const url=stripeReturnUrl(checkoutOrder());
+   if(url&&!openingPayment&&!preparingWallet)location.assign(url);
+  });
   function discardWallet(){
    if(!wallet)return;
    const previous=wallet;wallet=null;
    previous.destroy?.();
-   walletHost.replaceChildren();walletArea.remove();walletStatus.textContent='';
+   walletHost.replaceChildren();walletArea.remove();walletStatus.textContent='';walletTotal.textContent='';cardPay.hidden=true;
   }
   function walletCurrent(entry){
    return wallet===entry&&checkoutOrder()===entry.order&&entry.email===emailInput?.value.trim()&&
@@ -170,20 +210,20 @@
   }
   async function prepareWallet(choice){
    const order=checkoutOrder();
-   if(!isWallet(choice?.id)||openingPayment||preparingWallet||preview()||!order||MERCHANT_ORDER_MODE||
+   if(!isInlineStripe(choice?.id)||openingPayment||preparingWallet||preview()||!order||MERCHANT_ORDER_MODE||
       LOCAL_FILE_REVIEW||PROFILE_PREVIEW_MODE||pendingAirwallex(order)||order.paymentStatus==='paid')return;
    if(order.paypalOrderId){warning.textContent=msg('請先核對原有 PayPal 付款。','Check your previous PayPal payment first.');return;}
    if(!ensureCheckoutProfiles()||!validateOrderPhoneConfirmations(order.items||[captureTagDesign()])||!validateCustomerEmail())return;
    discardWallet();
    const entry={id:choice.id,order,email:order.customerEmail,lang:zh(),phase:'loading'};
-   wallet=entry;refresh();
+   wallet=entry;preparingWallet=entry;refresh();
    function unavailable(phase='error'){
     if(!walletCurrent(entry))return;
     entry.phase=phase;entry.destroy?.();entry.destroy=null;
     walletHost.replaceChildren();refresh();
    }
    try{
-    const {walletStripe,mountWallet}=await import('/assets/tsun-express-wallet.mjs?v=2');
+    const {walletStripe,mountWallet,mountCard}=await import('/assets/tsun-express-wallet.mjs?v=3');
     const stripe=await walletStripe(entry.lang?'zh-HK':'en');
     if(!walletCurrent(entry))return;
     if(!stripe){unavailable();return;}
@@ -191,30 +231,38 @@
     order.pricing=calculateOrderPricing(order.items||[]);updateStoredOrder(order);
     const previews=await prepareEmailPreviews(order);
     if(!walletCurrent(entry))return;
-    preparingWallet=entry;refresh();
+    const stripeMethod=choice.id==='card'?'inline_card':'express_card';
     const response=await fetch('/api/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({order,previews,locale:entry.lang?'zh-HK':'en',paymentMethod:'express_card',
+     body:JSON.stringify({order,previews,locale:entry.lang?'zh-HK':'en',paymentMethod:stripeMethod,
       switchPaymentMethod:Boolean(order.stripeSessionId)})});
     const session=await response.json();
     if(!response.ok||!session.id||!session.clientSecret)throw new Error('Wallet session unavailable');
     // Remember the session even when the shopper left the page while it was being created.
-    order.stripeSessionId=session.id;order.stripeSelectedMethod='express_card';order.stripeSessionEmail=entry.email;
+    order.stripeSessionId=session.id;order.stripeSelectedMethod=stripeMethod;order.stripeSessionEmail=entry.email;
+    order.stripeReturnUrl=session.returnUrl;
     order.stripeSessionRetired=false;order.stripeCheckoutPending=true;updateStoredOrder(order);
     if(!walletCurrent(entry))return;
     history.replaceState({},document.title,location.pathname+'?checkout_resume='+encodeURIComponent(order.id));
-    const method=choice.id==='apple'?'applePay':'googlePay';
+    const method=choice.id==='card'?'card':choice.id==='apple'?'applePay':'googlePay';
     if(session.walletDomain?.[method]==='inactive'){unavailable();return;}
-    entry.destroy=mountWallet(stripe,session,method,walletHost,{
+    const callbacks={
      current:()=>walletCurrent(entry)&&order.stripeSessionId===session.id&&!order.stripeSessionRetired&&!pendingAirwallex(order),
+     total(amount){if(walletCurrent(entry)){entry.total=amount;refresh();}},
      ready(){if(walletCurrent(entry)){entry.phase='ready';refresh();}},
      unavailable,
-     busy(value){openingPayment=value;refresh();},
-     error(message){walletStatus.textContent=message||msg('付款未完成，可再試一次。','Payment was not completed. Please try again.');},
+     busy(value){openingPayment=value;if(value)entry.message='';lockConfirmation(value);refresh();},
+     error(message){entry.message=message||msg('付款未完成，可再試一次。','Payment was not completed. Please try again.');refresh();},
+     cancel(){entry.message=msg('已關閉付款視窗，尚未確認付款。你可以重試或更換付款方式。','Payment window closed. You can retry or choose another payment method.');refresh();},
      verify(url){location.assign(url);}
-    });
+    };
+    entry.destroy=method==='card'?mountCard(stripe,session,walletHost,callbacks):mountWallet(stripe,session,method,walletHost,callbacks);
+    entry.confirm=entry.destroy.confirm;
    }catch{unavailable();}
    finally{if(preparingWallet===entry)preparingWallet=false;refresh();}
   }
+  cardPay.addEventListener('click',()=>{
+   if(wallet?.id==='card'&&wallet.phase==='ready'&&!openingPayment&&!preparingWallet)void wallet.confirm?.();
+  });
   emailInput?.addEventListener('input',()=>{if(wallet&&!walletCurrent(wallet)){discardWallet();refresh();}});
   const nodes=[];
   for(const choice of available){
@@ -232,7 +280,7 @@
     }
     if(openingPayment||preparingWallet)return;
     selected=choice.id;warning.textContent='';refresh();
-    if(isWallet(selected)&&!wallet&&emailInput?.value.trim()&&emailInput.checkValidity())void prepareWallet(choice);
+    if(isInlineStripe(selected)&&!wallet&&emailInput?.value.trim()&&emailInput.checkValidity())void prepareWallet(choice);
    });
   }
   function refresh(){
@@ -248,6 +296,12 @@
    heading.textContent=msg('選擇付款方式','Choose a payment method');
    subtitle.textContent=msg('安全加密付款 · Secure checkout','Secure checkout · Choose how to pay');
    continueButton.textContent=msg('確認付款','Continue to payment');
+   if(choice?.id==='card'){
+    subtitle.textContent=msg('安全輸入銀行卡資料。付款時可能需要銀行驗證。','Enter your card securely. Your bank may ask you to verify the payment.');
+    continueButton.textContent=msg('輸入銀行卡資料','Enter card details');
+   }else if(isWallet(choice?.id)){
+    subtitle.textContent=msg('選擇下方 '+choice.en+' 按鈕，於錢包中確認付款。','Use the '+choice.en+' button below to confirm in your wallet.');
+   }
    if(choice?.provider==='airwallex'){
     subtitle.textContent=msg('在 Airwallex 付款頁選擇 '+choice.en+'.','Choose '+choice.en+' on the Airwallex payment page.');
     if(choice.id==='unionpay'){
@@ -302,26 +356,34 @@
    changeMethod.hidden=!pending;
    changeMethod.disabled=openingPayment;
    changeMethod.textContent=msg('更換付款方式','Change payment method');
+   checkStripe.hidden=!order?.stripeCheckoutPending||order.stripeSessionRetired||order.paymentStatus==='paid'||!stripeReturnUrl(order);
+   checkStripe.disabled=Boolean(busy);
+   checkStripe.textContent=msg('查詢付款狀態','Check payment status');
    if(preview())continueButton.textContent=msg('檢視付款介面（不會扣款）','Preview only · No charge');
    if(!warmedWallet&&!preview()&&!MERCHANT_ORDER_MODE&&!LOCAL_FILE_REVIEW&&!PROFILE_PREVIEW_MODE&&order&&panel.closest('#checkout')?.classList.contains('active')){
-    warmedWallet=true;void import('/assets/tsun-express-wallet.mjs?v=2').then(module=>module.preloadWallet()).catch(()=>{});
+    warmedWallet=true;void import('/assets/tsun-express-wallet.mjs?v=3').then(module=>module.preloadWallet()).catch(()=>{});
    }
    if(wallet&&!walletCurrent(wallet))discardWallet();
    continueButton.hidden=false;
    if(wallet){
     const row=nodes.find(node=>node.choice.id===selected)?.b;
     if(row&&row.nextElementSibling!==walletArea)row.after(walletArea);
-    let status='';
+    let status=wallet.message||'';
     if(wallet.phase==='loading')status=msg('正在載入 '+choice.en+'…','Loading '+choice.en+'…');
     if(wallet.phase==='unavailable')status=msg('此裝置或瀏覽器目前無法使用 '+choice.en+'。請選擇其他付款方式。',
      choice.en+' is unavailable on this device or browser. Please choose another payment method.');
     if(wallet.phase==='error')status=msg('暫時無法載入 '+choice.en+'。請重試或選擇其他付款方式。',
      choice.en+' could not load. Please retry or choose another payment method.');
-    if(wallet.phase!=='ready'||walletStatus.dataset.phase!=='ready')walletStatus.textContent=status;
-    walletStatus.dataset.phase=wallet.phase;
+    if(openingPayment&&confirmationLocked)status=msg('正在確認付款，請稍候…','Confirming your payment. Please wait…');
+    walletStatus.textContent=status;
+    walletTotal.hidden=!wallet.total||wallet.phase!=='ready';
+    walletTotal.textContent=wallet.total?msg('應付金額：','Total: ')+wallet.total:'';
     const canRetry=wallet.phase==='unavailable'||wallet.phase==='error';
     walletHost.hidden=canRetry;
     walletHost.inert=wallet.phase!=='ready';
+    cardPay.hidden=wallet.id!=='card'||wallet.phase!=='ready';
+    cardPay.disabled=Boolean(busy)||!wallet.total;
+    cardPay.textContent=confirmationLocked?msg('正在確認付款…','Confirming payment…'):msg('支付 ','Pay ')+(wallet.total||'');
     continueButton.hidden=!canRetry;
     if(canRetry)continueButton.textContent=msg('重試 '+choice.en,'Retry '+choice.en);
    }else if(isWallet(selected)&&!preview())continueButton.textContent=msg('使用 '+choice.en,'Pay with '+choice.en);
@@ -463,15 +525,11 @@
     if(!await switchPayment(choice.id)||(!choice.qr&&choice.id!=='unionpay'))return;
    }
    if(pendingAirwallex(order)&&choice.provider!=='airwallex')return;
-   if(isWallet(choice.id)){
+   if(isInlineStripe(choice.id)){
     if(!wallet||wallet.phase==='unavailable'||wallet.phase==='error')await prepareWallet(choice);
     return;
    }
-   if(choice.stripe){
-    window.__tsunStripeMethod=choice.stripe;
-    warning.textContent='';
-    stripeBtn.click();
-   }else if(choice.provider==='airwallex'){
+   if(choice.provider==='airwallex'){
     warning.textContent='';
     openingPayment=true;
     refresh();
@@ -526,7 +584,13 @@
   // can break the press/release sequence in a mobile browser.
   const checkout=panel.closest('#checkout');
   if(checkout)new MutationObserver(refresh).observe(checkout,{attributes:true,attributeFilter:['class']});
-  window.addEventListener('pageshow',refresh);
+  window.addEventListener('pageshow',event=>{
+   if(event.persisted&&confirmationLocked){
+    lockConfirmation(false);openingPayment=false;discardWallet();
+    warning.textContent=msg('請先查詢上一筆付款狀態，再決定是否重試。','Check your previous payment status before trying again.');
+   }
+   refresh();
+  });
   document.addEventListener('visibilitychange',()=>{
    if(os&&qrOrder&&document.visibilityState==='visible')void checkQr(qrOrder);
   });

@@ -67,33 +67,35 @@ async function ensureWalletDomain(origin){
 }
 async function createSession(req,order,previews=[],locale='en',paymentMethod='card'){
  const express=paymentMethod==='express_card';
- const stripeMethod=checkoutPaymentMethod(express?'card':paymentMethod);
+ const custom=express||paymentMethod==='inline_card';
+ const stripeMethod=checkoutPaymentMethod(custom?'card':paymentMethod);
  locale=checkoutLocale(locale);
  order.language=locale==='zh-HK'?'zh-Hant':'en';
  assertCheckoutEnvironment();
  const total=pricing(order),email=String(order.customerEmail||'').trim();
  if(!/^[\w-]{1,100}$/.test(order.id||''))throw fail('订单号无效');
  if(!emailValid(email))throw fail('请填写有效邮箱');
- if(express&&!walletKey())throw fail('Express wallet checkout is unavailable',503);
+ if(custom&&!walletKey())throw fail('On-site checkout is unavailable',503);
+ if(custom&&!walletOrigins.has(req?.origin))throw fail('Unsupported checkout origin',403);
  const walletDomain=express?await ensureWalletDomain(req?.origin):undefined;
  const store=require('./stripe-order-store');
  const lease=await store.begin(order,previews,total,paymentMethod,Boolean(req?.switchPaymentMethod));
  order=lease.order;
  const success=require('./checkout-return').forOrder('stripe',order,'success');
  function result(session){
-  const payment=express?{clientSecret:session.client_secret,walletDomain,returnUrl:success+'&session_id='+encodeURIComponent(session.id)}:{url:session.url};
+  const payment=custom?{clientSecret:session.client_secret,...(express?{walletDomain}:{}),returnUrl:success+'&session_id='+encodeURIComponent(session.id)}:{url:session.url};
   return {id:session.id,...payment,totalCents:total.totalCents,language:order.language};
  }
  if(lease.existing){
-  if(!express)return result({id:lease.existing.stripe_session_id,url:lease.existing.stripe_session_url});
-  if(!lease.session?.client_secret||lease.session.client_reference_id!==order.id)throw fail('Unable to resume this wallet checkout',409);
+  if(!custom)return result({id:lease.existing.stripe_session_id,url:lease.existing.stripe_session_url});
+  if(!lease.session?.client_secret||lease.session.client_reference_id!==order.id)throw fail('Unable to resume this on-site checkout',409);
   return result(lease.session);
  }
  const form=new URLSearchParams({mode:'payment',customer_email:email,client_reference_id:order.id,locale,
   'metadata[order_id]':order.id,'metadata[item_count]':String(total.itemCount),'metadata[decor_count]':String(total.decorCount),
   'payment_intent_data[metadata][order_id]':order.id});
  const returnUrl=success+'&session_id={CHECKOUT_SESSION_ID}';
- if(express){
+ if(custom){
   form.set('metadata[wallet_order_email_hash]',createHash('sha256').update(email.toLowerCase()).digest('hex'));
   form.set('ui_mode','custom');
   form.set('return_url',returnUrl);
@@ -116,9 +118,9 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
  try{
   session=await stripeRequest('checkout/sessions',{method:'POST',headers:{
    'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'tsun88-checkout-'+order.id+'-'+String(lease.attempt||1),
-   ...(express?{'Stripe-Version':walletVersion}:{})
+   ...(custom?{'Stripe-Version':walletVersion}:{})
   },body:form});
-  if(!session.id||!(express?session.client_secret:session.url))throw fail('Stripe checkout could not be opened',502);
+  if(!session.id||!(custom?session.client_secret:session.url))throw fail('Stripe checkout could not be opened',502);
   await store.complete(lease,session);
  }catch(error){
   if(!session)await store.abort(lease).catch(()=>{});
@@ -130,7 +132,7 @@ async function expireStripeSession(sessionId){if(!/^cs_live_[A-Za-z0-9_]+$/.test
 async function stripeSession(sessionId){if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款编号无效');return stripeRequest('checkout/sessions/'+encodeURIComponent(sessionId));}
 function verifyPaidSession(session,order){const total=pricing(order);if(session.payment_status!=='paid')throw fail('Stripe 尚未确认付款',409);if(session.client_reference_id!==order.id||session.metadata?.order_id!==order.id)throw fail('付款与订单号不一致',409);if(!emailValid(order.customerEmail))throw fail('订单邮箱无效');const email=String(order.customerEmail).toLowerCase();
  // A wallet can supply a different payer address (including an Apple relay).
- // Check our original order-email binding for a wallet session.
+ // Check our original order-email binding for every on-site Checkout session.
  const walletHash=session.metadata?.wallet_order_email_hash;
  const stripeEmail=String(session.customer_details?.email||session.customer_email||'').toLowerCase();
  if(walletHash?walletHash!==createHash('sha256').update(email).digest('hex'):stripeEmail&&stripeEmail!==email)
