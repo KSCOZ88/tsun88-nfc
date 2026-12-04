@@ -1,0 +1,259 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const {randomUUID}=require('node:crypto');
+const copy=value=>JSON.parse(JSON.stringify(value));
+const recoverySource=readFileSync(join(__dirname,'../assets/tsun-payment-recovery.js'),'utf8');
+const choicesSource=readFileSync(join(__dirname,'../assets/tsun-payment-method-choice.js'),'utf8');
+
+function draft(overrides={}){
+ return {id:'TS-RECOVERY-OLD',customerEmail:'original@example.com',status:'待付款',language:'en',
+  items:[{petName:'Lucky',baseVariant:'blue',decorItems:{front:[{id:'star'}],back:[]},nfcProfile:{breed:'Beagle'}}],
+  nfcProfile:{breed:'Beagle'},shipName:'Alex',shipPhone:'51234567',shipAddress:'8 Test Street',
+  nfcPreparedBeforePayment:true,...overrides};
+}
+
+function browser(order=draft(),options={}){
+ const elements=[],listeners=new Map(),requests=[],writes=[],notices=[],toasts=[],screens=[],nfcCalls=[],fileCalls=[],notifyCalls=[],redirects=[];
+ let document;
+ class Element{
+  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.parentNode=null;this.listeners=new Map();
+   this.style={};this.dataset={};this.attributes={};this.className='';this.hidden=false;this.disabled=false;this.readOnly=false;this.value='';this.textContent='';this.id='';elements.push(this);
+   this.classList={contains:name=>this.className.split(/\s+/).includes(name),
+    add:(...names)=>{this.className=[...new Set([...this.className.split(/\s+/).filter(Boolean),...names])].join(' ');},
+    remove:(...names)=>{this.className=this.className.split(/\s+/).filter(name=>!names.includes(name)).join(' ');},
+    toggle:(name,force)=>{const add=force===undefined?!this.classList.contains(name):force;add?this.classList.add(name):this.classList.remove(name);return add;}};
+  }
+  get parentElement(){return this.parentNode;}
+  get nextElementSibling(){if(!this.parentNode)return null;return this.parentNode.children[this.parentNode.children.indexOf(this)+1]||null;}
+  append(...children){for(const child of children){child.remove();child.parentNode=this;this.children.push(child);}}
+  insertBefore(child,before){child.remove();child.parentNode=this;const index=this.children.indexOf(before);this.children.splice(index<0?this.children.length:index,0,child);}
+  before(child){this.parentNode?.insertBefore(child,this);}
+  after(child){this.parentNode?.insertBefore(child,this.nextElementSibling);}
+  remove(){if(this.parentNode){const index=this.parentNode.children.indexOf(this);if(index>=0)this.parentNode.children.splice(index,1);this.parentNode=null;}}
+  replaceChildren(...children){for(const child of [...this.children])child.remove();this.append(...children);}
+  closest(selector){for(let node=this;node;node=node.parentNode)if(selector[0]==='#'&&node.id===selector.slice(1))return node;return null;}
+  setAttribute(name,value){this.attributes[name]=String(value);if(name==='id')this.id=String(value);}
+  getAttribute(name){return this.attributes[name];}
+  removeAttribute(name){delete this.attributes[name];delete this[name];}
+  addEventListener(type,fn){const list=this.listeners.get(type)||[];list.push(fn);this.listeners.set(type,list);}
+  async fire(type='click'){if(type==='click'&&this.disabled)return;const event={type,target:this,preventDefault(){},stopImmediatePropagation(){}};
+   await Promise.all((this.listeners.get(type)||[]).map(fn=>fn(event)));}
+  click(){return this.fire('click');}
+  focus(){document.activeElement=this;}
+  select(){this.selected=true;}
+  scrollIntoView(){}
+  checkValidity(){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value);}
+  reportValidity(){}
+  showModal(){this.open=true;}
+  close(){this.open=false;}
+ }
+ const root=new Element('html'),head=new Element('head'),body=new Element('body');root.lang='en';root.append(head,body);
+ document={documentElement:root,head,body,readyState:'complete',visibilityState:'visible',title:'8TSUN8',
+  createElement:tag=>new Element(tag),getElementById:id=>elements.find(element=>element.id===id&&(element.parentNode||element===root))||null,
+  querySelectorAll:()=>[],addEventListener(type,fn){const list=listeners.get('document:'+type)||[];list.push(fn);listeners.set('document:'+type,list);}};
+ function add(tag,id,parent=body){const element=new Element(tag);element.id=id;parent.append(element);return element;}
+ const checkout=add('section','checkout');checkout.className='active';
+ const paypal=add('div','paypalPaymentPanel',checkout),stripe=add('div','stripePaymentPanel',checkout),airwallex=add('div','airwallexPaymentPanel',checkout);
+ add('button','paypalPayBtn',paypal);add('button','stripePayBtn',stripe);add('button','airwallexPayBtn',airwallex);add('button','airwallexRecoverBtn',airwallex);
+ const email=add('input','customerEmail',checkout);email.value=order.customerEmail;
+ const success=add('section','orderSuccess'),completeAnchor=add('div','completeAnchor',success);add('button','completeOrderBtn',completeAnchor);
+ const modal=add('div','paymentSuccessModal',success);modal.hidden=true;add('p','paymentSuccessMethod',modal);add('button','paymentSuccessContinue',modal);
+ const location={origin:'https://www.8tsun8.com',hostname:'www.8tsun8.com',pathname:'/',hash:'',search:options.search||'',assign:url=>redirects.push(url)};
+ const window={TsunI18n:{locale:options.locale||'en'},scrollTo(){},addEventListener(type,fn){const list=listeners.get('window:'+type)||[];list.push(fn);listeners.set('window:'+type,list);},
+  dispatchEvent(event){for(const fn of listeners.get('window:'+event.type)||[])fn(event);return true;}};
+ const counts={createdNfc:0,receipt:0,airwallex:0};
+ const context=vm.createContext({window,document,location,URL,URLSearchParams,console,Map,Date,Promise,Buffer,
+  Event:class{constructor(type){this.type=type;}},crypto:{randomUUID},navigator:{userAgent:'desktop mock',platform:'Linux',maxTouchPoints:0},
+  AbortSignal:{timeout:()=>({})},MutationObserver:class{observe(){}disconnect(){}},setTimeout:()=>1,clearTimeout(){},
+  currentOrder:order,cartDesigns:order.items,currentCartIndex:0,state:{customerEmail:order.customerEmail,nfcProfile:{breed:'Beagle'}},
+  LOCAL_FILE_REVIEW:false,PROFILE_PREVIEW_MODE:false,MERCHANT_ORDER_MODE:true,
+  AIRWALLEX_TEST_CHECKOUT:false,AIRWALLEX_FPS_MERCHANT_TEST:false,
+  PAYPAL_CREATE_ENDPOINT:'/api/paypal-create-order',PAYPAL_CAPTURE_ENDPOINT:'/api/paypal-capture-order',
+  PAYPAL_EMAIL_ENDPOINT:'/api/paypal-paid-order-email',STRIPE_EMAIL_ENDPOINT:'/api/paid-order-email',AIRWALLEX_EMAIL_ENDPOINT:'/api/airwallex-paid-order-email',
+  cloneDecorItems:value=>copy(value||{front:[],back:[]}),updateStoredOrder:value=>writes.push(copy(value)),
+  calculateOrderPricing:items=>({total:items.reduce((sum,item)=>sum+299+3*((item.decorItems?.front?.length||0)+(item.decorItems?.back?.length||0)),0)}),
+  toast:message=>toasts.push(message),showCheckoutReturnNotice:message=>notices.push(message),scrollReturnedCheckout(){},
+  applyTagDesign(){},go:screen=>{screens.push(screen);checkout.classList.toggle('active',screen==='checkout');},renderPaymentOrder(){},
+  restoreReturnedCheckout:async()=>context.currentOrder,preparePaidOrderScreen(){},syncNfcBreedFromSelection(){},
+  startPaymentEmail:()=>counts.receipt++,ensureCheckoutProfiles:()=>true,validateOrderPhoneConfirmations:()=>true,captureTagDesign:()=>order.items[0],
+  rememberCheckoutLanguage:value=>{value.language=value.language||'en';},leaveForHostedCheckout:url=>redirects.push(url),
+  startAirwallexCheckout:async()=>{counts.airwallex++;},
+  createNfcProfile:async()=>{counts.createdNfc++;nfcCalls.push('create');throw Error('NFC must not be created by a notification retry');},
+  orderEmailTasks:new Map(),prepareProductionFiles:async value=>{fileCalls.push(value.id);return options.prepareFiles?options.prepareFiles(value):
+   {front:{name:'front.png',blob:'front'},portrait:{name:'portrait.png',blob:'portrait'},back:{name:'back.png',blob:'back'}};},
+  blobToDataUrl:async value=>'data:image/png;base64,'+value,notifyOrderStage:async(...args)=>{notifyCalls.push(args);return options.notify?options.notify(...args):{ok:true,queued:true,pending:true};},
+  fetch:async(url,init={})=>{const request={url,body:init.body?JSON.parse(init.body):undefined};requests.push(request);
+   const result=await (options.fetch?options.fetch(request):Promise.reject(Error('Unexpected fetch: '+url)));
+   return {ok:result.ok!==false,status:result.status||200,json:async()=>result.body||result};},
+  history:{replaceState(_state,_title,url){const next=new URL(url,location.origin);location.pathname=next.pathname;location.search=next.search;location.hash=next.hash;}}
+ });
+ vm.runInContext(recoverySource,context);
+ if(options.choices)vm.runInContext(choicesSource,context);
+ const button=text=>elements.find(element=>element.tagName==='BUTTON'&&element.textContent===text);
+ const method=id=>elements.find(element=>element.dataset.tsunMethod===id);
+ const continueButton=()=>elements.find(element=>element.classList.contains('tsun-method-continue')&&!element.classList.contains('tsun-card-pay'));
+ const mailButton=()=>document.getElementById('completionMailStatus')?.children[1];
+ return {context,document,requests,writes,notices,toasts,screens,redirects,counts,fileCalls,notifyCalls,button,method,continueButton,mailButton,
+  async flush(){for(let i=0;i<8;i++)await Promise.resolve();}};
+}
+
+test('PayPal cancel return retires the existing order without capturing or creating a replacement',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_OLD',paypalPaymentToken:'capability'});
+ const h=browser(order,{search:'?paypal_return=cancelled&order_id='+order.id+'&token=PAYPAL_OLD',fetch:async request=>{
+  assert.equal(request.url,'/api/paypal-retire-order');return {retired:true,status:'APPROVED'};
+ }});
+ await h.context.handlePaypalReturn();
+ assert.equal(h.requests.length,1);assert.equal(order.paypalOrderId,undefined);assert.equal(order.previousPaypalOrderId,'PAYPAL_OLD');
+ assert.notEqual(order.paymentStatus,'paid');assert.equal(h.counts.receipt,0);
+ assert.match(h.notices.at(-1),/checkout is closed/);
+});
+
+test('PayPal recover and explicit status only retrieve state, including APPROVED orders',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_STATUS',paypalPaymentToken:'capability'});
+ const h=browser(order,{search:'?paypal_recover=1&order_id='+order.id,fetch:async request=>{
+  assert.equal(request.url,'/api/paypal-order-status');return {paid:false,status:'APPROVED'};
+ }});
+ await h.context.handlePaypalReturn();await h.context.checkPaypalPayment(order);
+ assert.equal(h.requests.length,2);assert.equal(order.paypalOrderId,'PAYPAL_STATUS');assert.equal(order.paypalLastStatus,'APPROVED');
+ assert.notEqual(order.paymentStatus,'paid');assert.ok(h.requests.every(request=>!request.url.includes('capture')));
+});
+
+test('an old PayPal checkout upgrades credentials with resumeOnly and still does not capture',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_LEGACY'});
+ const h=browser(order,{fetch:async request=>{
+  if(request.url==='/api/paypal-create-order'){assert.equal(request.body.resumeOnly,true);return {id:'PAYPAL_LEGACY',paymentToken:'upgraded'};}
+  assert.equal(request.url,'/api/paypal-order-status');return {paid:false,status:'CREATED'};
+ }});
+ await h.context.checkPaypalPayment(order);
+ assert.equal(order.paypalPaymentToken,'upgraded');assert.equal(h.requests.length,2);
+ assert.ok(h.requests.every(request=>!request.url.includes('capture')));
+});
+
+test('failed PayPal retirement retains the original IDs and keeps method selection retryable',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_KEEP',paypalPaymentToken:'capability',paypalSessionEmail:'original@example.com'});
+ const h=browser(order,{choices:true,fetch:async request=>{
+  assert.equal(request.url,'/api/paypal-retire-order');return {ok:false,status:409,body:{error:'Retirement is still pending'}};
+ }});
+ await h.method('unionpay').fire();
+ assert.equal(order.paypalOrderId,'PAYPAL_KEEP');assert.equal(order.paypalPaymentToken,'capability');
+ assert.equal(h.counts.airwallex,0);assert.equal(h.method('unionpay').disabled,false);
+ assert.equal(h.document.getElementById('tsunMethodWarning').textContent,'Retirement is still pending');
+ await h.method('unionpay').fire();assert.equal(h.requests.length,2,'a second explicit retry is available');
+});
+
+test('a paid result found while switching PayPal restores success and never starts another payment',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_PAID',paypalPaymentToken:'capability'});
+ const h=browser(order,{choices:true,fetch:async request=>{
+  assert.equal(request.url,'/api/paypal-retire-order');return {paid:true,orderToken:'paid-proof',captureId:'CAPTURE_1',amountTotal:30200,mode:'live'};
+ }});
+ await h.method('unionpay').fire();
+ assert.equal(order.paymentStatus,'paid');assert.equal(order.paypalOrderId,'PAYPAL_PAID');assert.equal(order.paypalOrderToken,'paid-proof');
+ assert.ok(h.screens.includes('orderSuccess'));assert.equal(h.counts.airwallex,0);assert.equal(h.counts.receipt,1);
+ await h.continueButton().fire();assert.equal(h.requests.length,1);
+ assert.match(h.document.getElementById('tsunMethodWarning').textContent,/already paid/);
+});
+
+test('a stale PayPal return token cannot capture the current order',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_CURRENT',paypalPaymentToken:'capability'});
+ const h=browser(order,{search:'?paypal_return=success&order_id='+order.id+'&token=PAYPAL_OLD'});
+ await h.context.handlePaypalReturn();assert.equal(h.requests.length,0);assert.equal(order.paypalOrderId,'PAYPAL_CURRENT');
+ assert.match(h.notices.at(-1),/earlier payment/);
+});
+
+test('only the matching successful approval return invokes PayPal capture',async()=>{
+ const order=draft({paypalOrderId:'PAYPAL_APPROVED',paypalPaymentToken:'capability'});
+ const h=browser(order,{search:'?paypal_return=success&order_id='+order.id+'&token=PAYPAL_APPROVED',fetch:async request=>{
+  assert.equal(request.url,'/api/paypal-capture-order');return {paid:true,orderToken:'paid-proof',captureId:'CAPTURE_2',amountTotal:30200};
+ }});
+ await h.context.handlePaypalReturn();assert.equal(h.requests.length,1);assert.equal(order.paymentStatus,'paid');
+});
+
+test('pending Airwallex email and chargeable quantities stay bound for cancellation',async()=>{
+ const order=draft({airwallexSessionId:'intent_keep',airwallexQrMethod:'fps'});
+ const h=browser(order,{choices:true,fetch:async request=>{
+  assert.match(request.url,/airwallex-create-session/);assert.equal(request.body.action,'cancel');
+  assert.equal(request.body.order.customerEmail,'original@example.com');assert.equal(request.body.order.items[0].decorItems.front.length,1);
+  return {ok:false,status:409,body:{error:'not cancelled'}};
+ }});
+ h.context.rememberPaymentBinding(order,'airwallex');
+ order.items[0].decorItems.front.push({id:'changed-after-start'});
+ const input=h.document.getElementById('customerEmail');input.value='new@example.com';h.context.handlePaymentEmailInput(input);
+ assert.equal(input.value,'original@example.com');assert.equal(order.customerEmail,'original@example.com');
+ await h.button('Change payment email').fire();
+ assert.equal(order.airwallexSessionId,'intent_keep');assert.equal(h.context.currentOrder.id,'TS-RECOVERY-OLD');
+ assert.equal(input.readOnly,true);assert.equal(h.button('Change payment email').disabled,false);
+});
+
+test('email change waits for cancellation, rotates the order, preserves designs and strips payment capabilities',async()=>{
+ const order=draft({airwallexSessionId:'intent_cancel',airwallexQrMethod:'fps',airwallexOrderToken:'old-proof',
+  stripeSessionId:'cs_old',stripeSessionRetired:true,stripeOrderToken:'old-stripe-proof',paypalOrderToken:'old-paypal-proof',
+  paymentTransactionId:'old-transaction',paidAmountCents:30200,completionMailState:'queued'});
+ const original=copy(order),h=browser(order,{choices:true,fetch:async request=>{
+  assert.equal(request.body.action,'cancel');assert.equal(h.context.currentOrder.id,original.id,'old identity stays until cancellation succeeds');
+  return {cancelled:true,attempt:1};
+ }});
+ h.context.rememberPaymentBinding(order,'airwallex');await h.button('Change payment email').fire();
+ const next=h.context.currentOrder;
+ assert.notEqual(next.id,original.id);assert.match(next.id,/^TS\d{8}-[A-F0-9]{12}$/);
+ assert.equal(order.checkoutSupersededBy,next.id);assert.deepEqual(copy(next.items),original.items);
+ assert.equal(next.shipAddress,original.shipAddress);assert.deepEqual(copy(next.nfcProfile),original.nfcProfile);
+ assert.equal(next.nfcPreparedBeforePayment,true);assert.equal(next.pricing.total,302);
+ for(const key of ['airwallexSessionId','airwallexOrderToken','stripeSessionId','stripeOrderToken','paypalOrderToken',
+  'paymentTransactionId','paidAmountCents','completionMailState'])assert.equal(next[key],undefined,key);
+ const input=h.document.getElementById('customerEmail');assert.equal(input.readOnly,false);
+ input.value='replacement@example.com';h.context.handlePaymentEmailInput(input);assert.equal(next.customerEmail,'replacement@example.com');
+});
+
+test('the success modal names the verified provider in the selected interface language',()=>{
+ for(const provider of ['Stripe','PayPal','Airwallex'])for(const locale of ['en','zh-Hant']){
+  const h=browser(draft({payMethod:provider,paymentStatus:'paid'}),{locale});h.context.openPaymentSuccess();
+  const text=h.document.getElementById('paymentSuccessMethod').textContent;
+  assert.ok(text.includes(provider));assert.match(text,locale==='en'?/Payment successful/:/付款成功/);
+ }
+});
+
+function completedOrder(overrides={}){
+ return draft({status:'资料已完善',paymentStatus:'paid',payMethod:'Stripe',stripeSessionId:'cs_paid',stripeOrderToken:'paid-proof',
+  cloudProfile:{publicUrl:'https://www.8tsun8.com/p/lucky'},completionMailState:'queued',completionMailQueued:true,...overrides});
+}
+
+test('retrying an existing completion job sends only action retry and does not recreate NFC or files',async()=>{
+ const order=completedOrder(),h=browser(order,{fetch:async request=>{
+  assert.equal(request.url,'/api/paid-order-email');assert.equal(request.body.action,'retry');assert.equal(request.body.type,'order_completed');
+  assert.equal(request.body.previews,undefined);assert.equal(request.body.attachments,undefined);
+  return {queued:true,customerSent:true,merchantSent:true};
+ }});
+ await h.context.retryCompletionMail(order);
+ assert.equal(h.requests.length,1);assert.equal(h.fileCalls.length,0);assert.equal(h.notifyCalls.length,0);assert.equal(h.counts.createdNfc,0);
+ assert.equal(order.completionMailState,'sent');assert.equal(h.mailButton().hidden,true);
+});
+
+test('completion retry stays available after network failure and does not create a second profile',async()=>{
+ let rejectRequest;
+ const order=completedOrder(),h=browser(order,{fetch:()=>new Promise((resolve,reject)=>{rejectRequest=reject;})});
+ h.context.renderCompletionMailStatus(order);const task=h.context.retryCompletionMail(order);
+ assert.equal(h.mailButton().disabled,true);rejectRequest(Error('synthetic network failure'));await task;
+ assert.equal(h.mailButton().disabled,false);assert.equal(h.mailButton().hidden,false);
+ assert.equal(order.completionMailQueued,true);assert.equal(h.fileCalls.length,0);assert.equal(h.counts.createdNfc,0);
+});
+
+test('an existing backend completion job is retried even when the initial response or local queued flag was lost',async()=>{
+ const order=completedOrder({completionMailQueued:false,completionMailState:'retry'}),h=browser(order,{fetch:async request=>{
+  assert.equal(request.body.action,'retry');return {queued:true,pending:true,customerSent:false,merchantSent:false};
+ },prepareFiles:async()=>{throw Error('another browser has no production files');}});
+ await h.context.retryCompletionMail(order);
+ assert.equal(h.requests.length,1,'query/retry the durable job before assuming files must be recreated');
+ assert.equal(h.fileCalls.length,0);assert.equal(h.notifyCalls.length,0);assert.equal(h.counts.createdNfc,0);
+ assert.equal(order.completionMailQueued,true);assert.equal(h.mailButton().disabled,false);
+});
+
+test('an HTTP retry failure retains knowledge of the queued completion job',async()=>{
+ const order=completedOrder(),h=browser(order,{fetch:async()=>({ok:false,status:503,body:{error:'temporary service failure'}})});
+ await h.context.retryCompletionMail(order);
+ assert.equal(order.completionMailQueued,true);assert.equal(h.fileCalls.length,0);
+ assert.equal(h.mailButton().disabled,false);assert.equal(h.mailButton().hidden,false);
+});

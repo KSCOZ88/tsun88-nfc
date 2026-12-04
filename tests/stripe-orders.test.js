@@ -125,7 +125,13 @@ test('custom wallet Checkout binds the signed return, order email and HKD price;
  }});
  const order={id:'test-wallet',customerEmail:'shopper@example.com',items:[{decorItems:{front:[{}],back:[]}}]};
  let form,session,previous;
- t.mock.method(store,'begin',async order=>({order,fresh:true,attempt:1,...previous}));
+ const sql=async()=>[];
+ t.mock.method(store,'db',()=>sql);
+ const locks=require('../server/payment-attempt-lock');
+ t.mock.method(locks,'assertPaymentProviderAvailable',async()=>({available:true}));
+ t.mock.method(locks,'claimPaymentAttempt',async()=>({state:'active'}));
+ const startedAt=Date.now();t.mock.method(require('../server/checkout-return'),'startAttempt',async()=>startedAt);
+ t.mock.method(store,'begin',async order=>({order,sql,fresh:true,attempt:1,...previous}));
  t.mock.method(store,'complete',async()=>{});
  t.mock.method(global,'fetch',async(url,opt)=>{
   if(url.includes('payment_method_domains?'))return Response.json({data:[{domain_name:'www.8tsun8.com',enabled:true,apple_pay:{status:'active'},google_pay:{status:'active'}}]});

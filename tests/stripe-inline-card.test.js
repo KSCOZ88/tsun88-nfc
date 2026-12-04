@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const stripe=require('../server/stripe-orders');
 const returns=require('../server/checkout-return');
+const locks=require('../server/payment-attempt-lock');
 
 // Run the real order/session coordination against an in-memory SQL adapter and
 // provider. Any unexpected query or outbound request fails the test.
@@ -10,7 +11,18 @@ function setup(t){
  const environment={STRIPE_SECRET_KEY:'sk_live_example',STRIPE_PUBLISHABLE_KEY:'pk_live_example',VERCEL_ENV:'production',DATABASE_URL:'postgresql://unused@mock.invalid/test'};
  const saved=Object.fromEntries(Object.keys(environment).map(name=>[name,process.env[name]]));
  Object.assign(process.env,environment);
- const rows=new Map(),sessions=new Map(),requests=[];
+ const rows=new Map(),sessions=new Map(),requests=[],attemptTimes=new Map(),idempotency=new Map();
+ const faults={createResponse:false};
+ // The cross-provider state machine is exercised in paypal-payment-safety;
+ // keep this suite focused on real Stripe session and order coordination.
+ t.mock.method(locks,'assertPaymentProviderAvailable',async()=>({available:true}));
+ t.mock.method(locks,'claimPaymentAttempt',async(_sql,identity)=>identity);
+ t.mock.method(locks,'releasePaymentAttempt',async()=>({released:true}));
+ t.mock.method(returns,'startAttempt',async(_sql,provider,id,key)=>{
+  const identity=provider+'|'+id+'|'+key;
+  if(!attemptTimes.has(identity))attemptTimes.set(identity,Date.now());
+  return attemptTimes.get(identity);
+ });
  let nextSession=1;
  const sql=async(parts,...values)=>{
   const query=parts.join('?').replace(/\s+/g,' ').trim();
@@ -27,16 +39,17 @@ function setup(t){
    return rows.has(values[0])?[structuredClone(rows.get(values[0]))]:[];
   }
   if(query.startsWith('UPDATE tsun_stripe_orders SET stripe_session_id=?,stripe_session_url=?,status=\'pending\'')){
-   const [id,url,orderId]=values,row=rows.get(orderId);
-   if(row?.status!=='creating'||row.stripe_session_id)return [];
+   const [id,url,orderId,attempt,repeated]=values,row=rows.get(orderId);
+   if(row?.checkout_attempt!==attempt||!(row.status==='creating'&&!row.stripe_session_id||row.status==='pending'&&row.stripe_session_id===repeated))return [];
    Object.assign(row,{stripe_session_id:id,stripe_session_url:url,status:'pending'});
    return [{merchant_order_id:orderId}];
   }
   if(query.startsWith('UPDATE tsun_stripe_orders SET stripe_session_id=NULL,stripe_session_url=NULL,payment_method=')){
-   const [method,editEmail,email,,binding,,snapshotEmail,orderId,sessionId]=values,row=rows.get(orderId);
+   const [method,editEmail,email,,binding,frozenSnapshot,orderId,sessionId]=values,row=rows.get(orderId);
    if(row?.status!=='pending'||row.stripe_session_id!==sessionId)return [];
    Object.assign(row,{stripe_session_id:null,stripe_session_url:null,payment_method:method,status:'creating',checkout_attempt:row.checkout_attempt+1});
-   if(editEmail)Object.assign(row,{email,order_binding:binding,order_snapshot:{...row.order_snapshot,customerEmail:snapshotEmail}});
+   if(editEmail)Object.assign(row,{email,order_binding:binding});
+   row.order_snapshot=JSON.parse(frozenSnapshot);
    return [{checkout_attempt:row.checkout_attempt}];
   }
   if(query.startsWith('UPDATE tsun_stripe_orders SET status=\'cancelled\' WHERE merchant_order_id=')){
@@ -70,6 +83,11 @@ function setup(t){
   requests.push({url,options});
   if(url==='https://api.stripe.com/v1/checkout/sessions'){
    assert.equal(options.method,'POST');
+   const key=options.headers['Idempotency-Key'];
+   if(idempotency.has(key)){
+    const existing=idempotency.get(key);assert.equal(options.body.toString(),existing.body,'retries must retain the entire provider payload');
+    return Response.json(existing.session);
+   }
    const form=options.body,id='cs_live_inline'+nextSession++;
    const custom=form.get('ui_mode')==='custom';
    const metadata={};
@@ -79,6 +97,8 @@ function setup(t){
     amount_total:Number(form.get('line_items[0][quantity]'))*29900+Number(form.get('line_items[1][quantity]')||0)*300,
     client_secret:custom?id+'_secret_mock':null,url:custom?null:'https://checkout.stripe.com/c/pay/'+id};
    sessions.set(id,session);
+   idempotency.set(key,{session,body:options.body.toString()});
+   if(faults.createResponse){faults.createResponse=false;throw new Error('Simulated response lost after Stripe creates the session');}
    return Response.json(session);
   }
   const id=url.split('/')[6],session=sessions.get(id);
@@ -88,7 +108,7 @@ function setup(t){
   }
   return Response.json(session);
  });
- return {rows,sessions,requests,store,creates:()=>requests.filter(item=>item.url.endsWith('/checkout/sessions'))};
+ return {rows,sessions,requests,store,faults,creates:()=>requests.filter(item=>item.url.endsWith('/checkout/sessions'))};
 }
 function order(id='inline-order'){
  return {id,customerEmail:'shopper@example.com',items:[{decorItems:{front:[{},{}],back:[{}]}},{decorItems:{front:[],back:[]}}],total:1};
@@ -204,4 +224,35 @@ test('inline card payment verification requires paid state and the original orde
   {...paid,metadata:{...paid.metadata,wallet_order_email_hash:'0'.repeat(64)}}
  ])assert.throws(()=>stripe.verifyPaidSession(changed,draft),{status:409});
  assert.throws(()=>stripe.verifyPaidSession(paid,{...draft,customerEmail:'attacker@example.com'}),{status:409});
+});
+
+test('a lost Stripe create response retries the same payable session, return token and original language',async t=>{
+ const env=setup(t),draft=order('interrupted-order');
+ env.faults.createResponse=true;
+ await assert.rejects(()=>stripe.createSession(origin,draft,[],'en','inline_card'));
+ assert.equal(env.rows.get(draft.id).status,'creating');
+ assert.equal(env.rows.get(draft.id).checkout_attempt,1);assert.equal(env.sessions.size,1);
+ const retried=await stripe.createSession(origin,draft,[],'zh-Hant','inline_card');
+ assert.equal(retried.id,[...env.sessions.keys()][0]);assert.equal(env.sessions.size,1);
+ assert.equal(retried.language,'en');assert.equal(env.rows.get(draft.id).status,'pending');
+});
+
+test('a conflicting provider lock blocks Stripe before it creates a payable session',async t=>{
+ const env=setup(t);
+ t.mock.method(locks,'assertPaymentProviderAvailable',async()=>{throw Object.assign(new Error('Existing PayPal payment'),{status:409});});
+ await assert.rejects(()=>stripe.createSession(origin,order(),[],'en','inline_card'),{status:409});
+ assert.equal(env.rows.size,0);assert.equal(env.sessions.size,0);
+});
+
+
+test('switching to a new language persists that attempt payload before an interrupted Stripe create',async t=>{
+ const env=setup(t),draft=order('switch-language-order');
+ const original=await stripe.createSession(origin,draft,[],'en','card');
+ draft.stripeSessionId=original.id;
+ env.faults.createResponse=true;
+ await assert.rejects(()=>stripe.createSession({...origin,switchPaymentMethod:true},draft,[],'zh-Hant','inline_card'));
+ assert.equal(env.rows.get(draft.id).order_snapshot.language,'zh-Hant');
+ const recovered=await stripe.createSession(origin,draft,[],'en','inline_card');
+ assert.equal(recovered.language,'zh-Hant');assert.equal(env.sessions.size,2);
+ assert.equal(env.sessions.get(original.id).status,'expired');
 });

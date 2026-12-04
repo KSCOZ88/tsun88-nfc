@@ -2,8 +2,7 @@
 // Durable webhook queue: acknowledge authenticated events before external payment lookup / SMTP.
 const {db,schema,recordPaid}=require('./airwallex-order-store');
 const {verify}=require('./airwallex-payment-verification');
-const {sendGmail}=require('./gmail-mailer');
-const {escape}=require('./email-template');
+const notifications=require('./order-notifications');
 const {createHash}=require('node:crypto');
 const fail=(message,status=422)=>Object.assign(new Error(message),{status});
 let tablesPromise;
@@ -39,28 +38,11 @@ async function enqueue(eventId,linkId){
  VALUES (${eventId},${linkId}) ON CONFLICT(event_id) DO NOTHING`;
 }
 async function customerReceipt(sql,row){
- const id=row.merchant_order_id,linkId=row.payment_link_id,stage='payment_received';
- await sql`INSERT INTO tsun_airwallex_mail (merchant_order_id,payment_link_id,stage)
- VALUES (${id},${linkId},${stage}) ON CONFLICT DO NOTHING`;
- const [claim]=await sql`UPDATE tsun_airwallex_mail SET processing_until=now()+interval '3 minutes'
- WHERE merchant_order_id=${id} AND payment_link_id=${linkId} AND stage=${stage}
- AND (processing_until IS NULL OR processing_until<now())
- AND customer_sent=false
- RETURNING merchant_order_id`;
- if(!claim)return;
- try{
-  const amount='HK$'+(row.amount_cents/100).toFixed(2);
-  const subject='8TSUN8 付款确认 / Payment received – '+id;
-  const customer=await sendGmail({
-   to:[row.email],subject,
-   html:'<p>您的 8TSUN8 订单已经收到付款。</p><p>订单号：'+escape(id)+'</p><p>金额：'+amount+'</p><p>请继续补齐订单及配送资料，完成后我们安排制作。</p>',
-   text:'8TSUN8 已收到付款。订单：'+id+'，金额：'+amount+'。请继续完善订单和配送资料。'
-  },'tsun-awx-receipt-'+id);
-  if(!customer.sent)throw fail('Customer SMTP delivery not accepted',503);
-  await sql`UPDATE tsun_airwallex_mail SET customer_sent=true WHERE merchant_order_id=${id} AND payment_link_id=${linkId} AND stage=${stage}`;
- }finally{
-  await sql`UPDATE tsun_airwallex_mail SET processing_until=NULL WHERE merchant_order_id=${id} AND payment_link_id=${linkId} AND stage=${stage}`;
- }
+ const order={...row.order_snapshot,id:row.merchant_order_id,customerEmail:row.email,
+  payMethod:'Airwallex',paymentStatus:'paid',paidAmountCents:row.amount_cents};
+ const key=await notifications.enqueueNotification({provider:'airwallex',paymentId:row.payment_link_id,
+  stage:'payment_received',order,sql});
+ notifications.scheduleNotification(key);
 }
 async function processEvent(eventId){
  const sql=db();await tables(sql);
@@ -81,11 +63,9 @@ async function processEvent(eventId){
   }
   await verify(row.payment_link_id,row.order_snapshot);
   await recordPaid(row.order_snapshot,row.payment_link_id);
-  if(!process.env.SMTP_APP_PASSWORD)throw fail('SMTP not configured',503);
   await customerReceipt(sql,row);
-  const [mail]=await sql`SELECT customer_sent FROM tsun_airwallex_mail
-   WHERE merchant_order_id=${row.merchant_order_id} AND payment_link_id=${row.payment_link_id} AND stage='payment_received'`;
-  if(!mail?.customer_sent)throw fail('Mail delivery incomplete',503);
+  // The notification payload is durable before this event is acknowledged.
+  // SMTP failure is retried by the independent notification queue.
   await sql`UPDATE tsun_airwallex_webhook_events SET processed_at=now(),processing_until=NULL,last_error=NULL
    WHERE event_id=${eventId}`;
   return {status:'processed'};

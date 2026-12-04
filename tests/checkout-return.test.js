@@ -1,17 +1,66 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {issue,verify,url,forOrder,restore,recover}=require('../server/checkout-return');
+const {issue,verify,url,forOrder,startAttempt,restore,recover}=require('../server/checkout-return');
 process.env.VERCEL_ENV='production';
 process.env.AIRWALLEX_API_KEY='synthetic-airwallex-secret';
 process.env.STRIPE_SECRET_KEY='synthetic-stripe-secret';
 process.env.PAYPAL_CLIENT_SECRET='synthetic-paypal-secret';
 const now=1795877400000,id='TS-TEST-RETURN';
-test('checkout return remains valid with a customer clock ahead of the server',()=>{
- const order={id,createdAt:new Date(Date.now()+3600000).toISOString()};
- const target=new URL(forOrder('airwallex',order));
+function attemptDatabase(clock){
+ const rows=new Map();
+ const sql=async (strings,...values)=>{
+  const query=strings.join('');
+  if(query.includes('pg_advisory_xact_lock'))return [];
+  if(query.includes('CREATE TABLE IF NOT EXISTS tsun_checkout_return_attempts'))return [];
+  assert.match(query,/INSERT INTO tsun_checkout_return_attempts/);
+  assert.match(query,/SET started_at=tsun_checkout_return_attempts.started_at/);
+  // Only the provider, order and attempt key enter the query. The database
+  // supplies the first timestamp, which a retry must never update.
+  assert.equal(values.length,3);
+  const key=JSON.stringify(values);
+  if(!rows.has(key))rows.set(key,new Date(clock()).toISOString());
+  return [{started_at:rows.get(key)}];
+ };
+ sql.transaction=async queries=>Promise.all(queries);
+ return sql;
+}
+test('old and future browser order dates use the server attempt, stable across midnight',async t=>{
+ let clock=Date.parse('2026-12-04T23:59:00Z');
+ t.mock.method(Date,'now',()=>clock);
+ const sql=attemptDatabase(()=>clock);
+ const order={id,createdAt:'2020-01-01T00:00:00Z'};
+ const startedAt=await startAttempt(sql,'airwallex',id,'live:unionpay:0');
+ const target=new URL(forOrder('airwallex',order,'success',startedAt));
+ assert.equal(verify(target.searchParams.get('checkout_token'),'airwallex',id).expires,startedAt+48*3600000);
+ clock+=2*60000;
+ order.createdAt='2099-01-01T00:00:00Z';
+ assert.equal(await startAttempt(sql,'airwallex',id,'live:unionpay:0'),startedAt);
+ assert.equal(forOrder('airwallex',order,'success',startedAt),target.href);
  assert.equal(verify(target.searchParams.get('checkout_token'),'airwallex',id).orderId,id);
- assert.equal(forOrder('airwallex',order),target.href);
+});
+test('an expired attempt cannot silently renew its return capability',async t=>{
+ let clock=now;
+ t.mock.method(Date,'now',()=>clock);
+ const sql=attemptDatabase(()=>clock);
+ const startedAt=await startAttempt(sql,'stripe',id,'checkout:1');
+ const token=new URL(forOrder('stripe',{id},'success',startedAt)).searchParams.get('checkout_token');
+ clock+=48*3600000;
+ await assert.rejects(startAttempt(sql,'stripe',id,'checkout:1'),{status:409,code:'CHECKOUT_ATTEMPT_EXPIRED'});
+ assert.throws(()=>forOrder('stripe',{id},'success',startedAt),{status:409,code:'CHECKOUT_ATTEMPT_EXPIRED'});
+ assert.throws(()=>verify(token,'stripe',id),{status:401});
+ const next=await startAttempt(sql,'stripe',id,'checkout:2');
+ assert.equal(next,clock);
+ assert.notEqual(next,startedAt);
+});
+test('return URLs require a valid server timestamp and never fall back to browser dates',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const order={id,createdAt:new Date(now).toISOString()};
+ for(const value of [undefined,NaN,Infinity,-1,now+1,order.createdAt]){
+  assert.throws(()=>forOrder('paypal',order,'success',value),{status:503});
+ }
+ await assert.rejects(startAttempt(attemptDatabase(()=>now+1000),'paypal',id,'create'),{status:503});
+ await assert.rejects(startAttempt(async()=>{throw Error('synthetic SQL failure');},'paypal',id,'create'),{status:503});
 });
 
 for(const provider of ['airwallex','stripe','paypal']){

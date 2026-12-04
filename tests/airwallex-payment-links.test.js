@@ -79,7 +79,9 @@ test('a payment completed while deactivating a link still goes to confirmation',
  };
  assert.deepEqual(await retire(link.id,summary(order)),{paid:true,id:link.id});
 });
-test('UnionPay checkout permits only UnionPay and verifies the captured card network',async()=>{
+test('UnionPay checkout permits only UnionPay and verifies the captured card network',async t=>{
+ const startedAt=Date.now();t.mock.method(require('../server/checkout-return'),'startAttempt',async()=>startedAt);
+ const sql=async()=>[{language:'en'}];
  const config=configuration();
  const url='https://checkout.airwallex.com/pay?session_id=session_test123';
  const allowed={payment_method_types:['card'],allowed_card_networks:['unionpay']};
@@ -103,10 +105,10 @@ test('UnionPay checkout permits only UnionPay and verifies the captured card net
    latest_payment_attempt:{captured_amount:302,payment_method:{type:'card',card:{brand}}}});
  };
  const req={headers:{origin:'https://www.8tsun8.com'}};
- assert.deepEqual(await createSession(config,req,order,0),{id:shared.id,url});
+ assert.deepEqual(await createSession(config,req,order,0,sql),{id:shared.id,url});
  assert.equal((await verifiedSession(shared.id,order)).paymentIntentId,'int_union123');
  brand='visa';
  await assert.rejects(()=>verifiedSession(shared.id,order),{status:409});
  options={...allowed,allowed_card_networks:['unionpay','visa']};
- await assert.rejects(()=>createSession(config,req,order,0),{status:502});
+ await assert.rejects(()=>createSession(config,req,order,0,sql),{status:502});
 });

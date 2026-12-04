@@ -51,8 +51,9 @@ if "checkout_resume='+encodeURIComponent(currentOrder.id)" not in block:
     block=block.replace(needle,"history.replaceState({},document.title,location.pathname+'?checkout_resume='+encodeURIComponent(currentOrder.id));"+needle)
 s=s[:start]+block+s[end:]
 legacy_script='<script src="/assets/tsun-payment-method-choice.js" defer></script>'
-script='<script src="/assets/tsun-payment-method-choice.js?v=3" defer></script>'
+script='<script src="/assets/tsun-payment-method-choice.js?v=4" defer></script>'
 s=s.replace(legacy_script,script)
+s=s.replace('<script src="/assets/tsun-payment-method-choice.js?v=3" defer></script>',script)
 s=s.replace('<script src="/assets/tsun-payment-method-choice.js?v=2" defer></script>',script)
 if script not in s:
     if s.count('</body>')!=1:

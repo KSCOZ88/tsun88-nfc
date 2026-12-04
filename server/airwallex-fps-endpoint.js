@@ -29,16 +29,17 @@ function enabled(type){
 module.exports=async function(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const type=req.query?.paymentMethod??'fps';
- if(req.method==='GET')return res.status(200).json({enabled:enabled(type)});
+ if(req.method==='GET')return res.status(200).json({enabled:enabled(type),
+  ...(type==='wechatpay'?{mobileWebEnabled:enabled(type)&&process.env.AIRWALLEX_WECHAT_H5_ENABLED==='true'}:{})});
  if(method(req,res))return;
  if(req.headers.origin!=='https://www.8tsun8.com'&&req.headers.origin!=='https://8tsun8.com'){
   return res.status(403).json({error:'Open the 8TSUN8 checkout to pay.'});
  }
  try{
-  const {order,action,mobileOs}=parseBody(req);
+  const {order,action,mobileOs,paymentContext}=parseBody(req);
   if(action==='cancel'&&process.env.VERCEL_ENV==='production')return res.status(200).json(await cancel(order,type));
   if(!enabled(type))return res.status(403).json({error:'Direct QR payment is unavailable.'});
-  const {text,...result}=await prepare(order,type,mobileOs);
+  const {text,...result}=await prepare(order,type,mobileOs,paymentContext);
   if(text){
    const code=qrcode(0,'M');
    code.addData(text);

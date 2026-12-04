@@ -18,7 +18,8 @@
       "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
     },
     "api/airwallex-webhook.mjs": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
     },
     "api/stripe-webhook.js": {
       "maxDuration": 60,
@@ -31,9 +32,30 @@
       "maxDuration": 60
     },
     "api/paypal-paid-order-email.js": {
-      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}",
+      "maxDuration": 60
     },
     "api/paid-order-email.js": {
+      "maxDuration": 60,
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
+    },
+    "api/paypal-capture-order.js": {
+      "maxDuration": 60,
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
+    },
+    "api/paypal-create-order.js": {
+      "maxDuration": 60,
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
+    },
+    "api/paypal-order-status.js": {
+      "maxDuration": 60,
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
+    },
+    "api/paypal-retire-order.js": {
+      "maxDuration": 60,
+      "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
+    },
+    "api/order-notifications.js": {
       "maxDuration": 60,
       "includeFiles": "{server/print-assets/address-vintage.jpg,node_modules/@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff,node_modules/@embedpdf/fonts-tc/fonts/NotoSansHant-Regular.otf}"
     }

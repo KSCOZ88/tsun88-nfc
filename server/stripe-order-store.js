@@ -3,8 +3,8 @@ const {ensureProductionQueue,scheduleProductionSync}=require('./production-queue
 const {salesItems}=require('./merchant-sales');
 const {neon}=require('@neondatabase/serverless');
 const {createHash}=require('node:crypto');
-const {sendGmail}=require('./gmail-mailer');
-const {fail,stripeSession,expireStripeSession,verifyPaidSession,deliver}=require('./stripe-orders');
+const {fail,stripeSession,expireStripeSession,verifyPaidSession}=require('./stripe-orders');
+const notifications=require('./order-notifications');
 let schemaPromise;
 function db(){if(!process.env.DATABASE_URL)throw fail('订单数据库未配置',503);return neon(process.env.DATABASE_URL);}
 async function schema(sql){if(!schemaPromise)schemaPromise=(async()=>{
@@ -32,7 +32,7 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
  VALUES(${order.id},${String(order.customerEmail).toLowerCase()},${total.totalCents},${b},${JSON.stringify(s)}::jsonb,${JSON.stringify(previews||[])}::jsonb,${paymentMethod})
  ON CONFLICT DO NOTHING RETURNING merchant_order_id`;
  if(inserted.length)return {sql,order,total,fresh:true,attempt:1};
- const [existing]=await sql`SELECT email,amount_cents,order_binding,stripe_session_id,stripe_session_url,payment_method,checkout_attempt,status FROM tsun_stripe_orders WHERE merchant_order_id=${order.id}`;
+ const [existing]=await sql`SELECT email,amount_cents,order_binding,stripe_session_id,stripe_session_url,payment_method,checkout_attempt,status,order_snapshot,previews FROM tsun_stripe_orders WHERE merchant_order_id=${order.id}`;
  const emailChanged=existing&&existing.email!==String(order.customerEmail).toLowerCase();
  // A prepared on-site checkout has not collected payment. Allow its owner to correct the
  // email only after expiring that exact session; keep all other order bindings.
@@ -43,6 +43,7 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
  // Returning from Stripe may rehydrate design objects with different non-payment
  // fields/serialization. Reuse the immutable server snapshot; never replace the
  // original paid-order design with mutable browser content.
+ const requestedLanguage=order.language;
  const canonicalChanged=existing.order_binding!==b;
  if(canonicalChanged&&!editWalletEmail){
   if(!existing.stripe_session_id||order.stripeSessionId!==existing.stripe_session_id)
@@ -54,6 +55,7 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
      require('./stripe-orders').pricing(safeOrder).totalCents!==total.totalCents)
      throw fail('原訂單資料不一致，請聯絡商戶',409);
   order=safeOrder;previews=saved.previews||[];
+  order={...order,language:requestedLanguage};
  }
  if(existing.stripe_session_id&&existing.status==='pending'){
   const previousMethod=existing.payment_method||'card';
@@ -75,7 +77,7 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
        checkout_attempt=checkout_attempt+1,status='creating',
        email=CASE WHEN ${Boolean(editWalletEmail)} THEN ${String(order.customerEmail).toLowerCase()} ELSE email END,
        order_binding=CASE WHEN ${Boolean(editWalletEmail)} THEN ${b} ELSE order_binding END,
-       order_snapshot=CASE WHEN ${Boolean(editWalletEmail)} THEN jsonb_set(order_snapshot,'{customerEmail}',to_jsonb(${String(order.customerEmail)}::text)) ELSE order_snapshot END
+       order_snapshot=${JSON.stringify(snapshot(order))}::jsonb
    WHERE merchant_order_id=${order.id} AND stripe_session_id=${existing.stripe_session_id}
      AND status='pending'
    RETURNING checkout_attempt`;
@@ -87,26 +89,32 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
     payment_method=${paymentMethod},checkout_attempt=checkout_attempt+1,status='creating',
        email=CASE WHEN ${Boolean(editWalletEmail)} THEN ${String(order.customerEmail).toLowerCase()} ELSE email END,
        order_binding=CASE WHEN ${Boolean(editWalletEmail)} THEN ${b} ELSE order_binding END,
-       order_snapshot=CASE WHEN ${Boolean(editWalletEmail)} THEN jsonb_set(order_snapshot,'{customerEmail}',to_jsonb(${String(order.customerEmail)}::text)) ELSE order_snapshot END
+       order_snapshot=${JSON.stringify(snapshot(order))}::jsonb
     WHERE merchant_order_id=${order.id} AND status='cancelled' RETURNING checkout_attempt`;
   if(!changed.length)throw fail('付款狀態已變更，請重新整理',409);
   return {sql,order,total,fresh:true,attempt:changed[0].checkout_attempt};
  }
  if(existing.status==='paid')throw fail('该订单已付款，请勿重复付款',409);
+ if(existing.status==='creating'&&!existing.stripe_session_id&&existing.payment_method===paymentMethod&&existing.order_binding===b){
+  // Reuse the frozen payload after an interrupted create. Stripe's idempotency
+  // key also serializes concurrent retries; never advance an unknown attempt.
+  return {sql,order:existing.order_snapshot||order,total,attempt:existing.checkout_attempt||1,retrying:true};
+ }
  throw fail('Stripe 付款链接正在创建，请稍后刷新订单',409);
 }
 async function expireForAlternateProvider(order,sessionId){
  if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款編號無效',422);
  const sql=db();await schema(sql);
  const total=require('./stripe-orders').pricing(order),b=binding(order,total);
- const [existing]=await sql`SELECT merchant_order_id,email,amount_cents,order_binding,stripe_session_id,payment_method,status
+ const [existing]=await sql`SELECT merchant_order_id,email,amount_cents,order_binding,stripe_session_id,payment_method,status,checkout_attempt
  FROM tsun_stripe_orders WHERE merchant_order_id=${order.id}`;
  if(!existing||existing.amount_cents!==total.totalCents||
  (existing.email!==String(order.customerEmail||'').toLowerCase()&&
   !(['express_card','inline_card'].includes(existing.payment_method)&&existing.email===String(order.stripeSessionEmail||'').toLowerCase()))||
  existing.stripe_session_id!==sessionId)throw fail('訂單資料與 Stripe 付款記錄不符',409);
  if(existing.status==='paid')throw fail('原訂單已付款，不可再次支付',409);
- if(existing.status==='cancelled')return {retired:true};
+ const release=()=>require('./payment-attempt-lock').releasePaymentAttempt(sql,{orderId:order.id,provider:'stripe',attemptId:'stripe:'+(existing.checkout_attempt||1)});
+ if(existing.status==='cancelled'){await release();return {retired:true};}
  if(existing.status!=='pending')throw fail('付款會話仍在建立中，請稍後重試',409);
  const session=await stripeSession(sessionId);
  if(session.status==='open'){
@@ -117,19 +125,19 @@ async function expireForAlternateProvider(order,sessionId){
  WHERE merchant_order_id=${order.id} AND status='pending' AND stripe_session_id=${sessionId}
  RETURNING merchant_order_id`;
  if(!updated.length)throw fail('付款狀態已變更，請重新核對',409);
+ await release();
  return {retired:true};
 }
 async function complete(lease,session){const rows=await lease.sql`UPDATE tsun_stripe_orders SET stripe_session_id=${session.id},stripe_session_url=${session.url||null},status='pending'
- WHERE merchant_order_id=${lease.order.id} AND status='creating' AND stripe_session_id IS NULL RETURNING merchant_order_id`;if(!rows.length)throw fail('Stripe 付款链接保存失败，请联系客服核查，不要重复付款',503);}
+ WHERE merchant_order_id=${lease.order.id} AND checkout_attempt=${lease.attempt||1}
+ AND ((status='creating' AND stripe_session_id IS NULL) OR (status='pending' AND stripe_session_id=${session.id}))
+ RETURNING merchant_order_id`;if(!rows.length)throw fail('Stripe 付款链接保存失败，请联系客服核查，不要重复付款',503);}
 async function abort(lease){if(!lease.fresh)return;if((lease.attempt||1)>1){await lease.sql`UPDATE tsun_stripe_orders SET status='cancelled' WHERE merchant_order_id=${lease.order.id} AND status='creating' AND stripe_session_id IS NULL`;return;}await lease.sql`DELETE FROM tsun_stripe_orders WHERE merchant_order_id=${lease.order.id} AND status='creating' AND stripe_session_id IS NULL`;}
 async function enqueue(eventId,sessionId){if(!/^[A-Za-z0-9_-]{6,130}$/.test(eventId)||!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId))throw fail('Stripe webhook identifiers invalid');const sql=db();await schema(sql);await sql`INSERT INTO tsun_stripe_webhook_events(event_id,stripe_session_id) VALUES(${eventId},${sessionId}) ON CONFLICT(event_id) DO NOTHING`;}
-async function deliverStage(order,sessionId,stage,previews,attachments=[]){const sql=db();await schema(sql);await sql`INSERT INTO tsun_stripe_mail(merchant_order_id,stage) VALUES(${order.id},${stage}) ON CONFLICT DO NOTHING`;const [claim]=await sql`UPDATE tsun_stripe_mail SET processing_until=now()+interval '4 minutes'
- WHERE merchant_order_id=${order.id} AND stage=${stage} AND (processing_until IS NULL OR processing_until<now())
- AND (customer_sent=false OR (stage='order_completed' AND merchant_sent=false))
- RETURNING customer_sent,merchant_sent`;
- if(!claim){const [prior]=await sql`SELECT customer_sent,merchant_sent FROM tsun_stripe_mail WHERE merchant_order_id=${order.id} AND stage=${stage}`;return {customerSent:!!prior?.customer_sent,merchantSent:!!prior?.merchant_sent,alreadyHandled:true,pending:!prior?.customer_sent||(stage==='order_completed'&&!prior?.merchant_sent)};}
- try{const result=await deliver(stage,order,previews||[],attachments||[],{skipCustomer:claim.customer_sent,skipMerchant:claim.merchant_sent});const customerSent=!!(claim.customer_sent||result.customerSent),merchantSent=!!(claim.merchant_sent||result.merchantSent);await sql`UPDATE tsun_stripe_mail SET customer_sent=${customerSent},merchant_sent=${merchantSent},processing_until=NULL WHERE merchant_order_id=${order.id} AND stage=${stage}`;if(!customerSent||(stage==='order_completed'&&!merchantSent))throw fail('邮件未全部发送，请重试',503);return {customerSent,merchantSent};}
- catch(error){await sql`UPDATE tsun_stripe_mail SET processing_until=NULL WHERE merchant_order_id=${order.id} AND stage=${stage}`;throw error;}
+async function deliverStage(order,sessionId,stage,previews,attachments=[]){
+ const sql=db();await schema(sql);
+ return notifications.submitNotification({provider:'stripe',paymentId:sessionId,stage,order,
+  previews:previews||[],attachments,sql});
 }
 async function processEvent(eventId){const sql=db();await schema(sql);const [evt]=await sql`UPDATE tsun_stripe_webhook_events SET processing_until=now()+interval '3 minutes',attempts=attempts+1
  WHERE event_id=${eventId} AND processed_at IS NULL AND (processing_until IS NULL OR processing_until<now()) RETURNING stripe_session_id`;if(!evt)return {status:'handled-or-busy'};

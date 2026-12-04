@@ -4,6 +4,39 @@ const {createHmac,timingSafeEqual}=require('node:crypto');
 const providers=new Set(['airwallex','stripe','paypal']);
 const lifetime=48*60*60*1000;
 const fail=()=>Object.assign(new Error('The checkout return link is invalid or has expired.'),{status:401});
+let attemptSchemaPromise;
+const unavailable=()=>Object.assign(new Error('Checkout recovery is temporarily unavailable.'),{status:503});
+function attemptTime(startedAt,now=Date.now()){
+ if(!Number.isSafeInteger(startedAt)||startedAt<0||startedAt>now)throw unavailable();
+ if(startedAt+lifetime<=now)throw Object.assign(new Error('This checkout attempt has expired. Cancel it and start a new payment.'),{status:409,code:'CHECKOUT_ATTEMPT_EXPIRED'});
+ return startedAt;
+}
+async function startAttempt(sql,provider,orderId,attemptKey){
+ if(!providers.has(provider)||!/^[-\w]{1,100}$/.test(orderId||'')||
+    typeof attemptKey!=='string'||!/^[\w:.-]{1,200}$/.test(attemptKey))throw fail();
+ if(typeof sql!=='function')throw unavailable();
+ let row;
+ try{
+  // This row survives provider retries and order-store abort/reinsert paths.
+  // Its timestamp comes from PostgreSQL, never from the browser's order date.
+  if(!attemptSchemaPromise)attemptSchemaPromise=sql.transaction([
+   sql`SELECT pg_advisory_xact_lock(8828, 11)`,
+   sql`CREATE TABLE IF NOT EXISTS tsun_checkout_return_attempts (
+    provider TEXT NOT NULL,merchant_order_id TEXT NOT NULL,attempt_key TEXT NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY(provider,merchant_order_id,attempt_key)
+   )`
+  ]).catch(error=>{attemptSchemaPromise=null;throw error;});
+  await attemptSchemaPromise;
+  [row]=await sql`INSERT INTO tsun_checkout_return_attempts(provider,merchant_order_id,attempt_key)
+   VALUES(${provider},${orderId},${attemptKey})
+   ON CONFLICT(provider,merchant_order_id,attempt_key) DO UPDATE
+    SET started_at=tsun_checkout_return_attempts.started_at
+   RETURNING started_at`;
+ }catch{throw unavailable();}
+ const startedAt=row?.started_at instanceof Date?row.started_at.getTime():Date.parse(row?.started_at||'');
+ return attemptTime(startedAt);
+}
 function secret(provider){
  const live=process.env.VERCEL_ENV==='production';
  const names={airwallex:live?'AIRWALLEX_API_KEY':'AIRWALLEX_SANDBOX_API_KEY',stripe:'STRIPE_SECRET_KEY',paypal:live?'PAYPAL_CLIENT_SECRET':'PAYPAL_SANDBOX_CLIENT_SECRET'};
@@ -29,14 +62,10 @@ function verify(token,provider,orderId,now=Date.now()){
  if(data.provider!==provider||data.orderId!==orderId||!Number.isSafeInteger(data.expires)||data.expires<=now||data.expires>now+lifetime)throw fail();
  return data;
 }
-function forOrder(provider,order,result='success'){
- // Keep the provider idempotency payload stable when the creation request retries.
- // Use a date bucket, capped by the server clock, so a fast customer clock cannot
- // create an unusable (or arbitrarily long-lived) capability.
- const created=Date.parse(order.createdAt||'');
- const day=86400000,today=Math.floor(Date.now()/day)*day;
- const issued=Number.isFinite(created)?Math.min(Math.floor(created/day)*day,today):today;
- return url(provider,order.id,result,issued);
+function forOrder(provider,order,result='success',attemptStartedAt){
+ // Require the persisted server-side attempt timestamp. A retry must send the
+ // same signed URL to its provider, even after midnight or a browser clock edit.
+ return url(provider,order.id,result,attemptTime(attemptStartedAt));
 }
 function url(provider,orderId,result='success',now=Date.now()){
  const params=new URLSearchParams({[provider==='airwallex'?'recover':provider+'_return']:provider==='airwallex'?'1':result,order_id:orderId,checkout_token:issue(provider,orderId,now)});
@@ -99,4 +128,4 @@ async function recover(provider,orderId,token){
  else rows=await sql`SELECT order_snapshot,payment_status,paypal_order_id FROM tsun_paypal_orders WHERE merchant_order_id=${orderId}`;
  return restore(provider,rows[0],orderId);
 }
-module.exports={issue,verify,url,forOrder,restore,recover};
+module.exports={issue,verify,url,forOrder,startAttempt,restore,recover};

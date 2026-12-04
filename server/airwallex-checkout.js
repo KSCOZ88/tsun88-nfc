@@ -86,19 +86,29 @@ console.error('[Airwallex Checkout Error]', {
   return body;
 }
 function expectedMeta(s){return {order_id:s.orderId,order_binding:s.binding,item_count:String(s.itemCount),decor_count:String(s.decorCount),total_cents:String(s.totalCents)};}
-async function createSession(config,req,order,attempt){
+async function createSession(config,req,order,attempt,sql){
   const s=summary(order);
   if(s.orderId.length>64)throw fail('Invalid order number.');
   const requestId=createHash('sha256').update(JSON.stringify(['unionpay',s.binding,attempt])).digest('hex');
+  const checkoutSql=sql||require('./airwallex-order-store').db();
+  const [stored]=await checkoutSql`SELECT order_snapshot->>'language' AS language FROM tsun_airwallex_orders
+    WHERE merchant_order_id=${s.orderId} AND order_binding=${s.binding} AND fps_attempt=${attempt}
+    AND payment_kind='unionpay' AND status='creating'`;
+  if(!stored)throw fail('The active checkout has changed. Please reopen the order.',409);
+  const returns=require('./checkout-return');
+  const startedAt=await returns.startAttempt(checkoutSql,'airwallex',s.orderId,config.mode+':'+requestId);
+  const returnUrl=returns.forOrder('airwallex',order,'success',startedAt);
+  // A language toggle during a retry cannot change the body for this request ID.
+  // begin() stores the current order language again when a new attempt starts.
+  const locale=['zh-Hant','zh-HK'].includes(stored.language)?'zh-HK':'en';
   const lineItems=[{price:{currency:'HKD',unit_amount:299,pricing_model:'PER_UNIT',product:{name:'8TSUN8 NFC Pet Tag'}},quantity:s.itemCount}];
   if(s.decorCount)lineItems.push({price:{currency:'HKD',unit_amount:3,pricing_model:'PER_UNIT',product:{name:'8TSUN8 Tag Charms'}},quantity:s.decorCount});
   const data=await request(config,sessionPath+'create','POST',{
-    account_id:config.accountId,request_id:requestId,mode:'PAYMENT',ui_mode:'HOSTED',currency:'HKD',
+    account_id:config.accountId,request_id:requestId,mode:'PAYMENT',ui_mode:'HOSTED',currency:'HKD',locale,
     line_items:lineItems,metadata:expectedMeta(s),customer_data:{email:s.email,country_code:'HK',type:'INDIVIDUAL'},
     payment_intent_data:{merchant_order_id:s.orderId},
     payment_options:{auto_capture:true,payment_method_save:{mode:'DISABLED'},payment_method_types:['card'],allowed_card_networks:['unionpay']},
-    success_url:require('./checkout-return').forOrder('airwallex',order),
-    back_url:require('./checkout-return').forOrder('airwallex',order)
+    success_url:returnUrl,back_url:returnUrl
   });
   if(typeof data.id!=='string'||!sessionIdPattern.test(data.id))throw fail('Airwallex 没有返回有效订单编号',502);
   checkSession(config,data,data.id,s);

@@ -5,12 +5,17 @@ const assert = require('node:assert/strict');
 const {PNG} = require('pngjs');
 const checkout = require('../server/airwallex-checkout');
 const store = require('../server/airwallex-order-store');
+const locks = require('../server/payment-attempt-lock');
+locks.ensurePaymentLocks=async()=>{};
+locks.claimPaymentAttempt=async()=>({state:'active'});
+locks.paidAttemptQuery=async()=>[];
 
 process.env.VERCEL_ENV = 'production';
 process.env.AIRWALLEX_PAYMENT_LINKS_ENABLED = 'true';
 process.env.AIRWALLEX_API_KEY = 'fake-test-key';
 process.env.AIRWALLEX_CLIENT_ID = 'fake-test-client';
 process.env.AIRWALLEX_ACCOUNT_ID = 'acct_fake_test';
+process.env.AIRWALLEX_WECHAT_H5_ENABLED = 'true';
 
 const order = {id:'TS-TEST-MOBILE', customerEmail:'test@example.com', items:[{decorItems:{front:[],back:[]}}]};
 const intentId = 'int_FAKE_012345';
@@ -22,13 +27,21 @@ const wechatUrl = 'https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_i
 const qrAction = {type:'render_qrcode', qrcode:'synthetic payment reference'};
 
 let fixture;
-store.begin = async currentOrder => ({
- s:checkout.summary(currentOrder), attempt:0, existing:fixture.stored,
- sql:async (strings, ...values) => {
-  assert.match(strings.join(''),/UPDATE tsun_airwallex_orders SET fps_qr=/);
+async function walletSql(strings,...values){
+  const query=strings.join('');
+  if(query.includes('pg_advisory_xact_lock'))return [];
+  if(query.includes('CREATE TABLE IF NOT EXISTS tsun_checkout_return_attempts'))return [];
+  if(query.includes('INSERT INTO tsun_checkout_return_attempts')){
+   fixture.startedAt??=new Date().toISOString();
+   return [{started_at:fixture.startedAt}];
+  }
+  assert.match(query,/UPDATE tsun_airwallex_orders SET fps_qr=/);
   fixture.stored.fps_qr = JSON.parse(values[0]);
   return [{fps_qr:fixture.stored.fps_qr}];
- }
+}
+walletSql.transaction=async queries=>Promise.all(queries);
+store.begin = async currentOrder => ({
+ s:checkout.summary(currentOrder), attempt:0, existing:fixture.stored,sql:walletSql
 });
 store.complete = async (_lease, link) => {fixture.stored = {payment_link_id:link.paymentLinkId};};
 
@@ -50,6 +63,7 @@ function mockProvider(type, {url=alipayUrl, rejectMobile, statusAfterRejection, 
    assert.equal(body.amount,299);
    if(type==='fps')assert.equal(body.return_url,undefined);
    else{const u=new URL(body.return_url);assert.equal(u.origin+u.pathname+'?recover=1&order_id='+u.searchParams.get('order_id'),returnUrl);require('../server/checkout-return').verify(u.searchParams.get('checkout_token'),'airwallex',order.id);}
+   intent.return_url=body.return_url;
    return Response.json(intent);
   }
   if(path.endsWith('/confirm')){
@@ -101,6 +115,62 @@ test('desktop wallet and mobile FPS preserve the existing QR method',async()=>{
   const provider=mockProvider(type);
   assert.equal((await prepare(order,type,os)).text,qrAction.qrcode);
   assert.deepEqual(provider.calls.find(call=>call.path.endsWith('/confirm')).body.payment_method[type],{flow});
+ }
+});
+
+test('WeChat H5 stays off by default and unapproved mobile shoppers receive QR directly',async()=>{
+ const before=process.env.AIRWALLEX_WECHAT_H5_ENABLED;
+ try{
+  for(const setting of [undefined,'false','TRUE']){
+   if(setting===undefined)delete process.env.AIRWALLEX_WECHAT_H5_ENABLED;
+   else process.env.AIRWALLEX_WECHAT_H5_ENABLED=setting;
+   const provider=mockProvider('wechatpay',{url:wechatUrl});
+   const result=await prepare(order,'wechatpay','ios','browser');
+   assert.equal(result.text,qrAction.qrcode);
+   assert.equal(result.redirectUrl,undefined);
+   assert.deepEqual(provider.calls.filter(call=>call.path.endsWith('/confirm')).map(call=>call.body.payment_method.wechatpay),[{flow:'qrcode'}]);
+  }
+ }finally{process.env.AIRWALLEX_WECHAT_H5_ENABLED=before;}
+});
+
+test('approved WeChat H5 uses an external mobile browser and never the WeChat browser',async()=>{
+ const requestIds=[];
+ for(const [context,flow] of [['browser','mobile_web'],['wechat','qrcode']]){
+  const provider=mockProvider('wechatpay',{url:wechatUrl});
+  const result=await prepare(order,'wechatpay','android',context);
+  const confirms=provider.calls.filter(call=>call.path.endsWith('/confirm'));
+  assert.deepEqual(confirms.map(call=>call.body.payment_method.wechatpay.flow),[flow]);
+  requestIds.push(confirms[0].body.request_id);
+  assert.equal(Boolean(result.redirectUrl),context==='browser');
+ }
+ assert.notEqual(requestIds[0],requestIds[1]);
+});
+
+test('an interrupted H5 response cannot create another action when approval is later disabled',async()=>{
+ const provider=mockProvider('wechatpay',{url:wechatUrl});
+ await prepare(order,'wechatpay','ios','browser');
+ // Simulate a process interruption after the provider accepted H5 but before
+ // the website stored the action. The provider still reports an active action.
+ delete provider.stored.fps_qr;
+ const before=process.env.AIRWALLEX_WECHAT_H5_ENABLED;
+ delete process.env.AIRWALLEX_WECHAT_H5_ENABLED;
+ try{
+  const result=await prepare(order,'wechatpay','ios','browser');
+  assert.equal(result.pending,true);
+  assert.equal(result.redirectUrl,undefined);
+  assert.equal(result.text,undefined);
+  assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
+ }finally{process.env.AIRWALLEX_WECHAT_H5_ENABLED=before;}
+});
+
+test('an old PaymentIntent cannot refresh a QR or H5 action with an expired provider return URL',async()=>{
+ for(const type of ['alipayhk','wechatpay']){
+  const provider=mockProvider(type,{url:type==='wechatpay'?wechatUrl:alipayUrl});
+  await prepare(order,type,'ios','browser');
+  provider.stored.fps_qr.expiresAt=Date.now()-1;
+  provider.intent.return_url=require('../server/checkout-return').url('airwallex',order.id,'success',Date.now()-49*3600000);
+  await assert.rejects(prepare(order,type,'ios','browser'),{status:409,code:'CHECKOUT_ATTEMPT_EXPIRED'});
+  assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
  }
 });
 

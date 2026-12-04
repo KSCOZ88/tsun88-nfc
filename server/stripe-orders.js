@@ -72,16 +72,27 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
  locale=checkoutLocale(locale);
  order.language=locale==='zh-HK'?'zh-Hant':'en';
  assertCheckoutEnvironment();
- const total=pricing(order),email=String(order.customerEmail||'').trim();
+ const total=pricing(order);let email=String(order.customerEmail||'').trim();
  if(!/^[\w-]{1,100}$/.test(order.id||''))throw fail('订单号无效');
  if(!emailValid(email))throw fail('请填写有效邮箱');
  if(custom&&!walletKey())throw fail('On-site checkout is unavailable',503);
  if(custom&&!walletOrigins.has(req?.origin))throw fail('Unsupported checkout origin',403);
  const walletDomain=express?await ensureWalletDomain(req?.origin):undefined;
  const store=require('./stripe-order-store');
+ const paymentLocks=require('./payment-attempt-lock');
+ await paymentLocks.assertPaymentProviderAvailable(store.db(),{orderId:order.id,provider:'stripe'});
  const lease=await store.begin(order,previews,total,paymentMethod,Boolean(req?.switchPaymentMethod));
  order=lease.order;
- const success=require('./checkout-return').forOrder('stripe',order,'success');
+ email=String(order.customerEmail||'').trim();
+ const attempt=lease.attempt||lease.existing?.checkout_attempt||1;
+ try{
+  await paymentLocks.claimPaymentAttempt(lease.sql,{orderId:order.id,provider:'stripe',attemptId:'stripe:'+attempt,
+   replaceOwnActive:Boolean(lease.fresh&&attempt>1)});
+ }catch(error){if(lease.fresh)await store.abort(lease).catch(()=>{});throw error;}
+ const returns=require('./checkout-return');
+ const startedAt=await returns.startAttempt(lease.sql,'stripe',order.id,'stripe:'+attempt);
+ const success=returns.forOrder('stripe',order,'success',startedAt);
+ locale=order.language==='zh-Hant'?'zh-HK':'en';
  function result(session){
   const payment=custom?{clientSecret:session.client_secret,...(express?{walletDomain}:{}),returnUrl:success+'&session_id='+encodeURIComponent(session.id)}:{url:session.url};
   return {id:session.id,...payment,totalCents:total.totalCents,language:order.language};
@@ -101,7 +112,7 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
   form.set('return_url',returnUrl);
  }else{
   form.set('success_url',returnUrl);
-  form.set('cancel_url',require('./checkout-return').forOrder('stripe',order,'cancelled'));
+  form.set('cancel_url',returns.forOrder('stripe',order,'cancelled',startedAt));
  }
  form.set('adaptive_pricing[enabled]','false');
  form.set('payment_method_types[0]',stripeMethod);
@@ -117,13 +128,14 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
  let session;
  try{
   session=await stripeRequest('checkout/sessions',{method:'POST',headers:{
-   'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'tsun88-checkout-'+order.id+'-'+String(lease.attempt||1),
+   'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'tsun88-checkout-'+order.id+'-'+String(attempt),
    ...(custom?{'Stripe-Version':walletVersion}:{})
   },body:form});
   if(!session.id||!(custom?session.client_secret:session.url))throw fail('Stripe checkout could not be opened',502);
   await store.complete(lease,session);
  }catch(error){
-  if(!session)await store.abort(lease).catch(()=>{});
+  // The provider may have created the session before a network/DB failure.
+  // Retain the exact attempt and idempotency key so a retry recovers that session.
   throw error;
  }
  return result(session);
