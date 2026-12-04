@@ -286,7 +286,7 @@ const englishLabels = {
 const profileCopy = {
   en: {
     title: name => name + '’s pet profile',
-    found: name => '⚠️ I found ' + name + ' · Contact the owner',
+    found: (name, canCall) => '⚠️ I found ' + name + (canCall ? ' · Call the owner' : ' · View emergency contacts'),
     pet: 'Pet',
     photo: 'Pet photo',
     empty: 'Not provided',
@@ -299,7 +299,7 @@ const profileCopy = {
   },
   'zh-Hant': {
     title: name => name + ' 的寵物檔案',
-    found: name => '⚠️ 我找到了 ' + name + '，點此聯絡主人',
+    found: (name, canCall) => '⚠️ 我找到了 ' + name + (canCall ? '，致電主人' : '，查看緊急聯絡資料'),
     pet: '寵物',
     photo: '寵物照片',
     empty: '未填寫',
@@ -356,13 +356,17 @@ function applyProfile(data) {
     const value = displayValue(fieldMap[el.dataset.field], data[fieldMap[el.dataset.field]], copy);
     el.textContent = value || copy.empty;
     if (el.dataset.tel) {
-      if (value) el.href = 'tel:' + value.replace(/[^+\d]/g, '');
+      const number = value.normalize('NFKC').replace(/[\s().-]/g, '');
+      if (/^\+?\d+$/.test(number)) el.href = 'tel:' + number;
       else el.removeAttribute('href');
     }
   });
   document.title = copy.title(name);
   document.getElementById('heroTitle').textContent = '🐾 ' + document.title;
-  document.getElementById('lostAction').textContent = copy.found(name);
+  const ownerTel = document.querySelector('[data-tel="phone1"]').getAttribute('href');
+  const lostAction = document.getElementById('lostAction');
+  lostAction.href = ownerTel || '#emergency';
+  lostAction.textContent = copy.found(name, Boolean(ownerTel));
   document.getElementById('tagColor').textContent = clean(data.coat_marks) || copy.noCoat;
   document.getElementById('tagGender').textContent = displayValue('gender', data.gender, copy) || copy.noGender;
   document.getElementById('tagNeutered').textContent = displayValue('neutered', data.neutered, copy) || copy.noNeutered;
