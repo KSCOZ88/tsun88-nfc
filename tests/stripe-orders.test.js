@@ -97,7 +97,7 @@ test('Payment switch reuses original stored design instead of trusting rehydrate
  assert.match(store,/order=safeOrder;previews=saved\.previews/);
  assert.match(store,/previous\.status==='open'/);
  assert.match(store,/expireStripeSession\(existing\.stripe_session_id\)/);
- assert.match(service,/order=lease\.order;if\(lease\.existing\)/);
+ assert.match(service,/order=lease\.order;[\s\S]*?if\(lease\.existing\)/);
 });
 test('Stripe Back and cancellation restore saved email state before rendering checkout',()=>{
  const {readFileSync}=require('node:fs'),{join}=require('node:path');
@@ -113,4 +113,73 @@ test('Checkout stays in HKD and disables local currency conversion',()=>{
  assert.match(src,/form\.set\('line_items\[0\]\[price_data\]\[currency\]','hkd'\)/);
  assert.match(src,/form\.set\('line_items\[1\]\[price_data\]\[currency\]','hkd'\)/);
  assert.match(src,/String\(session\.currency\)\.toLowerCase\(\)!=='hkd'/);
+});
+
+test('custom wallet Checkout binds the signed return, order email and HKD price; hosted cards keep their URL',async t=>{
+ const store=require('../server/stripe-order-store');
+ const key=process.env.STRIPE_SECRET_KEY,pk=process.env.STRIPE_PUBLISHABLE_KEY;
+ const env=process.env.VERCEL_ENV;
+ process.env.STRIPE_SECRET_KEY='sk_live_example';process.env.STRIPE_PUBLISHABLE_KEY='pk_live_example';process.env.VERCEL_ENV='production';
+ t.after(()=>{for(const [name,value] of Object.entries({STRIPE_SECRET_KEY:key,STRIPE_PUBLISHABLE_KEY:pk,VERCEL_ENV:env})){
+  if(value===undefined)delete process.env[name];else process.env[name]=value;
+ }});
+ const order={id:'test-wallet',customerEmail:'shopper@example.com',items:[{decorItems:{front:[{}],back:[]}}]};
+ let form,session,previous;
+ t.mock.method(store,'begin',async order=>({order,fresh:true,attempt:1,...previous}));
+ t.mock.method(store,'complete',async()=>{});
+ t.mock.method(global,'fetch',async(url,opt)=>{
+  if(url.includes('payment_method_domains?'))return Response.json({data:[{domain_name:'www.8tsun8.com',enabled:true}]});
+  form=opt.body;
+  const custom=form.get('ui_mode')==='custom';
+  if(custom)assert.equal(opt.headers['Stripe-Version'],'2025-09-30.clover');
+  session={id:'cs_live_unit',client_reference_id:order.id,url:custom?null:'https://checkout.stripe.com/test',
+   client_secret:custom?'mock_browser_session_secret':null};
+  return Response.json(session);
+ });
+ const args=[{origin:'https://www.8tsun8.com'},order,[],'zh-Hant','express_card'];
+ const res=await stripe.createSession(...args);
+ assert.equal(form.get('payment_method_types[0]'),'card');assert.equal(form.get('locale'),'zh-HK');
+ assert.equal(form.get('line_items[0][price_data][currency]'),'hkd');assert.equal(res.totalCents,30200);
+ assert.ok(!form.has('success_url')&&!form.has('cancel_url'));
+ assert.ok(form.get('return_url').includes('checkout_token='));
+ assert.ok(res.returnUrl.endsWith('session_id=cs_live_unit'));assert.equal(res.clientSecret,session.client_secret);
+ const paid={...session,payment_status:'paid',amount_total:30200,currency:'hkd',
+  customer_details:{email:'wallet-payer@example.com'},metadata:{order_id:order.id,item_count:'1',decor_count:'1',
+   wallet_order_email_hash:form.get('metadata[wallet_order_email_hash]')}};
+ assert.equal(stripe.verifyPaidSession(paid,order).totalCents,30200);
+ assert.throws(()=>stripe.verifyPaidSession(paid,{...order,customerEmail:'other@example.com'}));
+ previous={existing:{stripe_session_id:session.id},session};assert.deepEqual(await stripe.createSession(...args),res);
+ previous=undefined;
+ const hosted=await stripe.createSession({},order);
+ assert.ok(form.has('success_url')&&form.has('cancel_url'));assert.ok(!hosted.clientSecret);
+ assert.equal(hosted.url,session.url);
+ delete process.env.STRIPE_PUBLISHABLE_KEY;
+ assert.equal(stripe.walletConfig().publishableKey,null);await assert.rejects(()=>stripe.createSession(...args),{status:503});
+ assert.ok((await stripe.createSession({},order)).url);
+});
+
+test('native Apple Pay and Google Pay confirm once on the selected wallet and recover through the signed return',async()=>{
+ const {mountWallet}=await import('../assets/tsun-express-wallet.mjs');
+ for(const [option,eventType] of [['applePay','apple_pay'],['googlePay','google_pay']]){
+  const events={},session={clientSecret:'test',returnUrl:'https://www.8tsun8.com/?stripe_return=success'};
+  let ready=0,verified,submitted=0,alive=true,failed=0,unavailable=0,destroyed=false;
+  const checkout={createExpressCheckoutElement(options){
+   assert.equal(options.paymentMethods[option],'auto');
+   assert.equal(options.paymentMethods[option==='applePay'?'googlePay':'applePay'],'never');
+   return {on:(type,fn)=>events[type]=fn,mount(){},destroy(){destroyed=true;}};
+  },loadActions:async()=>({type:'success',actions:{confirm:async({expressCheckoutConfirmEvent})=>{
+   assert.equal(expressCheckoutConfirmEvent.expressPaymentType,eventType);submitted++;return {type:'success'};
+  }}})};
+  const dispose=mountWallet({initCheckout:()=>checkout},session,option,{},{
+   ready(){ready++;},unavailable(){unavailable++;},busy(){},current:()=>alive,verify(url){verified=url;}
+  });
+  events.ready({availablePaymentMethods:{[option]:true}});await Promise.resolve();
+  assert.equal(ready,1);
+  await events.confirm({expressPaymentType:eventType,paymentFailed(){failed++;}});
+  assert.equal(verified,session.returnUrl);assert.equal(submitted,1);assert.equal(failed,0);
+  alive=false;await events.confirm({expressPaymentType:eventType,paymentFailed(){failed++;}});
+  assert.equal(failed,1);assert.equal(submitted,1);
+  events.ready({availablePaymentMethods:null});assert.equal(unavailable,1);
+  dispose();assert.ok(destroyed);
+ }
 });

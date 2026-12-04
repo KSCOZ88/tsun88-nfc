@@ -38,10 +38,103 @@ function assertCheckoutEnvironment(){
  config();
 }
 async function stripeRequest(path,options={}){const key=config();const response=await fetch('https://api.stripe.com/v1/'+path,{...options,headers:{Authorization:'Bearer '+key,...(options.headers||{})}});const result=await response.json().catch(()=>({}));if(!response.ok)throw fail(result.error?.message||'Stripe 请求失败',502);return result;}
-async function createSession(req,order,previews=[],locale='en',paymentMethod='card'){paymentMethod=checkoutPaymentMethod(paymentMethod);locale=locale==='zh-Hant'||locale==='zh-HK'?'zh-HK':'en';order.language=locale==='zh-HK'?'zh-Hant':'en';assertCheckoutEnvironment();const total=pricing(order),email=String(order.customerEmail||'').trim();if(!/^[\w-]{1,100}$/.test(order.id||''))throw fail('订单号无效');if(!emailValid(email))throw fail('请填写有效邮箱');const store=require('./stripe-order-store');const lease=await store.begin(order,previews,total,paymentMethod,Boolean(req&&req.switchPaymentMethod));order=lease.order;if(lease.existing)return {id:lease.existing.stripe_session_id,url:lease.existing.stripe_session_url,totalCents:total.totalCents,language:order.language};const form=new URLSearchParams({mode:'payment',success_url:require('./checkout-return').forOrder('stripe',order,'success')+'&session_id={CHECKOUT_SESSION_ID}',cancel_url:require('./checkout-return').forOrder('stripe',order,'cancelled'),customer_email:email,client_reference_id:order.id,locale:checkoutLocale(locale),'metadata[order_id]':order.id,'metadata[item_count]':String(total.itemCount),'metadata[decor_count]':String(total.decorCount),'payment_intent_data[metadata][order_id]':order.id});form.set('adaptive_pricing[enabled]','false');form.set('payment_method_types[0]',paymentMethod);if(paymentMethod==='wechat_pay')form.set('payment_method_options[wechat_pay][client]','web');form.set('line_items[0][quantity]',String(total.itemCount));form.set('line_items[0][price_data][currency]','hkd');form.set('line_items[0][price_data][unit_amount]','29900');form.set('line_items[0][price_data][product_data][name]',order.language==='zh-Hant'?'8TSUN8 NFC 寵物狗牌':'8TSUN8 Smart Pet Tag');if(total.decorCount){form.set('line_items[1][quantity]',String(total.decorCount));form.set('line_items[1][price_data][currency]','hkd');form.set('line_items[1][price_data][unit_amount]','300');form.set('line_items[1][price_data][product_data][name]',order.language==='zh-Hant'?'狗牌裝飾':'Pet Tag Decorations');}let session=null;try{session=await stripeRequest('checkout/sessions',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'tsun88-checkout-'+order.id+'-'+String(lease.attempt||1)},body:form});if(!session.id||!session.url)throw fail('Stripe 未返回付款链接',502);await store.complete(lease,session);}catch(error){if(!session)await store.abort(lease).catch(()=>{});throw error;}return {id:session.id,url:session.url,totalCents:total.totalCents,language:order.language};}
+const walletVersion='2025-09-30.clover';
+const walletOrigins=new Set(['https://www.8tsun8.com','https://8tsun8.com']);
+const walletDomains=new Map();
+function walletKey(){
+ const key=String(process.env.STRIPE_PUBLISHABLE_KEY||'').trim();
+ return /^pk_live_[A-Za-z0-9]+$/.test(key)?key:null;
+}
+function walletConfig(){return {publishableKey:process.env.VERCEL_ENV==='preview'?null:walletKey()};}
+async function ensureWalletDomain(origin){
+ if(!walletOrigins.has(origin))throw fail('Unsupported wallet origin',403);
+ const domain=new URL(origin).hostname;
+ if(!walletDomains.has(domain)){
+  const task=(async()=>{
+   const list=await stripeRequest('payment_method_domains?'+new URLSearchParams({domain_name:domain,limit:'1'}));
+   const methodDomain=list.data?.find(item=>item.domain_name===domain)||await stripeRequest('payment_method_domains',{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({domain_name:domain})
+   });
+   if(!methodDomain.enabled)throw fail('The wallet domain is disabled in Stripe',503);
+  })().catch(error=>{walletDomains.delete(domain);throw error;});
+  walletDomains.set(domain,task);
+ }
+ await walletDomains.get(domain);
+}
+async function createSession(req,order,previews=[],locale='en',paymentMethod='card'){
+ const express=paymentMethod==='express_card';
+ const stripeMethod=checkoutPaymentMethod(express?'card':paymentMethod);
+ locale=checkoutLocale(locale);
+ order.language=locale==='zh-HK'?'zh-Hant':'en';
+ assertCheckoutEnvironment();
+ const total=pricing(order),email=String(order.customerEmail||'').trim();
+ if(!/^[\w-]{1,100}$/.test(order.id||''))throw fail('订单号无效');
+ if(!emailValid(email))throw fail('请填写有效邮箱');
+ if(express){
+  if(!walletKey())throw fail('Express wallet checkout is unavailable',503);
+  await ensureWalletDomain(req?.origin);
+ }
+ const store=require('./stripe-order-store');
+ const lease=await store.begin(order,previews,total,paymentMethod,Boolean(req?.switchPaymentMethod));
+ order=lease.order;
+ const success=require('./checkout-return').forOrder('stripe',order,'success');
+ function result(session){
+  const payment=express?{clientSecret:session.client_secret,returnUrl:success+'&session_id='+encodeURIComponent(session.id)}:{url:session.url};
+  return {id:session.id,...payment,totalCents:total.totalCents,language:order.language};
+ }
+ if(lease.existing){
+  if(!express)return result({id:lease.existing.stripe_session_id,url:lease.existing.stripe_session_url});
+  if(!lease.session?.client_secret||lease.session.client_reference_id!==order.id)throw fail('Unable to resume this wallet checkout',409);
+  return result(lease.session);
+ }
+ const form=new URLSearchParams({mode:'payment',customer_email:email,client_reference_id:order.id,locale,
+  'metadata[order_id]':order.id,'metadata[item_count]':String(total.itemCount),'metadata[decor_count]':String(total.decorCount),
+  'payment_intent_data[metadata][order_id]':order.id});
+ const returnUrl=success+'&session_id={CHECKOUT_SESSION_ID}';
+ if(express){
+  form.set('metadata[wallet_order_email_hash]',createHash('sha256').update(email.toLowerCase()).digest('hex'));
+  form.set('ui_mode','custom');
+  form.set('return_url',returnUrl);
+ }else{
+  form.set('success_url',returnUrl);
+  form.set('cancel_url',require('./checkout-return').forOrder('stripe',order,'cancelled'));
+ }
+ form.set('adaptive_pricing[enabled]','false');
+ form.set('payment_method_types[0]',stripeMethod);
+ if(stripeMethod==='wechat_pay')form.set('payment_method_options[wechat_pay][client]','web');
+ form.set('line_items[0][quantity]',String(total.itemCount));
+ form.set('line_items[0][price_data][currency]','hkd');
+ form.set('line_items[0][price_data][unit_amount]','29900');
+ form.set('line_items[0][price_data][product_data][name]',order.language==='zh-Hant'?'8TSUN8 NFC 寵物狗牌':'8TSUN8 Smart Pet Tag');if(total.decorCount){form.set('line_items[1][quantity]',String(total.decorCount));
+ form.set('line_items[1][price_data][currency]','hkd');
+ form.set('line_items[1][price_data][unit_amount]','300');
+ form.set('line_items[1][price_data][product_data][name]',order.language==='zh-Hant'?'狗牌裝飾':'Pet Tag Decorations');
+ }
+ let session;
+ try{
+  session=await stripeRequest('checkout/sessions',{method:'POST',headers:{
+   'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'tsun88-checkout-'+order.id+'-'+String(lease.attempt||1),
+   ...(express?{'Stripe-Version':walletVersion}:{})
+  },body:form});
+  if(!session.id||!(express?session.client_secret:session.url))throw fail('Stripe checkout could not be opened',502);
+  await store.complete(lease,session);
+ }catch(error){
+  if(!session)await store.abort(lease).catch(()=>{});
+  throw error;
+ }
+ return result(session);
+}
 async function expireStripeSession(sessionId){if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款编号无效');return stripeRequest('checkout/sessions/'+encodeURIComponent(sessionId)+'/expire',{method:'POST'});}
 async function stripeSession(sessionId){if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款编号无效');return stripeRequest('checkout/sessions/'+encodeURIComponent(sessionId));}
-function verifyPaidSession(session,order){const total=pricing(order);if(session.payment_status!=='paid')throw fail('Stripe 尚未确认付款',409);if(session.client_reference_id!==order.id||session.metadata?.order_id!==order.id)throw fail('付款与订单号不一致',409);if(!emailValid(order.customerEmail))throw fail('订单邮箱无效');const stripeEmail=String(session.customer_details?.email||session.customer_email||'').toLowerCase();if(stripeEmail&&stripeEmail!==String(order.customerEmail).toLowerCase())throw fail('付款邮箱与订单邮箱不一致',409);if(String(session.currency).toLowerCase()!=='hkd'||session.amount_total!==total.totalCents)throw fail('Stripe 实收金额与订单金额不一致',409);if(String(session.metadata?.item_count||'')!==String(total.itemCount)||String(session.metadata?.decor_count||'')!==String(total.decorCount))throw fail('付款商品数量与订单不一致',409);return total;}
+function verifyPaidSession(session,order){const total=pricing(order);if(session.payment_status!=='paid')throw fail('Stripe 尚未确认付款',409);if(session.client_reference_id!==order.id||session.metadata?.order_id!==order.id)throw fail('付款与订单号不一致',409);if(!emailValid(order.customerEmail))throw fail('订单邮箱无效');const email=String(order.customerEmail).toLowerCase();
+ // A wallet can supply a different payer address (including an Apple relay).
+ // Check our original order-email binding for a wallet session.
+ const walletHash=session.metadata?.wallet_order_email_hash;
+ const stripeEmail=String(session.customer_details?.email||session.customer_email||'').toLowerCase();
+ if(walletHash?walletHash!==createHash('sha256').update(email).digest('hex'):stripeEmail&&stripeEmail!==email)
+  throw fail('付款邮箱与订单邮箱不一致',409);
+ if(String(session.currency).toLowerCase()!=='hkd'||session.amount_total!==total.totalCents)throw fail('Stripe 实收金额与订单金额不一致',409);if(String(session.metadata?.item_count||'')!==String(total.itemCount)||String(session.metadata?.decor_count||'')!==String(total.decorCount))throw fail('付款商品数量与订单不一致',409);return total;}
 function orderToken(session,order){return createHmac('sha256',config()).update(session.id+'|'+order.id+'|'+String(order.customerEmail).toLowerCase()).digest('hex');}
 function verifyOrderToken(token,session,order){if(!/^[a-f0-9]{64}$/.test(token||''))return false;const a=Buffer.from(token,'hex'),b=Buffer.from(orderToken(session,order),'hex');return a.length===b.length&&timingSafeEqual(a,b);}
 function pngAttachments(list,inline=false){if(!Array.isArray(list)||list.length>60)throw fail('订单图片数量不正确');return list.map((item,index)=>{const data=String(item?.data||'');if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data))throw fail('订单图片必须为 PNG');const content=data.slice(data.indexOf(',')+1);if(!Buffer.from(content,'base64').subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw fail('PNG 图片内容无效');const filename=String(item.name||('狗牌-'+index+'.png')).replace(/[\r\n/\\]/g,'-').slice(0,120);return {filename,content,content_type:'image/png',...(inline?{content_id:'tag-preview-'+index}:{})};});}
@@ -64,4 +157,4 @@ async function deliver(stage,order,previews,attachments=[],options={}){
   }
   return {customerSent:customer.sent,merchantSent:merchant.sent,customer,merchant};
 }
-module.exports={cors,pricing,checkoutLocale,checkoutPaymentMethod,keyState,assertCheckoutEnvironment,createSession,stripeSession,expireStripeSession,verifyPaidSession,orderToken,verifyOrderToken,deliver,fail};
+module.exports={walletConfig,cors,pricing,checkoutLocale,checkoutPaymentMethod,keyState,assertCheckoutEnvironment,createSession,stripeSession,expireStripeSession,verifyPaidSession,orderToken,verifyOrderToken,deliver,fail};

@@ -150,6 +150,69 @@
     sharingPhoto=false;refresh();
    }
   });
+  const walletArea=el('div','tsun-wallet-area');
+  const walletStatus=el('div','tsun-wallet-status');
+  walletStatus.setAttribute('role','status');
+  const walletHost=el('div');
+  walletArea.append(walletStatus,walletHost);
+  const emailInput=document.getElementById('customerEmail');
+  let wallet=null,preparingWallet=false;
+  const isWallet=id=>id==='apple'||id==='google';
+  function discardWallet(){
+   if(!wallet)return;
+   const previous=wallet;wallet=null;
+   previous.destroy?.();
+   walletHost.replaceChildren();walletArea.remove();walletStatus.textContent='';
+  }
+  function walletCurrent(entry){
+   return wallet===entry&&checkoutOrder()===entry.order&&entry.email===emailInput?.value.trim()&&
+    entry.order.paymentStatus!=='paid'&&selected===entry.id&&entry.lang===zh()&&panel.closest('#checkout')?.classList.contains('active');
+  }
+  async function prepareWallet(choice){
+   const order=checkoutOrder();
+   if(!isWallet(choice?.id)||openingPayment||preparingWallet||preview()||!order||MERCHANT_ORDER_MODE||
+      LOCAL_FILE_REVIEW||PROFILE_PREVIEW_MODE||pendingAirwallex(order)||order.paymentStatus==='paid')return;
+   if(order.paypalOrderId){warning.textContent=msg('請先核對原有 PayPal 付款。','Check your previous PayPal payment first.');return;}
+   if(!ensureCheckoutProfiles()||!validateOrderPhoneConfirmations(order.items||[captureTagDesign()])||!validateCustomerEmail())return;
+   discardWallet();
+   const entry={id:choice.id,order,email:order.customerEmail,lang:zh(),phase:'loading'};
+   wallet=entry;preparingWallet=true;refresh();
+   function unavailable(){
+    if(!walletCurrent(entry))return;
+    entry.phase='fallback';entry.destroy?.();entry.destroy=null;
+    walletHost.replaceChildren();refresh();
+   }
+   try{
+    const {walletStripe,mountWallet}=await import('/assets/tsun-express-wallet.mjs');
+    const stripe=await walletStripe(entry.lang?'zh-HK':'en');
+    if(!walletCurrent(entry))return;
+    if(!stripe){unavailable();return;}
+    rememberCheckoutLanguage(order);order.payMethod='Stripe';order.status='等待付款';
+    order.pricing=calculateOrderPricing(order.items||[]);updateStoredOrder(order);
+    const previews=await prepareEmailPreviews(order);
+    if(!walletCurrent(entry))return;
+    const response=await fetch('/api/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({order,previews,locale:entry.lang?'zh-HK':'en',paymentMethod:'express_card',
+      switchPaymentMethod:Boolean(order.stripeSessionId)})});
+    const session=await response.json();
+    if(!response.ok||!session.id||!session.clientSecret)throw new Error('Wallet session unavailable');
+    // Remember the session even when the shopper left the page while it was being created.
+    order.stripeSessionId=session.id;order.stripeSelectedMethod='express_card';order.stripeSessionEmail=entry.email;
+    order.stripeSessionRetired=false;order.stripeCheckoutPending=true;updateStoredOrder(order);
+    if(!walletCurrent(entry))return;
+    history.replaceState({},document.title,location.pathname+'?checkout_resume='+encodeURIComponent(order.id));
+    entry.destroy=mountWallet(stripe,session,choice.id==='apple'?'applePay':'googlePay',walletHost,{
+     current:()=>walletCurrent(entry)&&order.stripeSessionId===session.id&&!order.stripeSessionRetired&&!pendingAirwallex(order),
+     ready(){if(walletCurrent(entry)){entry.phase='ready';refresh();}},
+     unavailable,
+     busy(value){openingPayment=value;refresh();},
+     error(message){walletStatus.textContent=message||msg('付款未完成，可再試一次。','Payment was not completed. Please try again.');},
+     verify(url){location.assign(url);}
+    });
+   }catch{unavailable();}
+   finally{preparingWallet=false;refresh();}
+  }
+  emailInput?.addEventListener('input',()=>{if(wallet&&!walletCurrent(wallet)){discardWallet();refresh();}});
   const nodes=[];
   for(const choice of available){
    const b=el('button','tsun-method-option');b.type='button';b.dataset.tsunMethod=choice.id;b.setAttribute('role','radio');
@@ -164,12 +227,14 @@
      void switchPayment(choice.id);
      return;
     }
+    if(openingPayment||preparingWallet)return;
     selected=choice.id;warning.textContent='';refresh();
+    if(isWallet(selected)&&!wallet&&emailInput?.value.trim()&&emailInput.checkValidity())void prepareWallet(choice);
    });
   }
   function refresh(){
    const order=checkoutOrder();
-   const busy=openingPayment||stripeBtn.disabled||paypalBtn.disabled||Boolean(airwallexBtn?.disabled);
+   const busy=openingPayment||preparingWallet||stripeBtn.disabled||paypalBtn.disabled||Boolean(airwallexBtn?.disabled);
    const pending=pendingAirwallex(order);
    const active=pending&&directMethod(order);
    if(active)selected=available.find(choice=>choice.qr===active)?.id||selected;
@@ -235,6 +300,21 @@
    changeMethod.disabled=openingPayment;
    changeMethod.textContent=msg('更換付款方式','Change payment method');
    if(preview())continueButton.textContent=msg('檢視付款介面（不會扣款）','Preview only · No charge');
+   if(wallet&&!walletCurrent(wallet))discardWallet();
+   continueButton.hidden=false;
+   if(wallet){
+    const row=nodes.find(node=>node.choice.id===selected)?.b;
+    if(row&&row.nextElementSibling!==walletArea)row.after(walletArea);
+    const status=wallet.phase==='loading'?msg('正在載入 '+choice.en+'…','Loading '+choice.en+'…'):
+     wallet.phase==='fallback'?msg('目前無法在此頁開啟 '+choice.en+'。可前往 Stripe 或選擇其他付款方式。',
+      choice.en+' is unavailable here. Continue to Stripe or choose another payment method.'):'';
+    if(wallet.phase!=='ready'||walletStatus.dataset.phase!=='ready')walletStatus.textContent=status;
+    walletStatus.dataset.phase=wallet.phase;
+    walletHost.hidden=wallet.phase==='fallback';
+    walletHost.inert=wallet.phase!=='ready';
+    continueButton.hidden=wallet.phase!=='fallback';
+    if(wallet.phase==='fallback')continueButton.textContent=msg('前往 Stripe 付款','Continue to Stripe');
+   }else if(isWallet(selected)&&!preview())continueButton.textContent=msg('使用 '+choice.en,'Pay with '+choice.en);
    continueButton.disabled=busy;
    nodes.forEach(({choice,b,name,detail})=>{
      name.textContent=zh()?choice.zh:choice.en;detail.textContent=zh()?choice.subZh:choice.subEn;
@@ -373,6 +453,9 @@
     if(!await switchPayment(choice.id)||(!choice.qr&&choice.id!=='unionpay'))return;
    }
    if(pendingAirwallex(order)&&choice.provider!=='airwallex')return;
+   if(isWallet(choice.id)&&wallet?.phase!=='fallback'){
+    await prepareWallet(choice);return;
+   }
    if(choice.stripe){
     // The server expires an earlier unpaid Stripe Session before issuing a new
     // one for the newly selected method. The same order and previews are retained.

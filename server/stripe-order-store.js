@@ -33,12 +33,18 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
  ON CONFLICT DO NOTHING RETURNING merchant_order_id`;
  if(inserted.length)return {sql,order,total,fresh:true,attempt:1};
  const [existing]=await sql`SELECT email,amount_cents,order_binding,stripe_session_id,stripe_session_url,payment_method,checkout_attempt,status FROM tsun_stripe_orders WHERE merchant_order_id=${order.id}`;
- if(!existing||existing.amount_cents!==total.totalCents||existing.email!==String(order.customerEmail).toLowerCase())throw fail('订单资料或金额已改变，请重新创建订单',409);
+ const emailChanged=existing&&existing.email!==String(order.customerEmail).toLowerCase();
+ // A prepared wallet has not collected payment. Allow its owner to correct the
+ // email only after expiring that exact session; keep all other order bindings.
+ const editWalletEmail=emailChanged&&existing.payment_method==='express_card'&&existing.stripe_session_id&&
+  existing.stripe_session_id===order.stripeSessionId&&existing.email===String(order.stripeSessionEmail||'').toLowerCase()&&
+  existing.order_binding===binding({...order,customerEmail:existing.email},total);
+ if(!existing||existing.amount_cents!==total.totalCents||(emailChanged&&!editWalletEmail))throw fail('订单资料或金额已改变，请重新创建订单',409);
  // Returning from Stripe may rehydrate design objects with different non-payment
  // fields/serialization. Reuse the immutable server snapshot; never replace the
  // original paid-order design with mutable browser content.
  const canonicalChanged=existing.order_binding!==b;
- if(canonicalChanged){
+ if(canonicalChanged&&!editWalletEmail){
   if(!existing.stripe_session_id||order.stripeSessionId!==existing.stripe_session_id)
     throw fail('訂單資料不一致，請返回原訂單再試',409);
   const [saved]=await sql`SELECT order_snapshot,previews FROM tsun_stripe_orders WHERE merchant_order_id=${order.id}`;
@@ -49,13 +55,15 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
      throw fail('原訂單資料不一致，請聯絡商戶',409);
   order=safeOrder;previews=saved.previews||[];
  }
- if(existing.stripe_session_id&&existing.stripe_session_url&&existing.status==='pending'){
+ if(existing.stripe_session_id&&existing.status==='pending'){
   const previousMethod=existing.payment_method||'card';
-  if(previousMethod===paymentMethod)return {sql,order,total,existing};
-  if(!allowSwitch)throw fail('切換支付方式需要確認舊付款會話已失效',409);
+  const same=previousMethod===paymentMethod&&!editWalletEmail;
+  if(same&&paymentMethod!=='express_card')return {sql,order,total,existing};
+  if(!same&&!allowSwitch&&!editWalletEmail)throw fail('切換支付方式需要確認舊付款會話已失效',409);
   // The current Stripe Checkout must be expired before replacing its pointer in our
   // order table. A completed session can never be switched, even if not yet settled.
   const previous=await stripeSession(existing.stripe_session_id);
+  if(same&&previous.status==='open')return {sql,order,total,existing,session:previous};
   if(previous.status==='open'){
    const expired=await expireStripeSession(existing.stripe_session_id);
    if(expired.status!=='expired')throw fail('無法取消原付款連結，請勿重複付款',409);
@@ -64,7 +72,10 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
   }
   const changed=await sql`UPDATE tsun_stripe_orders
    SET stripe_session_id=NULL,stripe_session_url=NULL,payment_method=${paymentMethod},
-       checkout_attempt=checkout_attempt+1,status='creating'
+       checkout_attempt=checkout_attempt+1,status='creating',
+       email=CASE WHEN ${Boolean(editWalletEmail)} THEN ${String(order.customerEmail).toLowerCase()} ELSE email END,
+       order_binding=CASE WHEN ${Boolean(editWalletEmail)} THEN ${b} ELSE order_binding END,
+       order_snapshot=CASE WHEN ${Boolean(editWalletEmail)} THEN jsonb_set(order_snapshot,'{customerEmail}',to_jsonb(${String(order.customerEmail)}::text)) ELSE order_snapshot END
    WHERE merchant_order_id=${order.id} AND stripe_session_id=${existing.stripe_session_id}
      AND status='pending'
    RETURNING checkout_attempt`;
@@ -73,7 +84,10 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
  }
  if(existing.status==='cancelled'&&allowSwitch){
   const [changed]=await sql`UPDATE tsun_stripe_orders SET stripe_session_id=NULL,stripe_session_url=NULL,
-    payment_method=${paymentMethod},checkout_attempt=checkout_attempt+1,status='creating'
+    payment_method=${paymentMethod},checkout_attempt=checkout_attempt+1,status='creating',
+       email=CASE WHEN ${Boolean(editWalletEmail)} THEN ${String(order.customerEmail).toLowerCase()} ELSE email END,
+       order_binding=CASE WHEN ${Boolean(editWalletEmail)} THEN ${b} ELSE order_binding END,
+       order_snapshot=CASE WHEN ${Boolean(editWalletEmail)} THEN jsonb_set(order_snapshot,'{customerEmail}',to_jsonb(${String(order.customerEmail)}::text)) ELSE order_snapshot END
     WHERE merchant_order_id=${order.id} AND status='cancelled' RETURNING checkout_attempt`;
   if(!changed.length)throw fail('付款狀態已變更，請重新整理',409);
   return {sql,order,total,fresh:true,attempt:changed[0].checkout_attempt};
@@ -85,10 +99,11 @@ async function expireForAlternateProvider(order,sessionId){
  if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款編號無效',422);
  const sql=db();await schema(sql);
  const total=require('./stripe-orders').pricing(order),b=binding(order,total);
- const [existing]=await sql`SELECT merchant_order_id,email,amount_cents,order_binding,stripe_session_id,status
+ const [existing]=await sql`SELECT merchant_order_id,email,amount_cents,order_binding,stripe_session_id,payment_method,status
  FROM tsun_stripe_orders WHERE merchant_order_id=${order.id}`;
  if(!existing||existing.amount_cents!==total.totalCents||
- existing.email!==String(order.customerEmail||'').toLowerCase()||
+ (existing.email!==String(order.customerEmail||'').toLowerCase()&&
+  !(existing.payment_method==='express_card'&&existing.email===String(order.stripeSessionEmail||'').toLowerCase()))||
  existing.stripe_session_id!==sessionId)throw fail('訂單資料與 Stripe 付款記錄不符',409);
  if(existing.status==='paid')throw fail('原訂單已付款，不可再次支付',409);
  if(existing.status==='cancelled')return {retired:true};
@@ -104,7 +119,7 @@ async function expireForAlternateProvider(order,sessionId){
  if(!updated.length)throw fail('付款狀態已變更，請重新核對',409);
  return {retired:true};
 }
-async function complete(lease,session){const rows=await lease.sql`UPDATE tsun_stripe_orders SET stripe_session_id=${session.id},stripe_session_url=${session.url},status='pending'
+async function complete(lease,session){const rows=await lease.sql`UPDATE tsun_stripe_orders SET stripe_session_id=${session.id},stripe_session_url=${session.url||null},status='pending'
  WHERE merchant_order_id=${lease.order.id} AND status='creating' AND stripe_session_id IS NULL RETURNING merchant_order_id`;if(!rows.length)throw fail('Stripe 付款链接保存失败，请联系客服核查，不要重复付款',503);}
 async function abort(lease){if(!lease.fresh)return;if((lease.attempt||1)>1){await lease.sql`UPDATE tsun_stripe_orders SET status='cancelled' WHERE merchant_order_id=${lease.order.id} AND status='creating' AND stripe_session_id IS NULL`;return;}await lease.sql`DELETE FROM tsun_stripe_orders WHERE merchant_order_id=${lease.order.id} AND status='creating' AND stripe_session_id IS NULL`;}
 async function enqueue(eventId,sessionId){if(!/^[A-Za-z0-9_-]{6,130}$/.test(eventId)||!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId))throw fail('Stripe webhook identifiers invalid');const sql=db();await schema(sql);await sql`INSERT INTO tsun_stripe_webhook_events(event_id,stripe_session_id) VALUES(${eventId},${sessionId}) ON CONFLICT(event_id) DO NOTHING`;}
