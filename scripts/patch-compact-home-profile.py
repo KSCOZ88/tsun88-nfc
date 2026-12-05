@@ -133,6 +133,10 @@ def question(english, traditional, answer, translation):
 
 
 questions = [
+    ("What can I personalise?",
+     "狗牌有哪些部分可以自訂？",
+     "Choose from the available breed portraits and coat colours, tag colour combinations, a pet name and contact number, plus optional front and back charms. You can also personalise the linked NFC pet profile. Charms are HK$3 each.",
+     "可從現有犬種頭像與毛色中選擇，配搭底板顏色，加入寵物名字和聯絡電話，並選配正反面配飾。連接的 NFC 寵物檔案亦可按你的寵物填寫。配飾每個 HK$3。"),
     ("How does the NFC tag work?",
      "NFC 狗牌如何使用？",
      "Simply tap the tag with a smartphone to open your pet’s digital profile. No app is required.",
@@ -153,10 +157,10 @@ questions = [
      "這個尺寸對小型犬來說會不會太大？",
      "No. In fact, we recommend this size especially for small dogs.<br>If a small dog goes missing, a larger and more brightly coloured tag is much easier for people to notice and read from a distance. Based on our research and feedback, 38 × 50 mm is the most effective size for dogs of all breeds — it balances visibility and everyday comfort.",
      "不會。事實上，我們特別推薦小型犬使用這個尺寸。<br>如果小型犬走失，較大且顏色鮮豔的狗牌更容易被路人從遠處注意到並看清楚資訊。根據我們的調查與客戶回饋，38 × 50 毫米是適合各種體型犬隻最有效的尺寸，兼顧可見性與日常配戴舒適度。"),
-    ("What material is it made of?",
-     "材質是什麼？",
-     "It is made from durable 3D-printed resin with an embedded NFC chip. The surface is smooth and water-resistant for daily use.",
-     "採用耐用的 3D 打印樹脂製成，內嵌 NFC 晶片。表面光滑並具備防潑水特性，適合日常使用。"),
+    ("How is each tag made?",
+     "每枚狗牌如何製作？",
+     "Each tag is 3D printed to bring together your chosen design, colours and personalised details, with an embedded NFC chip that links to your pet’s profile.",
+     "每枚狗牌以 3D 打印製作，把你選擇的設計、配色及個人化資料組合起來，並內嵌 NFC 晶片連接寵物檔案。"),
     ("How long does production and shipping take?",
      "生產與配送需要多久？",
      "After payment and order details are confirmed, production takes about 1–3 days. Hong Kong delivery takes another 1–3 days after dispatch. Please allow about one week in total.",
