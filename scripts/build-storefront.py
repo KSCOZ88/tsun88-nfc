@@ -117,3 +117,11 @@ if os.environ.get("VERCEL_ENV") == "preview":
     (output / "portrait-preview.html").write_text(
         page.replace("</body>", review_entry + "</body>"), encoding="utf-8"
     )
+    (output / "responsive-preview.html").write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<title>8TSUN8 responsive preview</title>
+<style>body{margin:0;padding:16px;background:#e8eef0;font:14px system-ui;text-align:center}label{display:block;margin-bottom:14px}iframe{display:block;width:390px;height:844px;max-width:100%;margin:auto;border:1px solid #afc3cc;border-radius:18px;background:white}</style>
+</head><body><label>Preview width <select id="width"><option>360</option><option selected>390</option><option>430</option></select> px</label>
+<iframe id="store" title="8TSUN8 mobile preview" src="/"></iframe>
+<script>document.getElementById('width').addEventListener('change',event=>{document.getElementById('store').style.width=event.target.value+'px';});</script>
+</body></html>""", encoding="utf-8")
