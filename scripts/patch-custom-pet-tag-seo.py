@@ -45,6 +45,7 @@ replace(title[0], f'<title translate="no">{escape(english["title"])}</title>')
 # any of the page's existing headings, text or controls.
 head = f'''<meta name="description" content="{escape(english["description"], quote=True)}">
 <link rel="canonical" href="https://www.8tsun8.com/">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/8tsun8-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="8TSUN8">
 <meta property="og:url" content="https://www.8tsun8.com/">

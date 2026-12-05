@@ -13,7 +13,7 @@ media.mkdir(parents=True, exist_ok=True)
 shutil.copytree("assets", output / "assets", dirs_exist_ok=True)
 shutil.copyfile("node_modules/jsfeat/build/jsfeat-min.js", output / "assets/dog-face/jsfeat-min.js")
 shutil.copyfile("node_modules/jsfeat/LICENSE", output / "assets/dog-face/jsfeat-LICENSE.txt")
-for pattern in ("*.html", "policies.css", "policies.js", "fps-qr.jpeg", "robots.txt", "sitemap.xml"):
+for pattern in ("*.html", "policies.css", "policies.js", "fps-qr.jpeg", "favicon.ico", "robots.txt", "sitemap.xml"):
     for file in Path(".").glob(pattern):
         shutil.copy2(file, output / file.name)
 
