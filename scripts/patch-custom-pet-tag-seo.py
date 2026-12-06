@@ -56,12 +56,16 @@ head = f'''<meta name="description" content="{escape(english["description"], quo
 <meta name="twitter:title" content="{escape(english["title"], quote=True)}">
 <meta name="twitter:description" content="{escape(english["description"], quote=True)}">
 <script id="tsun-home-metadata" type="application/json">{json.dumps(metadata, ensure_ascii=False, separators=(",", ":"))}</script>
-<script defer src="/assets/tsun-home-metadata.js?v=20261205-custom-pet-tags"></script>
+<script>const tsunHomeEntry = new URL(location.href);</script>
+<script defer src="/assets/tsun-home-metadata.js?v=20261206-custom-pet-tags"></script>
 <style id="tsun-custom-pet-tag-info-style">
 #tsunCustomPetTagInfo{{padding:26px max(5vw,18px) 32px;border-top:1px solid #d2e1e4;background:#eff5f5;color:#23414c}}
 #tsunCustomPetTagInfo .ts-custom-pet-tag-inner{{max-width:1100px;margin:0 auto}}
 #tsunCustomPetTagInfo h2{{margin:0 0 12px;font-size:20px;line-height:1.4;font-weight:700;color:#203f4d}}
 #tsunCustomPetTagInfo p{{max-width:880px;margin:10px 0 0;font-size:14px;line-height:1.75;color:#455f69}}
+#tsunCustomPetTagInfo a{{align-items:center;min-height:44px;margin-top:10px;color:#26596b;font-weight:700;text-underline-offset:.22em}}
+:where(#tsunCustomPetTagInfo) a{{display:inline-flex}}
+#tsunCustomPetTagInfo a:focus-visible{{outline:2px solid #26596b;outline-offset:3px}}
 @media(max-width:760px){{#tsunCustomPetTagInfo{{padding:24px 18px max(28px,env(safe-area-inset-bottom))}}#tsunCustomPetTagInfo h2{{font-size:19px}}}}
 </style>
 '''
@@ -80,6 +84,8 @@ bottom = ('  <section id="tsunCustomPetTagInfo" aria-labelledby="tsunCustomPetTa
           '      <p>' + bilingual(
               "Every dog tag includes an NFC chip linked to a pet profile, so someone who finds your dog can view their details and contact you.",
               "每枚狗牌內置 NFC，連接專屬寵物檔案，方便拾獲者查看資料並聯絡你。") + '</p>\n'
+          '      <a class="ts-start-en" lang="en" href="/custom-pet-tags">Explore custom pet tags</a>\n'
+          '      <a class="ts-start-zh" lang="zh-Hant" href="/zh-hant/custom-pet-tags">了解訂製寵物名牌</a>\n'
           '    </div>\n'
           '  </section>\n')
 announcement = '  <div class="ts-journey-announcement" id="tsunJourneyAnnouncement" role="status" aria-live="polite"></div>'

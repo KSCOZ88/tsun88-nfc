@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import shutil
 
+from build_custom_pet_tags import build_product_pages
+
 output = Path("dist")
 media = output / "assets" / "store-media"
 media.mkdir(parents=True, exist_ok=True)
@@ -102,8 +104,11 @@ page = replace_once(page, "const data=sceneAssets[field],mime=data.slice(5,data.
 path.write_text(page, encoding="utf-8")
 print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.iterdir())} external media files.")
 
+preview = os.environ.get("VERCEL_ENV") == "preview"
+build_product_pages(output, preview)
+
 # Reviewers can open the portrait step directly on a non-production deployment.
-if os.environ.get("VERCEL_ENV") == "preview":
+if preview:
     review_entry = """<script>
     window.addEventListener('load', () => {
       TsunI18n.setLocale('zh-Hant');

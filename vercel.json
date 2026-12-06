@@ -54,6 +54,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/custom-pet-tags",
+      "destination": "/custom-pet-tags.html"
+    },
+    {
+      "source": "/zh-hant/custom-pet-tags",
+      "destination": "/zh-hant/custom-pet-tags.html"
+    },
+    {
       "source": "/p/:profile",
       "destination": "/lucky88.html"
     },

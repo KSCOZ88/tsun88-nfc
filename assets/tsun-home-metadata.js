@@ -23,5 +23,18 @@
   }
 
   window.addEventListener('tsun-language-change', syncMetadata);
+  // Storefront startup clears transient URL parameters before deferred scripts run.
+  const query = tsunHomeEntry.searchParams;
+  const language = query.get('lang');
+  if (language === 'en' || language === 'zh-Hant') {
+    window.TsunI18n.setLocale(language);
+  }
+  if (query.get('design') === 'pet-tag') {
+    document.getElementById('tsunEnterBtn')?.click();
+  } else if (tsunHomeEntry.hash === '#tsunCustomPetTagInfo') {
+    window.addEventListener('load', () => {
+      document.getElementById('tsunCustomPetTagInfo')?.scrollIntoView();
+    }, {once: true});
+  }
   syncMetadata();
 })();

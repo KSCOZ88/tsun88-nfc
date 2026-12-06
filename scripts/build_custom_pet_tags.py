@@ -1,0 +1,230 @@
+"""Build the static, independently crawlable product pages for 8TSUN8."""
+from html import escape
+from pathlib import Path
+import json
+import os
+
+ORIGIN = "https://www.8tsun8.com"
+URLS = {"en-HK": "/custom-pet-tags", "zh-Hant-HK": "/zh-hant/custom-pet-tags"}
+FRONT = "/assets/lucky-custom-pet-tag-front.webp"
+BACK = "/assets/lucky-custom-pet-tag-back.webp"
+PRICE_HKD = 299
+
+COPY = {
+    "en-HK": {
+        "title": "Custom Pet Tags in Hong Kong | Personalised NFC Dog Tags | 8TSUN8",
+        "name": "8TSUN8 Custom NFC Pet Tag",
+        "heading": "Custom pet tags for your dog",
+        "description": "Design a personalised dog ID tag with a breed portrait, colours, name and phone number. Includes an NFC pet profile and standard Hong Kong delivery.",
+        "lead": "Pick a portrait that looks like them, choose their colours and add their name and your phone number. Each dog ID tag links to an NFC pet profile.",
+        "home": "Home",
+        "languageNav": "Page navigation",
+        "policyNav": "Shop policies",
+        "customise": "Start customising",
+        "shippingIncluded": "Standard Hong Kong delivery included. Optional charms are HK$3 each.",
+        "regular": "Regular price",
+        "imageFront": "Front of the green and blue Lucky dog tag featuring a Chinese Village Dog portrait and the name Lucky",
+        "imageBack": "Back of the green and blue Lucky dog tag with a sample contact number",
+        "frontCaption": "Front",
+        "backCaption": "Back",
+        "galleryNote": "Lucky in green and blue · Design preview",
+        "featuresHeading": "Make it theirs",
+        "features": [
+            ("Portrait and colours", "Choose a breed portrait and coat colour, then find a tag colour combination that suits your dog."),
+            ("Name and phone number", "Add your dog’s name and your contact number. Choose optional charms for either side."),
+            ("NFC pet profile", "If someone finds your dog, they can tap the tag with a compatible phone to open their pet profile and reach you."),
+        ],
+        "shipping": "Shipping",
+        "shippingHeading": "Made to order, delivered in Hong Kong",
+        "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details, and about 1–3 days for delivery after dispatch.",
+        "returns": "Returns & cancellations",
+        "returnsCopy": "You can request a cancellation before production starts. If your order arrives damaged or differs from the design you confirmed, contact us and we’ll help.",
+        "contact": "Contact us",
+        "policyLocale": "en",
+        "ogLocale": "en_HK",
+    },
+    "zh-Hant-HK": {
+        "title": "香港訂製寵物名牌｜NFC 狗牌、名字及電話定製｜8TSUN8",
+        "name": "8TSUN8 訂製 NFC 寵物名牌",
+        "heading": "為你的狗狗訂製寵物名牌",
+        "description": "自選犬種頭像、毛色與配色，加入狗狗名字和聯絡電話。每枚狗牌附 NFC 寵物檔案，已包香港標準配送。",
+        "lead": "挑選似牠的犬種頭像和毛色，配搭狗牌顏色，再加上牠的名字與你的聯絡電話。每枚狗牌都連接專屬的 NFC 寵物檔案。",
+        "home": "首頁",
+        "languageNav": "頁面導覽",
+        "policyNav": "商店政策",
+        "customise": "開始定製",
+        "shippingIncluded": "已包香港標準配送。配飾可選，每枚 HK$3。",
+        "regular": "原價",
+        "imageFront": "Lucky 綠藍狗牌正面，印有中華田園犬頭像和 Lucky 的名字",
+        "imageBack": "Lucky 綠藍狗牌背面，顯示聯絡電話示例",
+        "frontCaption": "正面",
+        "backCaption": "背面",
+        "galleryNote": "Lucky 綠藍款 · 設計預覽",
+        "featuresHeading": "配搭出牠的專屬狗牌",
+        "features": [
+            ("頭像與配色", "挑選犬種頭像和毛色，再配搭適合牠的狗牌顏色。"),
+            ("名字與電話", "加上狗狗的名字和你的聯絡電話，正反兩面都可以選配飾。"),
+            ("NFC 寵物檔案", "有好心人拾獲狗狗時，可以用支援 NFC 的手機輕觸狗牌，開啟寵物檔案並聯絡你。"),
+        ],
+        "shipping": "配送政策",
+        "shippingHeading": "按單製作，香港配送",
+        "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作；寄出後，預計約 1–3 天送達。",
+        "returns": "退款、退換與取消",
+        "returnsCopy": "開始製作前可以申請取消。若收到的狗牌有損壞，或與你確認的設計不符，請聯絡我們處理。",
+        "contact": "聯絡我們",
+        "policyLocale": "zh-Hant",
+        "ogLocale": "zh_HK",
+    },
+}
+
+
+def product_schema(url, copy):
+    def delivery_range(low, high):
+        return {"@type": "QuantitativeValue", "minValue": low, "maxValue": high, "unitCode": "DAY"}
+
+    return {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "@id": f"{url}#tag",
+        "name": copy["name"],
+        "description": copy["description"],
+        "url": url,
+        "image": [ORIGIN + FRONT, ORIGIN + BACK],
+        "brand": {"@type": "Brand", "name": "8TSUN8"},
+        "offers": {
+            "@type": "Offer",
+            "url": url,
+            "price": f"{PRICE_HKD:.2f}",
+            "priceCurrency": "HKD",
+            "availability": "https://schema.org/InStock",
+            "itemCondition": "https://schema.org/NewCondition",
+            "shippingDetails": {
+                "@type": "OfferShippingDetails",
+                "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "HK"},
+                "shippingRate": {"@type": "MonetaryAmount", "value": 0, "currency": "HKD"},
+                "deliveryTime": {
+                    "@type": "ShippingDeliveryTime",
+                    "handlingTime": delivery_range(1, 3),
+                    "transitTime": delivery_range(1, 3),
+                },
+            },
+            "seller": {
+                "@type": "Organization",
+                "name": "8TSUN8",
+                "url": ORIGIN,
+                "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "merchantReturnLink": f"{ORIGIN}/returns.html",
+                },
+            },
+        },
+    }
+
+
+def build_page(locale, copy, preview):
+    # Escape all copy before placing it in HTML attributes or text.
+    c = {key: escape(value) for key, value in copy.items() if isinstance(value, str)}
+    url = ORIGIN + URLS[locale]
+    alternate_locale = next(item for item in URLS if item != locale)
+    alternate_label = "English" if locale == "zh-Hant-HK" else "中文"
+    alternate_og_locale = COPY[alternate_locale]["ogLocale"]
+    features = "\n".join(
+        f'<article class="feature"><h3>{escape(heading)}</h3><p>{escape(body)}</p></article>'
+        for heading, body in copy["features"]
+    )
+    robots = '<meta name="robots" content="noindex, nofollow">' if preview else ""
+    schema = json.dumps(product_schema(url, copy), ensure_ascii=False).replace("<", "\\u003c")
+    language_query = f"lang={c['policyLocale']}"
+    shipping_url = f"/shipping.html?{language_query}"
+    returns_url = f"/returns.html?{language_query}"
+    return f"""<!doctype html>
+<html lang="{locale}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{c['title']}</title>
+<meta name="description" content="{c['description']}">
+{robots}
+<link rel="canonical" href="{url}">
+<link rel="alternate" hreflang="en-HK" href="{ORIGIN}{URLS['en-HK']}">
+<link rel="alternate" hreflang="zh-Hant-HK" href="{ORIGIN}{URLS['zh-Hant-HK']}">
+<link rel="alternate" hreflang="x-default" href="{ORIGIN}{URLS['en-HK']}">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/8tsun8-icon.png">
+<link rel="stylesheet" href="/assets/custom-pet-tags.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="8TSUN8">
+<meta property="og:title" content="{c['title']}">
+<meta property="og:description" content="{c['description']}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{ORIGIN}{FRONT}">
+<meta property="og:image:alt" content="{c['imageFront']}">
+<meta property="og:locale" content="{c['ogLocale']}">
+<meta property="og:locale:alternate" content="{alternate_og_locale}">
+<script type="application/ld+json">{schema}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell">
+    <a class="brand" href="/?{language_query}"><img src="/assets/8tsun8-icon.png" width="32" height="32" alt="">8TSUN8</a>
+    <nav aria-label="{c['languageNav']}">
+      <a href="/?{language_query}">{c['home']}</a>
+      <a href="{URLS[alternate_locale]}" lang="{alternate_locale}" hreflang="{alternate_locale}">{alternate_label}</a>
+    </nav>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="product-title">
+    <div>
+      <h1 id="product-title">{c['heading']}</h1>
+      <p class="lead">{c['lead']}</p>
+      <div class="purchase">
+        <p class="price"><strong>HK${PRICE_HKD}</strong> <span>{c['regular']} <del>HK$329</del></span></p>
+        <p class="micro">{c['shippingIncluded']}</p>
+        <a class="cta" href="/?design=pet-tag&amp;{language_query}">{c['customise']}</a>
+      </div>
+    </div>
+    <div class="gallery">
+      <figure>
+        <img src="{FRONT}" width="560" height="640" fetchpriority="high" alt="{c['imageFront']}">
+        <figcaption>{c['frontCaption']}</figcaption>
+      </figure>
+      <figure>
+        <img src="{BACK}" width="560" height="640" alt="{c['imageBack']}">
+        <figcaption>{c['backCaption']}</figcaption>
+      </figure>
+      <p>{c['galleryNote']}</p>
+    </div>
+  </section>
+  <section class="details" aria-labelledby="features-title">
+    <h2 id="features-title">{c['featuresHeading']}</h2>
+    <div class="features">{features}</div>
+    <div class="info">
+      <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']} <a href="{shipping_url}">{c['shipping']}</a></p></article>
+      <article><h3>{c['returns']}</h3><p>{c['returnsCopy']} <a href="{returns_url}">{c['returns']}</a></p></article>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="shell">
+    <span>8TSUN8</span>
+    <nav aria-label="{c['policyNav']}">
+      <a href="/contact.html?{language_query}">{c['contact']}</a>
+      <a href="{shipping_url}">{c['shipping']}</a>
+      <a href="{returns_url}">{c['returns']}</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
+"""
+
+
+def build_product_pages(output, preview):
+    for locale, path in URLS.items():
+        page = output / f"{path.lstrip('/')}.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(build_page(locale, COPY[locale], preview), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    build_product_pages(Path("dist"), os.environ.get("VERCEL_ENV") == "preview")
