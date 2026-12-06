@@ -154,6 +154,7 @@ summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
 .guide-comparison thead { background: #e3eff0; }
 .guide-comparison thead th:first-child { width: 23%; }
 .guide-comparison tbody { background: #fff; }
+.guide-comparison tbody tr:last-child { background: #e5f5ed; }
 .nfc-guide .nfc-demo { max-width: 420px; }
 .guide-sources { border-top: 1px solid var(--line); margin-top: 36px; padding-top: 16px; }
 .guide-sources h2 { font-size: 1rem; }

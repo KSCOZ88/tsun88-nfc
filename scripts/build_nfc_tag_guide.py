@@ -1,4 +1,4 @@
-"""Build the bilingual comparison guide for dog ID tags and GPS trackers."""
+"""Build the bilingual guide comparing three types of dog tags."""
 
 from html import escape
 
@@ -6,52 +6,49 @@ from build_custom_pet_tags import COPY, FRONT, GUIDE_URLS, ORIGIN, URLS, nfc_dem
 
 
 APPLE_NFC = "https://developer.apple.com/documentation/corenfc/adding-support-for-background-tag-reading"
-GPS_EXPLAINER = "https://help.tractive.com/hc/en-us/articles/205663101-How-does-it-work-How-can-I-find-my-pet-with-a-Tractive-tracker"
 
 GUIDE_COPY = {
     "en-HK": {
-        "title": "NFC Dog Tags vs Phone-Number Tags vs GPS Trackers | 8TSUN8",
-        "heading": "NFC dog tags, phone-number tags and GPS trackers",
-        "description": "Compare how each dog tag or tracker works, whether it can show a location, and what a finder needs to contact you. Try Lucky’s NFC profile.",
-        "lead": "A phone-number tag gives the finder a number to call. An NFC dog tag can open a pet profile. A GPS tracker can send your dog’s location to your phone.",
+        "title": "Dog Tag Comparison: Standard, Basic NFC and Personalised NFC | 8TSUN8",
+        "heading": "Standard, basic NFC and personalised NFC dog tags",
+        "description": "Compare the design and features of standard dog tags, basic NFC tags and 8TSUN8 personalised NFC tags. Try Lucky’s NFC pet profile.",
+        "lead": "Compare what goes on the tag and what a finder can see. With 8TSUN8, you can design a tag around your dog’s portrait, then link it to a pet profile with contact details and care notes.",
         "productLink": "Explore personalised NFC dog tags",
-        "comparison": "What each option can do",
-        "columns": ("Type", "What it does", "What you need"),
+        "comparison": "Dog tag designs and features",
+        "columns": ("Type", "On the tag", "How someone can contact you"),
         "rows": [
-            ("Phone-number tag", "The finder reads the number and calls you.", "A legible, up-to-date phone number on the tag."),
-            ("NFC dog tag", "The finder taps the tag to open a profile and contact you.", "An NFC-enabled phone to read the tag and internet access to open the profile."),
-            ("GPS tracker", "You can check your dog’s location in an app.", "A charged tracker. Many models also rely on mobile coverage and a subscription."),
+            ("Standard dog tag", "Usually a name and phone number, or a QR code.", "Read the printed number or scan the QR code to see the linked contact details."),
+            ("Basic NFC dog tag", "Usually a name and phone number, or a QR code, with an NFC chip built in.", "On a basic contact-only model, tapping with an NFC-enabled phone opens the owner’s contact number."),
+            ("8TSUN8 personalised NFC tag", "Choose a dog breed portrait, coat colour, tag colours and name. Your contact number is printed on the back.", "Tap to open a pet profile with a photo, breed, care notes and a button to call the owner, depending on the information provided."),
         ],
         "example": "What does the finder see when they tap Lucky’s tag?",
         "howTo": "Bring an NFC-enabled phone close to the tag and open the notification or link. In the browser, the finder can see your dog’s profile and tap to call you. Try the preview below.",
         "fallback": "When a phone can’t read NFC or get online, the finder can still read the phone number printed on the back of an 8TSUN8 tag.",
         "choice": "Which option fits your dog?",
-        "choiceText": "Choose a phone-number tag for a simple way to leave your contact details. Choose NFC if you also want to share a pet profile, such as care notes. If you want to check your dog’s location before anyone finds them, consider a GPS tracker alongside an ID tag.",
+        "choiceText": "A standard tag suits dogs that need simple contact details. A basic NFC tag also lets someone read those details with a tap. Choose 8TSUN8 if you want to design a tag that looks like your dog and give the finder more information about them.",
         "sources": "Further reading",
         "apple": "Apple on reading NFC tags with an iPhone",
-        "gps": "How a pet GPS tracker sends its location",
     },
     "zh-Hant-HK": {
-        "title": "NFC 狗牌、普通電話狗牌和 GPS 追蹤器有咩分別？｜8TSUN8",
-        "heading": "NFC 狗牌、普通電話狗牌和 GPS 追蹤器有咩分別？",
-        "description": "比較三種狗牌及追蹤器的用途、能否查看位置，以及拾獲者如何聯絡狗主。即場試看 Lucky 的 NFC 寵物檔案。",
-        "lead": "普通電話狗牌讓拾獲者直接看到聯絡號碼，NFC 狗牌可以開啟寵物檔案，GPS 追蹤器則可以把狗狗的位置傳送到你的手機。",
+        "title": "狗牌比較：普通狗牌、傳統 NFC 狗牌與訂製 NFC 狗牌｜8TSUN8",
+        "heading": "普通狗牌、傳統 NFC 狗牌與 8TSUN8 訂製狗牌有咩分別？",
+        "description": "比較普通狗牌、傳統 NFC 狗牌和 8TSUN8 訂製 NFC 狗牌的外觀與功能。自選狗狗頭像與配色，輕觸狗牌即可開啟寵物檔案。",
+        "lead": "看看三種狗牌的外觀，以及拾獲者拿到狗牌後會看到甚麼。8TSUN8 讓你親手配搭狗狗的頭像和毛色，輕觸狗牌還能開啟專屬寵物檔案。",
         "productLink": "查看訂製 NFC 狗牌",
-        "comparison": "三種方式各有甚麼用途？",
-        "columns": ("類型", "可以做到甚麼", "使用條件"),
+        "comparison": "三種狗牌的外觀與功能",
+        "columns": ("狗牌類型", "外觀", "如何聯絡主人"),
         "rows": [
-            ("普通電話狗牌", "拾獲者看牌上的電話，直接致電主人。", "牌上的電話要清晰，亦要用有效號碼。"),
-            ("NFC 狗牌", "拾獲者用手機輕觸狗牌，打開寵物檔案並聯絡主人。", "用支援 NFC 的手機讀取狗牌，再上網開啟檔案。"),
-            ("GPS 追蹤器", "主人可以在 App 查看狗狗的位置。", "追蹤器須有電。很多型號亦需要流動網絡覆蓋及訂閱服務。"),
+            ("普通狗牌", "通常印上名字和電話，或印有 QR Code。", "直接看牌上的號碼，或掃 QR Code 查看連結內的聯絡資料。"),
+            ("傳統 NFC 狗牌", "外觀通常同樣是名字、電話或 QR Code，牌內加了 NFC 晶片。", "以基本聯絡款為例，用支援 NFC 的手機輕觸，即可開啟主人的聯絡電話。"),
+            ("8TSUN8 訂製 NFC 狗牌", "自選犬種頭像、毛色和狗牌配色，正面加上名字，背面印聯絡電話。", "輕觸開啟寵物檔案。視主人填寫的資料，可查看照片、品種、照顧注意事項，並一鍵致電主人。"),
         ],
         "example": "手機輕觸 Lucky 的狗牌之後，會看到甚麼？",
         "howTo": "用支援 NFC 的手機靠近狗牌，點開畫面上的通知或連結。拾獲者可以在瀏覽器查看寵物檔案，再按「聯絡主人」致電給你。下面可以試看示例。",
         "fallback": "如果手機讀不到 NFC，或者當時上不到網，仍然可以直接看 8TSUN8 狗牌背面印着的聯絡電話。",
         "choice": "你的狗狗適合哪一種？",
-        "choiceText": "如果只想留一個聯絡電話，普通電話狗牌已能做到。想另外分享照顧注意事項等資料，可以揀 NFC 狗牌。如果希望在有人拾獲狗狗之前查看牠的位置，可以同時使用 GPS 追蹤器和身份牌。",
+        "choiceText": "普通狗牌適合直接展示聯絡資料。傳統 NFC 聯絡款多了手機輕觸讀取電話的方式。如果想把狗牌設計成自家狗狗的樣子，同時讓拾獲者知道牠是誰、需要怎樣照顧，可以揀 8TSUN8 訂製 NFC 狗牌。",
         "sources": "延伸閱讀",
         "apple": "Apple 的 iPhone NFC 讀取說明",
-        "gps": "寵物 GPS 追蹤器如何傳送位置",
     },
 }
 
@@ -66,8 +63,8 @@ def build_guide(locale, preview):
     robots = '<meta name="robots" content="noindex, nofollow">' if preview else ""
     columns = "".join(f'<th scope="col">{escape(head)}</th>' for head in copy["columns"])
     rows = "\n".join(
-        f'<tr><th scope="row">{escape(label)}</th><td>{escape(use)}</td><td>{escape(requirements)}</td></tr>'
-        for label, use, requirements in copy["rows"]
+        f'<tr><th scope="row">{escape(label)}</th><td>{escape(appearance)}</td><td>{escape(contact)}</td></tr>'
+        for label, appearance, contact in copy["rows"]
     )
     return f"""<!doctype html>
 <html lang="{locale}">
@@ -125,7 +122,6 @@ def build_guide(locale, preview):
       <h2>{c['sources']}</h2>
       <ul>
         <li><a href="{APPLE_NFC}">{c['apple']}</a></li>
-        <li><a href="{GPS_EXPLAINER}">{c['gps']}</a></li>
       </ul>
     </footer>
   </article>
