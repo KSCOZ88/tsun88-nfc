@@ -128,6 +128,10 @@ summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
 .product-faq details { border-block-end: 1px solid var(--line); }
 .product-faq summary { min-height: 44px; padding: 13px 4px; font-weight: 750; cursor: pointer; }
 .product-faq details p { padding: 0 4px 16px; color: var(--muted); }
+.faq-breed-list { margin: 0; padding: 0 4px 16px; }
+.faq-breed-list dt { font-weight: 750; }
+.faq-breed-list dd { margin: 0; color: var(--muted); }
+.faq-breed-list dd + dt { margin-top: 8px; }
 .site-footer { border-top: 1px solid var(--line); background: #fff; }
 
 @media (max-width: 750px) {

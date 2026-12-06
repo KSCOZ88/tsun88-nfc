@@ -10,6 +10,7 @@ FRONT = "/assets/lucky-custom-pet-tag-front.webp"
 BACK = "/assets/lucky-custom-pet-tag-back.webp"
 SHIPPING_RATES = json.loads(Path('server/shipping-rates.json').read_text(encoding='utf-8'))
 PRICE_HKD = SHIPPING_RATES['tagCents'] // 100
+BREED_COAT_VARIANTS = 98
 
 COPY = {
     "en-HK": {
@@ -49,14 +50,31 @@ COPY = {
         "returns": "Returns & cancellations",
         "returnsCopy": "You can request a cancellation before production starts. If your order arrives damaged or differs from the design you confirmed, contact us and we’ll help.",
         "faqHeading": "Custom dog tag FAQs",
-        "faq": [
-            ("Can I put my dog’s name and my phone number on the tag?",
+        "faq": {
+            "contact": ("Can I put my dog’s name and my phone number on the tag?",
              "Yes. Your dog’s name goes on the front of the personalised tag, and your phone number goes on the back. Someone who finds your dog can read the number directly from the tag."),
-            ("Which dog breed portraits and coat colours can I choose?",
-             "Choose from illustrated breeds such as Corgis, Shiba Inus and Golden Retrievers. Pick from the coat colours available for your chosen breed, then choose the tag colours separately."),
-            ("How does an NFC dog tag work?",
+            "breeds": ("Which dog breed portraits and coat colours can I choose?",
+             "The customiser has {breed_count} breed portraits with {variant_count} breed and coat colour combinations. First pick your breed, then choose one of its available coats. You can choose the tag colours separately."),
+            "nfc": ("How does an NFC dog tag work?",
              "If someone finds your dog, they can tap the tag with an NFC-enabled phone to open your dog’s profile in their browser. From there, they can call you without downloading an app."),
-        ],
+        },
+        "breedGroups": {
+            "Small breeds": (
+                "Poodle", "Bichon Frise", "Pomeranian", "French Bulldog", "Pug", "Chihuahua",
+                "Miniature Schnauzer", "West Highland White Terrier", "Yorkshire Terrier", "Dachshund",
+                "Maltese", "Pekingese", "Shih Tzu", "Papillon", "Chinese Tu Song",
+                "Cavalier King Charles Spaniel", "Jack Russell Terrier", "Italian Greyhound",
+            ),
+            "Medium breeds": (
+                "Chinese Village Dog", "Pembroke Welsh Corgi", "Shiba Inu", "Border Collie",
+                "Cocker Spaniel", "Beagle", "Basset Hound", "Shar Pei", "Siberian Husky",
+            ),
+            "Large breeds": (
+                "Golden Retriever", "Labrador Retriever", "Samoyed", "Alaskan Malamute", "Japanese Akita",
+                "Doberman", "Old English Sheepdog", "Rough Collie", "Bernese Mountain Dog",
+            ),
+        },
+        "coatExamples": "For example, Poodles come in red-brown, black, grey, white and champagne. Shiba Inu coats include red, black, sesame and white. Labrador Retrievers come in yellow, chocolate and black.",
         "faqDemoLink": "See Lucky’s example NFC profile",
         "contact": "Contact us",
         "policyLocale": "en",
@@ -99,14 +117,30 @@ COPY = {
         "returns": "退款、退換與取消",
         "returnsCopy": "開始製作前可以申請取消。若收到的狗牌有損壞，或與你確認的設計不符，請聯絡我們處理。",
         "faqHeading": "訂製狗牌常見問題",
-        "faq": [
-            ("訂製狗牌可以印名字和電話嗎？",
+        "faq": {
+            "contact": ("訂製狗牌可以印名字和電話嗎？",
              "可以。狗牌正面會印上狗狗的名字，背面會印上你的聯絡電話。拾獲狗狗的人可以直接看狗牌上的號碼聯絡你。"),
-            ("可以揀哪些犬種頭像和毛色？",
-             "可以選擇柯基、柴犬、金毛尋回犬等犬種的插畫頭像，再從該犬種提供的毛色中挑選。狗牌本身的配色也可以另外選擇。"),
-            ("NFC 狗牌點用？需要下載 App 嗎？",
+            "breeds": ("可以揀哪些犬種頭像和毛色？",
+             "定製器目前有 {breed_count} 種犬種頭像，合共有 {variant_count} 款犬種與毛色組合。先揀犬種，再從該犬種提供的毛色中挑選，狗牌本身的配色也可以另外選擇。"),
+            "nfc": ("NFC 狗牌點用？需要下載 App 嗎？",
              "拾獲狗狗的人可用支援 NFC 的手機輕觸狗牌，在瀏覽器開啟寵物檔案，再按「聯絡主人」致電給你，無需下載 App。"),
-        ],
+        },
+        "breedGroups": {
+            "小型犬": (
+                "貴賓犬（泰迪）", "比熊", "博美", "法國鬥牛犬", "巴哥", "吉娃娃", "迷你雪納瑞",
+                "西高地白梗", "約克夏", "臘腸犬", "馬爾濟斯", "北京犬（京巴）", "西施犬",
+                "蝴蝶犬", "土松", "騎士查理王小獵犬", "傑克羅素梗", "意大利小靈緹",
+            ),
+            "中型犬": (
+                "中華田園犬", "彭布羅克柯基", "柴犬", "邊境牧羊犬", "可卡犬", "比格犬", "巴吉度",
+                "沙皮犬", "哈士奇",
+            ),
+            "大型犬": (
+                "金毛尋回犬", "拉布拉多", "薩摩耶", "阿拉斯加雪橇犬", "日系秋田", "杜賓",
+                "古代英國牧羊犬", "蘇格蘭牧羊犬", "伯恩山犬",
+            ),
+        },
+        "coatExamples": "例如，貴賓犬有紅棕、黑、灰、白和香檳色，柴犬有赤柴、黑柴、胡麻柴和白柴，拉布拉多有奶黃、棕和黑色。",
         "faqDemoLink": "查看 Lucky 的 NFC 檔案示例",
         "contact": "聯絡我們",
         "policyLocale": "zh-Hant",
@@ -172,9 +206,20 @@ def build_page(locale, copy, preview):
         f'<article class="feature"><h3>{escape(heading)}</h3><p>{escape(body)}</p></article>'
         for heading, body in copy["features"]
     )
+    breed_groups = copy["breedGroups"]
+    breed_count = sum(len(names) for names in breed_groups.values())
+    breed_separator = "、" if locale == "zh-Hant-HK" else ", "
+    breed_list = "".join(
+        f"<dt>{escape(group)} ({len(names)})</dt><dd>{escape(breed_separator.join(names))}</dd>"
+        for group, names in breed_groups.items()
+    )
+    breed_guide = f'<dl class="faq-breed-list">{breed_list}</dl><p>{c["coatExamples"]}</p>'
     faq = "\n".join(
-        f'<details><summary>{escape(question)}</summary><p>{escape(answer)}</p></details>'
-        for question, answer in copy["faq"]
+        f'<details><summary>{escape(question)}</summary>'
+        f'<p>{escape(answer.format(breed_count=breed_count, variant_count=BREED_COAT_VARIANTS))}</p>'
+        + (breed_guide if topic == "breeds" else "")
+        + "</details>"
+        for topic, (question, answer) in copy["faq"].items()
     )
     robots = '<meta name="robots" content="noindex, nofollow">' if preview else ""
     schema = json.dumps(product_schema(url, copy), ensure_ascii=False).replace("<", "\\u003c")
