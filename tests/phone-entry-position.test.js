@@ -87,15 +87,20 @@ test('owner review keeps a visible name in place even if the phone confirmation 
   assert.equal(page.document.activeElement,null);
 });
 
-test('the live preview follows the visible viewport through keyboard pan and dismissal without taking focus',()=>{
+test('keyboard resizing and panning do not move or resize the preview',()=>{
   const page=phonePage('ownerName');
   page.resize(390);page.pan(135);page.flush();
-  assert.equal(page.styles.get('--contact-visual-top'),'135px');
-  assert.ok(page.attrs.has('data-short-contact-view'));
   assert.equal(page.document.activeElement,page.input);
   page.input.blur();page.pan(0);page.resize(844);page.flush();
-  assert.equal(page.styles.get('--contact-visual-top'),'0px');
-  assert.ok(!page.attrs.has('data-short-contact-view'));
-  assert.ok(page.attrs.has('data-review-contact'));
+  assert.equal(page.styles.size,0);
+  assert.equal(page.attrs.size,0);
   assert.deepEqual(page.distances,[]);
+});
+
+test('confirming an IME candidate keeps the owner name focused',()=>{
+  const page=phonePage('ownerName');
+  const composing=Object.assign(new Event('keydown',{cancelable:true}),{key:'Enter',isComposing:true,keyCode:229});
+  page.input.dispatchEvent(composing);
+  assert.equal(composing.defaultPrevented,false);
+  assert.equal(page.document.activeElement,page.input);
 });

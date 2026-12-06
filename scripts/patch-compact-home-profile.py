@@ -474,26 +474,6 @@ replace("    firstName.addEventListener('compositionend',syncName);", """    fir
         event.preventDefault();firstName.blur();
       }
     });
-    // iOS can preserve the scrolled-down writing position as the keyboard retracts.
-    const viewport=window.visualViewport;
-    const builder=document.getElementById('customize');
-    let entryView=null;
-    function restoreWritingPosition(){
-      if(!entryView)return;
-      if(!builder.classList.contains('active')||currentBuilderTab()!=='name'){entryView=null;return;}
-      const height=viewport?.height??window.innerHeight;
-      if(height<entryView.height-72){entryView.keyboard=true;return;}
-      if(document.activeElement===firstName&&!entryView.keyboard)return;
-      const top=entryView.top;
-      entryView=null;
-      if(window.scrollY>top+1)window.scrollTo({top,behavior:'instant'});
-    }
-    firstName.addEventListener('focus',()=>{
-      if(matchMedia('(max-width:760px)').matches)
-        entryView={height:viewport?.height??window.innerHeight,top:window.scrollY,keyboard:false};
-    });
-    firstName.addEventListener('blur',()=>requestAnimationFrame(restoreWritingPosition));
-    viewport?.addEventListener('resize',restoreWritingPosition);
     firstName.addEventListener('compositionend',syncName);""")
 replace("  if(!text||!textPath)return;\n  const existing=bandNameJobs.get(svg);",
         "  if(!text||!textPath?.textContent)return;\n  const existing=bandNameJobs.get(svg);")

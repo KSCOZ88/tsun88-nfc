@@ -213,21 +213,11 @@ replace(
 }
 @media(max-width:760px){
  html:has(#customize.active[data-step="decor-back"]){scroll-behavior:auto}
- #customize[data-step="decor-back"][data-review-contact]{--contact-preview-top:max(64px,var(--contact-visual-top,0px))}
- #customize[data-step="decor-back"][data-review-contact] .preview-stack{top:var(--contact-preview-top)}
- #customize[data-step="decor-back"][data-review-contact] .controls>.mobile-builder-nav{top:calc(var(--contact-preview-top) + var(--mobile-preview-height,178px) + 4px)}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .stage{
-   padding:4px 10px;grid-template-columns:86px minmax(0,1fr);grid-template-rows:auto auto;gap:0 12px
- }
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .stage-box{
-   grid-area:1/1/3/2;min-height:88px!important;height:88px
- }
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] #builderPreview{width:76px!important}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .stage .label{grid-area:1/2;align-self:center;margin:0}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .mobile-preview-copy{display:none}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .mobile-preview-toggle{grid-area:2/2}
- body:has(#customize.active[data-step="decor-back"][data-review-contact]) #tsunMusicBtn{position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important}
- #customize[data-step="decor-back"][data-review-contact] .back-owner-fields .field{scroll-margin-top:calc(var(--contact-preview-top) + var(--mobile-preview-height,178px) + var(--mobile-nav-height,44px) + 12px)}
+ /* Keep the back preview in document flow as the keyboard opens and closes. */
+ #customize[data-step="decor-back"] .preview-stack,
+ #customize[data-step="decor-back"] .controls>.mobile-builder-nav{position:static!important}
+ #customize[data-step="decor-back"] :is(.panel,.field,.front-slot-card){scroll-margin-top:76px}
+ body:has(#customize.active[data-step="decor-back"]) #tsunMusicBtn{position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important}
  #customize .mobile-builder-nav .base-color-tab{gap:3px}
  .base-colour-dot{width:8px;height:8px}
  .front-slot-shell .front-slot-grid{grid-template-columns:minmax(0,1fr)}
