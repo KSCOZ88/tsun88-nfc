@@ -1,5 +1,6 @@
 // Airwallex-hosted Checkout Sessions: secrets only on server. API version 2026-05-29+.
 const {createHash,createHmac,timingSafeEqual}=require('node:crypto');
+const {TAG_PRICE_CENTS,LEGACY_CHARM_PRICE_CENTS,validateIncludedBackCharms,billableCharmCount,hasIncludedBackCharms}=require('./tag-pricing');
 const EMAIL=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 let cache={token:'',until:0,mode:''};
 const sessionPath='/api/v1/checkout/checkout_sessions/';
@@ -26,13 +27,16 @@ function summary(order){
     for(const side of ['front','back']){
       const decorations=item.decorItems[side];
       if(!Array.isArray(decorations)||decorations.length>6)throw fail('每面的配饰数量不能超过六枚');
-      decorCount+=decorations.length;
     }
+    validateIncludedBackCharms(item);
+    decorCount+=billableCharmCount(item);
   }
-  const itemCount=items.length,totalCents=(299*itemCount+3*decorCount)*100;
+  const itemCount=items.length,totalCents=TAG_PRICE_CENTS*itemCount+LEGACY_CHARM_PRICE_CENTS*decorCount;
   // Bind the payment and follow-on notifications to the same order contents.
   // Customers may edit text, pet details and shipping after paying; only bind chargeable quantities.
-  const binding=createHash('sha256').update([order.id,order.customerEmail.toLowerCase(),itemCount,decorCount].join('|')).digest('hex');
+  const bindingParts=[order.id,order.customerEmail.toLowerCase(),itemCount,decorCount];
+  if(items.some(hasIncludedBackCharms))bindingParts.push(items.map(item=>hasIncludedBackCharms(item)?2:1).join(','));
+  const binding=createHash('sha256').update(bindingParts.join('|')).digest('hex');
   return {orderId:order.id,email:order.customerEmail,itemCount,decorCount,totalCents,binding};
 }
 function siteBase(req){

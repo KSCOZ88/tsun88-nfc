@@ -25,12 +25,12 @@ def bilingual(english, traditional):
 metadata = {
     "en": {
         "title": "Custom Pet Tags & Personalised Dog Tags | 8TSUN8",
-        "description": "Design a custom pet tag with your choice of breed portrait, colours, name, contact number and charms. Personalised dog tags with an NFC pet profile.",
+        "description": "Design a custom pet tag with your choice of breed portrait, colours, name, contact number and six included back charms. Personalised dog tags with an NFC pet profile.",
         "locale": "en_HK",
     },
     "zh-Hant": {
         "title": "訂製寵物名牌｜個性化狗牌與 NFC 檔案｜8TSUN8",
-        "description": "為牠訂製專屬寵物名牌，自選犬種頭像、毛色、底板配色、名字、聯絡電話及正反面配飾。結合 NFC 寵物檔案，讓拾獲者更容易聯絡你。",
+        "description": "為牠訂製專屬寵物名牌，自選犬種頭像、毛色、底板配色、名字、聯絡電話及六個已包括的背面配飾。結合 NFC 寵物檔案，讓拾獲者更容易聯絡你。",
         "locale": "zh_HK",
     },
 }
@@ -79,8 +79,8 @@ bottom = ('  <section id="tsunCustomPetTagInfo" aria-labelledby="tsunCustomPetTa
               "Custom pet tags, made personal.",
               "訂製寵物名牌，配搭牠的個性。") + '</h2>\n'
           '      <p>' + bilingual(
-              "Create a personalised pet tag that feels like them. Choose from our breed portraits and coat colours, pick a tag colour combination, and add their name and your contact number. Finish with optional charms on the front and back.",
-              "從現有犬種頭像和毛色中挑選，配搭底板顏色，加入牠的名字與你的聯絡電話，再選配正反面配飾，設計一枚有牠個性的寵物名牌。") + '</p>\n'
+              "Create a personalised pet tag that feels like them. Choose from our breed portraits and coat colours, pick a tag colour combination, and add their name and your contact number. Choose the style of each of the six included charms on the back.",
+              "從現有犬種頭像和毛色中挑選，配搭底板顏色，加入牠的名字與你的聯絡電話，再為背面六個隨牌附送的配飾選擇款式，設計一枚有牠個性的寵物名牌。") + '</p>\n'
           '      <p>' + bilingual(
               "Every dog tag includes an NFC chip linked to a pet profile, so someone who finds your dog can view their details and contact you.",
               "每枚狗牌內置 NFC，連接專屬寵物檔案，方便拾獲者查看資料並聯絡你。") + '</p>\n'

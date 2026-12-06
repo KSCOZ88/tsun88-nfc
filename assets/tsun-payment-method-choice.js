@@ -490,7 +490,7 @@
      const {id,customerEmail,items}=boundPaymentOrder(order);
      const response=await fetch('/api/airwallex-confirm-session',{method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionId,order:{id,customerEmail,items:items.map(({decorItems})=>({decorItems}))}})});
+      body:JSON.stringify({sessionId,order:{id,customerEmail,items:items.map(({designVersion,decorItems})=>({designVersion,decorItems}))}})});
      const confirmation=await response.json();
      if(order.airwallexSessionId!==sessionId||order!==checkoutOrder())return;
      if(response.ok&&confirmation.paid){
@@ -516,7 +516,7 @@
     const {id,customerEmail,items,airwallexSessionId,airwallexFpsAttempt}=boundPaymentOrder(order);
     const response=await fetch(qrEndpoint(method),{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
      body:JSON.stringify({action:'cancel',order:{id,customerEmail,airwallexSessionId,airwallexFpsAttempt,
-      items:items.map(({decorItems})=>({decorItems}))}})});
+      items:items.map(({designVersion,decorItems})=>({designVersion,decorItems}))}})});
     const result=await response.json();
     if(order!==checkoutOrder())return false;
     if(response.ok&&result.paid&&result.id){

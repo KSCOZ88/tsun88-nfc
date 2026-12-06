@@ -11,7 +11,7 @@ const paymentSources={
 };
 const layerIndex={print_front:0,print_dog:1,print_back:2};
 const designFields=['petName','ownerName','ownerPhone','ownerCountry','ownerPhoneInput','contactFont',
-  'baseVariant','faceKey','selectedBreedKey','selectedBreedColor','decorItems'];
+  'baseVariant','faceKey','selectedBreedKey','selectedBreedColor','designVersion','decorItems'];
 const fail=(code,status=422)=>Object.assign(new Error(code),{status,code});
 let schema;
 async function assetsDb(){

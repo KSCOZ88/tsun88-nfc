@@ -10,7 +10,7 @@ function boundPaymentEmail(order){
 function rememberPaymentBinding(order,provider){
  const prefix=provider==='paypal'?'paypal':'airwallex';
  if(!order[prefix+'SessionEmail'])order[prefix+'SessionEmail']=order.customerEmail;
- if(!order[prefix+'SessionItems'])order[prefix+'SessionItems']=(order.items||[]).map(item=>({decorItems:cloneDecorItems(item.decorItems)}));
+ if(!order[prefix+'SessionItems'])order[prefix+'SessionItems']=(order.items||[]).map(item=>({designVersion:item.designVersion,decorItems:cloneDecorItems(item.decorItems)}));
  updateStoredOrder(order);
 }
 function boundPaymentOrder(order,provider='airwallex'){

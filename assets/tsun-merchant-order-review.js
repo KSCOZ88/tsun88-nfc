@@ -167,7 +167,7 @@
     const {id, items, customerEmail, language, shipName, shipPhone, shipAddress,
       airwallexOrderToken, airwallexSessionId, stripeOrderToken, stripeSessionId, paypalOrderToken, paypalOrderId} = saved;
     return {attachments, order: {
-      id, items: items.map(({petName, decorItems}) => ({petName, decorItems})),
+      id, items: items.map(({petName, designVersion, decorItems}) => ({petName, designVersion, decorItems})),
       customerEmail, language, shipName, shipPhone, shipAddress,
       airwallexOrderToken, airwallexSessionId, stripeOrderToken, stripeSessionId, paypalOrderToken, paypalOrderId
     }};

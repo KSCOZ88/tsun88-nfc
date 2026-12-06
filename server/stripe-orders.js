@@ -1,12 +1,21 @@
 'use strict';
 const {createHmac,timingSafeEqual,createHash}=require('node:crypto');
 const {render,safeUrl}=require('./email-template');
+const {TAG_PRICE_CENTS,LEGACY_CHARM_PRICE_CENTS,validateIncludedBackCharms,billableCharmCount}=require('./tag-pricing');
 const {sendGmail}=require('./gmail-mailer');
 const {sendMerchantProduction}=require('./airwallex-order-mailer');
 const fail=(message,status=422)=>Object.assign(new Error(message),{status});
 const emailValid=value=>typeof value==='string'&&value.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
 function cors(req,res){const origin=String(req.headers.origin||'');const allowed=['https://8tsun8.com','https://www.8tsun8.com'];if(allowed.includes(origin))res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Cache-Control','no-store');}
-function pricing(order){const items=Array.isArray(order?.items)?order.items:[];const itemCount=items.length;const decorCount=items.reduce((n,item)=>n+['front','back'].reduce((m,side)=>m+(Array.isArray(item?.decorItems?.[side])?item.decorItems[side].length:0),0),0);if(itemCount<1||itemCount>20||decorCount>240)throw fail('订单数量无效');return {itemCount,decorCount,totalCents:itemCount*29900+decorCount*300};}
+function pricing(order){
+ const items=Array.isArray(order?.items)?order.items:[];
+ const itemCount=items.length;
+ if(itemCount<1||itemCount>20)throw fail('订单数量无效');
+ items.forEach(validateIncludedBackCharms);
+ const decorCount=items.reduce((count,item)=>count+billableCharmCount(item),0);
+ if(decorCount>240)throw fail('订单数量无效');
+ return {itemCount,decorCount,totalCents:itemCount*TAG_PRICE_CENTS+decorCount*LEGACY_CHARM_PRICE_CENTS};
+}
 function checkoutPaymentMethod(value){const allowed=['card','alipay','wechat_pay'];if(typeof value!=='string'||!allowed.includes(value))throw fail('不支持所选 Stripe 付款方式',422);return value;}
 function checkoutLocale(value){return value==='zh-Hant'||value==='zh-HK'?'zh-HK':'en';}
 function keyState(raw=process.env.STRIPE_SECRET_KEY){
