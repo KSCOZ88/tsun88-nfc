@@ -62,6 +62,14 @@
       "destination": "/zh-hant/custom-pet-tags.html"
     },
     {
+      "source": "/nfc-dog-tag-guide",
+      "destination": "/nfc-dog-tag-guide.html"
+    },
+    {
+      "source": "/zh-hant/nfc-dog-tag-guide",
+      "destination": "/zh-hant/nfc-dog-tag-guide.html"
+    },
+    {
       "source": "/p/:profile",
       "destination": "/lucky88.html"
     },

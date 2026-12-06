@@ -8,6 +8,7 @@ import re
 import shutil
 
 from build_custom_pet_tags import build_product_pages
+from build_nfc_tag_guide import build_guide_pages
 
 output = Path("dist")
 media = output / "assets" / "store-media"
@@ -106,6 +107,7 @@ print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.ite
 
 preview = os.environ.get("VERCEL_ENV") == "preview"
 build_product_pages(output, preview)
+build_guide_pages(output, preview)
 
 # Reviewers can open the portrait step directly on a non-production deployment.
 if preview:

@@ -109,7 +109,7 @@ summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
   text-align: center;
 }
 .nfc-demo-profile img { display: block; width: 88px; height: auto; margin: 8px auto; }
-.nfc-demo-profile h4 { margin: 0; font-size: 1.4rem; }
+.nfc-demo-profile .nfc-demo-name { margin: 0; color: var(--ink); font-size: 1.4rem; font-weight: 750; }
 .nfc-demo-profile .nfc-demo-label,
 .nfc-demo-profile .nfc-demo-hint { font-size: .875rem; }
 .nfc-demo-profile .nfc-demo-message { margin-block: 12px; }
@@ -132,6 +132,32 @@ summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
 .faq-breed-list dt { font-weight: 750; }
 .faq-breed-list dd { margin: 0; color: var(--muted); }
 .faq-breed-list dd + dt { margin-top: 8px; }
+.nfc-guide { max-width: 920px; padding-block: clamp(28px, 6vw, 72px); }
+.guide-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(14px, 4vw, 42px);
+}
+.guide-intro h1 { font-size: clamp(1.8rem, 4.5vw, 3.4rem); }
+.guide-intro img { display: block; width: clamp(76px, 16vw, 164px); height: auto; }
+.nfc-guide section { margin-top: clamp(26px, 6vw, 58px); }
+.nfc-guide section > p { margin-top: 10px; color: var(--muted); }
+.guide-comparison { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 14px; }
+.guide-comparison th, .guide-comparison td {
+  padding: 11px clamp(7px, 2vw, 16px);
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.guide-comparison thead { background: #e3eff0; }
+.guide-comparison thead th:first-child { width: 23%; }
+.guide-comparison tbody { background: #fff; }
+.nfc-guide .nfc-demo { max-width: 420px; }
+.guide-sources { border-top: 1px solid var(--line); margin-top: 36px; padding-top: 16px; }
+.guide-sources h2 { font-size: 1rem; }
+.guide-sources ul { margin: 7px 0 0; padding-inline-start: 20px; }
 .site-footer { border-top: 1px solid var(--line); background: #fff; }
 
 @media (max-width: 750px) {
@@ -151,6 +177,8 @@ summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
   .gallery img { height: min(40vw, 24svh); object-fit: contain; }
   .gallery figcaption { padding-top: 2px; }
   .gallery > p { margin-top: 0; }
+  .guide-intro .lead, .guide-comparison { font-size: .9375rem; }
+  .guide-comparison thead th:first-child { width: 26%; }
 }
 @media (max-width: 375px) {
   .shell { width: calc(100% - 30px); }

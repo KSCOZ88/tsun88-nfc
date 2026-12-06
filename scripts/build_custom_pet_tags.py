@@ -6,6 +6,7 @@ import os
 
 ORIGIN = "https://www.8tsun8.com"
 URLS = {"en-HK": "/custom-pet-tags", "zh-Hant-HK": "/zh-hant/custom-pet-tags"}
+GUIDE_URLS = {"en-HK": "/nfc-dog-tag-guide", "zh-Hant-HK": "/zh-hant/nfc-dog-tag-guide"}
 FRONT = "/assets/lucky-custom-pet-tag-front.webp"
 BACK = "/assets/lucky-custom-pet-tag-back.webp"
 SHIPPING_RATES = json.loads(Path('server/shipping-rates.json').read_text(encoding='utf-8'))
@@ -76,6 +77,7 @@ COPY = {
         },
         "coatExamples": "For example, Poodles come in red-brown, black, grey, white and champagne. Shiba Inu coats include red, black, sesame and white. Labrador Retrievers come in yellow, chocolate and black.",
         "faqDemoLink": "See Lucky’s example NFC profile",
+        "nfcGuideLink": "Compare NFC dog tags, phone-number tags and GPS trackers",
         "contact": "Contact us",
         "policyLocale": "en",
         "ogLocale": "en_HK",
@@ -142,6 +144,7 @@ COPY = {
         },
         "coatExamples": "例如，貴賓犬有紅棕、黑、灰、白和香檳色，柴犬有赤柴、黑柴、胡麻柴和白柴，拉布拉多有奶黃、棕和黑色。",
         "faqDemoLink": "查看 Lucky 的 NFC 檔案示例",
+        "nfcGuideLink": "比較 NFC 狗牌、普通電話狗牌和 GPS 追蹤器",
         "contact": "聯絡我們",
         "policyLocale": "zh-Hant",
         "ogLocale": "zh_HK",
@@ -195,6 +198,22 @@ def product_schema(url, copy):
     }
 
 
+def nfc_demo(copy):
+    c = {key: escape(value) for key, value in copy.items() if key.startswith("demo")}
+    return f"""<details class="nfc-demo" id="nfc-demo">
+      <summary>{c['demoButton']}</summary>
+      <div class="nfc-demo-profile">
+        <p class="nfc-demo-label">{c['demoLabel']}</p>
+        <img src="{FRONT}" width="560" height="640" loading="lazy" alt="">
+        <p class="nfc-demo-name">Lucky</p>
+        <p>{c['demoBreed']}</p>
+        <p class="nfc-demo-message">{c['demoMessage']}</p>
+        <button type="button" disabled>{c['demoContact']}</button>
+        <p class="nfc-demo-hint">{c['demoContactHelp']}</p>
+      </div>
+    </details>"""
+
+
 def build_page(locale, copy, preview):
     # Escape all copy before placing it in HTML attributes or text.
     c = {key: escape(value) for key, value in copy.items() if isinstance(value, str)}
@@ -218,6 +237,7 @@ def build_page(locale, copy, preview):
         f'<details><summary>{escape(question)}</summary>'
         f'<p>{escape(answer.format(breed_count=breed_count, variant_count=BREED_COAT_VARIANTS))}</p>'
         + (breed_guide if topic == "breeds" else "")
+        + (f'<p><a href="{GUIDE_URLS[locale]}">{c["nfcGuideLink"]}</a></p>' if topic == "nfc" else "")
         + "</details>"
         for topic, (question, answer) in copy["faq"].items()
     )
@@ -294,18 +314,7 @@ def build_page(locale, copy, preview):
       <article class="feature">
         <h3>{c['nfcHeading']}</h3>
         <p>{c['nfcFlow']}</p>
-        <details class="nfc-demo" id="nfc-demo">
-          <summary>{c['demoButton']}</summary>
-          <div class="nfc-demo-profile">
-            <p class="nfc-demo-label">{c['demoLabel']}</p>
-            <img src="{FRONT}" width="560" height="640" loading="lazy" alt="">
-            <h4>Lucky</h4>
-            <p>{c['demoBreed']}</p>
-            <p class="nfc-demo-message">{c['demoMessage']}</p>
-            <button type="button" disabled>{c['demoContact']}</button>
-            <p class="nfc-demo-hint">{c['demoContactHelp']}</p>
-          </div>
-        </details>
+        {nfc_demo(copy)}
       </article>
     </div>
     <div class="info">
