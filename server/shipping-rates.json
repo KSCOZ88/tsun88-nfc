@@ -1,6 +1,6 @@
 {
   "pricingVersion": 3,
-  "tagCents": 38900,
+  "tagCents": 38800,
   "destinations": {
     "HK": {"en": "Hong Kong", "zh": "香港", "cents": 0, "warehouse": "HK"},
     "CN": {"en": "Mainland China", "zh": "中國內地", "cents": null, "warehouse": "SZ"},

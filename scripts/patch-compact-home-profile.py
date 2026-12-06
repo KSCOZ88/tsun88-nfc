@@ -225,6 +225,61 @@ replace("""    requestAnimationFrame(()=>document.getElementById('firstName')?.f
   });""", """    requestAnimationFrame(()=>document.getElementById('firstName')?.focus({preventScroll:true}));
   }
   startButton.addEventListener('click',startPersonalisation);""")
+
+# Reserve room for the complete tag artwork above and below the mobile copy.
+replace(
+    """    const width=scene.clientWidth;
+    const cardWidth=width<=700?clamp(width*.34,116,150):clamp(width*.14,170,225);
+    const cardHeight=cardWidth*399/350;
+    const waveRange=clamp(width*.052,48,100);
+    const header=width<=700?66:78,footer=width<=700?55:50,copyOffset=width<=700?12.5:14;
+    // Keep large tags even in short windows; give the opening enough height
+    // instead of shrinking the artwork each time the wave amplitude increases.
+    const minHeight=Math.ceil(copy.getBoundingClientRect().height+2*(cardHeight+waveRange+20+Math.max(header-copyOffset,footer+copyOffset)));
+    if(opening.style.minHeight!==minHeight+'px')opening.style.minHeight=minHeight+'px';
+    const height=scene.clientHeight;
+    const sceneBox=scene.getBoundingClientRect(),copyBox=copy.getBoundingClientRect();
+    const topSpace=Math.max(70,copyBox.top-sceneBox.top-10);
+    const bottomStart=Math.min(height-70,copyBox.bottom-sceneBox.top+10);
+    const bottomSpace=height-bottomStart;""",
+    """    const width=scene.clientWidth;
+    const compact=window.matchMedia('(max-width:760px)').matches;
+    const aspect=399/350,edge=8;
+    let cardWidth=compact?clamp(width*.34,116,150):clamp(width*.14,170,225);
+    let cardHeight=cardWidth*aspect,waveRange=clamp(width*.052,48,100);
+    const header=width<=700?66:78;
+    if(compact){
+      opening.style.removeProperty('min-height');
+    }else{
+      const footer=50,copyOffset=14;
+      const minHeight=Math.ceil(copy.getBoundingClientRect().height+
+        2*(cardHeight+waveRange+20+Math.max(header-copyOffset,footer+copyOffset)));
+      if(opening.style.minHeight!==minHeight+'px')opening.style.minHeight=minHeight+'px';
+    }
+    const height=scene.clientHeight;
+    const sceneBox=scene.getBoundingClientRect(),copyBox=copy.getBoundingClientRect();
+    const topSpace=compact?Math.max(edge,copyBox.top-sceneBox.top-12):
+      Math.max(70,copyBox.top-sceneBox.top-10);
+    const bottomStart=compact?Math.min(height-edge,copyBox.bottom-sceneBox.top+12):
+      Math.min(height-70,copyBox.bottom-sceneBox.top+10);
+    if(compact){
+      const laneHeight=Math.max(0,Math.min(topSpace,height-bottomStart)-edge);
+      waveRange=Math.min(28,laneHeight*.17);
+      cardHeight=Math.min(cardHeight,laneHeight-waveRange);
+      cardWidth=cardHeight/aspect;
+    }""",
+)
+replace("    const half=cardHeight/2,edge=8;\n", "")
+replace("readyAt:readEnd,width,sceneHeight:height,cardWidth,cardHeight,",
+        "readyAt:readEnd,width,sceneHeight:height,cardWidth,cardHeight,compact,")
+replace("    if(!width||!h)return;",
+        """    if(!width||!h||!w){
+      for(const pool of wavePools)for(const slot of pool)slot.el.hidden=true;
+      return;
+    }""")
+replace("        const y=min+progress*(max-min)-ch/2;",
+        "        const y=min+(metrics.compact?clamp(progress,0,1):progress)*(max-min)-ch/2;")
+
 replace("</head>", """<style>
 .ts-tag-start{display:inline-flex;align-items:center;justify-content:center;gap:12px;
   max-width:100%;min-height:46px;padding:11px 22px;border:1px solid #abd2e2;border-radius:30px;
@@ -232,6 +287,20 @@ replace("</head>", """<style>
 .ts-tag-start:hover{background:#addbed}
 .ts-tag-start:focus-visible{outline:3px solid #397b95;outline-offset:3px}
 .ts-journey-copy .ts-tag-start{margin-top:9px;pointer-events:auto}
+@media(max-width:760px){
+  .ts-journey-opening{min-height:0}
+  .ts-journey-copy{margin-block:0}
+  .ts-journey-eyebrow{margin-bottom:8px}
+  .ts-journey-description{margin-top:10px;line-height:1.55}
+  #tsunIntroScene.ts-journey-wave{bottom:max(55px,calc(env(safe-area-inset-bottom) + 40px))}
+}
+@media(max-width:760px) and (max-height:490px){
+  .ts-journey-copy{margin-top:8px}
+  #tsunEnterGate #tsunEnterTitle{font-size:clamp(24px,5.5vw,36px)!important;line-height:1.08;max-width:100%}
+  .ts-journey-eyebrow{margin-bottom:5px}
+  #tsunEnterGate .ts-journey-description{margin-top:6px;line-height:1.4}
+  .ts-journey-copy .ts-tag-start{margin-top:6px}
+}
 .ts-help-contact{min-width:0}
 .ts-help-contact p a{display:inline-block;margin-inline-start:5px;padding:3px 0}
 .ts-help-contact a{width:fit-content;overflow-wrap:anywhere}

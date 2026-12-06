@@ -67,14 +67,14 @@ function delivered(country='US',items=[modern]){
       rateSheet.destinations[country]?.en].filter(Boolean).join('\n')};
 }
 
-test('current checkout charges HK$389 per tag and a single destination rate across gateways and emails',()=>{
+test('current checkout charges HK$388 per tag and a single destination rate across gateways and emails',()=>{
   const expected={HK:0,US:7800,CA:9400,GB:8200,DE:7700,FR:7700,JP:5500,KR:5500,SG:4700,MY:4700,AU:7800};
   for(const [destination,shipping] of Object.entries(expected)){
     const request=delivered(destination,[modern,modern]);
     assert.equal(summary(request).shippingCents,shipping);
-    assert.equal(summary(request).totalCents,77800+shipping);
-    assert.equal(pricing(request).totalCents,77800+shipping);
-    assert.equal(render(request).total,(77800+shipping)/100);
+    assert.equal(summary(request).totalCents,77600+shipping);
+    assert.equal(pricing(request).totalCents,77600+shipping);
+    assert.equal(render(request).total,(77600+shipping)/100);
   }
 });
 
@@ -89,7 +89,7 @@ test('new orders require a confirmed address, and even destinations with equal r
   const payment={payment_status:'paid',client_reference_id:request.id,customer_email:request.customerEmail,
     currency:'hkd',amount_total:stripe.totalCents,metadata:{order_id:request.id,item_count:'1',decor_count:'0',
       shipping_binding:stripe.shippingBinding}};
-  assert.equal(verifyPaidSession(payment,request).totalCents,46700);
+  assert.equal(verifyPaidSession(payment,request).totalCents,46600);
   assert.throws(()=>verifyPaidSession(payment,delivered('AU')),{status:409});
 });
 
