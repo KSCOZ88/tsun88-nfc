@@ -245,11 +245,15 @@ replace(
     """    const width=scene.clientWidth;
     const compact=window.matchMedia('(max-width:760px)').matches;
     const aspect=399/350,edge=8;
-    let cardWidth=compact?clamp(width*.34,116,150):clamp(width*.14,170,225);
+    let cardWidth=compact?Math.min(150,(width-36)/3):clamp(width*.14,170,225);
     let cardHeight=cardWidth*aspect,waveRange=clamp(width*.052,48,100);
     const header=width<=700?66:78;
     if(compact){
       opening.style.removeProperty('min-height');
+      const view=window.visualViewport;
+      if(view&&view.scale===1){
+        opening.style.setProperty('--ts-home-visible-height',Math.floor(view.height)+'px');
+      }
     }else{
       const footer=50,copyOffset=14;
       const minHeight=Math.ceil(copy.getBoundingClientRect().height+
@@ -280,6 +284,24 @@ replace("    if(!width||!h)return;",
 replace("        const y=min+progress*(max-min)-ch/2;",
         "        const y=min+(metrics.compact?clamp(progress,0,1):progress)*(max-min)-ch/2;")
 
+# On phones keep three complete tags in each row, including while cycling designs.
+replace("    const count=Math.ceil((width+w+48)/step)+1;",
+        "    const count=metrics.compact?3:Math.ceil((width+w+48)/step)+1;")
+replace("      const first=Math.floor((overflow-w-24-offset)/step);",
+        """      const first=metrics.compact
+        ?3+Math.floor(elapsed/6)*row.direction-Math.round(waveDragOffsets[lane]/step)
+        :Math.floor((overflow-w-24-offset)/step);""")
+replace("        const order=first+i,x=order*step+offset-overflow;",
+        """        const order=first+i;
+        const x=metrics.compact?(i+.5)*width/count-w/2:order*step+offset-overflow;""")
+replace("        const progress=(referenceY(row,(x+w/2)/width)-row.min)/(row.max-row.min);",
+        """        const progress=metrics.compact
+          ?.5+.4*Math.sin(i*1.6+lane+elapsed*.8)
+          :(referenceY(row,(x+w/2)/width)-row.min)/(row.max-row.min);""")
+replace("  window.addEventListener('resize',layout,{passive:true});",
+        """  window.addEventListener('resize',layout,{passive:true});
+  window.visualViewport?.addEventListener('resize',layout,{passive:true});""")
+
 replace("</head>", """<style>
 .ts-tag-start{display:inline-flex;align-items:center;justify-content:center;gap:12px;
   max-width:100%;min-height:46px;padding:11px 22px;border:1px solid #abd2e2;border-radius:30px;
@@ -288,11 +310,11 @@ replace("</head>", """<style>
 .ts-tag-start:focus-visible{outline:3px solid #397b95;outline-offset:3px}
 .ts-journey-copy .ts-tag-start{margin-top:9px;pointer-events:auto}
 @media(max-width:760px){
-  .ts-journey-opening{min-height:0}
+  .ts-journey-opening{min-height:0;height:min(100svh,var(--ts-home-visible-height,100svh))}
   .ts-journey-copy{margin-block:0}
   .ts-journey-eyebrow{margin-bottom:8px}
   .ts-journey-description{margin-top:10px;line-height:1.55}
-  #tsunIntroScene.ts-journey-wave{bottom:max(55px,calc(env(safe-area-inset-bottom) + 40px))}
+  #tsunIntroScene.ts-journey-wave{bottom:max(55px,calc(env(safe-area-inset-bottom) + 40px));mask-image:none;-webkit-mask-image:none}
 }
 @media(max-width:760px) and (max-height:490px){
   .ts-journey-copy{margin-top:8px}
