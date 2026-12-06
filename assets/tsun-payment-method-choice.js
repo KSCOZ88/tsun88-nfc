@@ -462,7 +462,7 @@
     continueButton.hidden=!canRetry;
     if(canRetry)continueButton.textContent=msg('重試 '+choice.en,'Retry '+choice.en);
    }else if(isWallet(selected)&&!preview())continueButton.textContent=msg('使用 '+choice.en,'Pay with '+choice.en);
-   continueButton.disabled=busy;
+   continueButton.disabled=Boolean(busy)||(typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
    nodes.forEach(({choice,b,name,detail})=>{
      name.textContent=zh()?choice.zh:choice.en;detail.textContent=zh()?choice.subZh:choice.subEn;
      b.setAttribute('aria-checked',String(selected===choice.id));
@@ -487,10 +487,11 @@
    try{
     if(document.visibilityState==='visible'){
      checkingSession=sessionId;
-     const {id,customerEmail,items}=boundPaymentOrder(order);
+     const paymentOrder=minimalShippingPaymentOrder(boundPaymentOrder(order));
+     const {id}=paymentOrder;
      const response=await fetch('/api/airwallex-confirm-session',{method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionId,order:{id,customerEmail,items:items.map(({designVersion,decorItems})=>({designVersion,decorItems}))}})});
+      body:JSON.stringify({sessionId,order:paymentOrder})});
      const confirmation=await response.json();
      if(order.airwallexSessionId!==sessionId||order!==checkoutOrder())return;
      if(response.ok&&confirmation.paid){
@@ -513,10 +514,10 @@
    warning.textContent=msg('正在核對並取消原付款…','Checking and cancelling the previous payment…');
    refresh();
    try{
-    const {id,customerEmail,items,airwallexSessionId,airwallexFpsAttempt}=boundPaymentOrder(order);
+    const bound=boundPaymentOrder(order);
+    const {id,airwallexSessionId,airwallexFpsAttempt}=bound;
     const response=await fetch(qrEndpoint(method),{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
-     body:JSON.stringify({action:'cancel',order:{id,customerEmail,airwallexSessionId,airwallexFpsAttempt,
-      items:items.map(({designVersion,decorItems})=>({designVersion,decorItems}))}})});
+     body:JSON.stringify({action:'cancel',order:{...minimalShippingPaymentOrder(bound),airwallexSessionId,airwallexFpsAttempt}})});
     const result=await response.json();
     if(order!==checkoutOrder())return false;
     if(response.ok&&result.paid&&result.id){

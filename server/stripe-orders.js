@@ -1,7 +1,8 @@
 'use strict';
 const {createHmac,timingSafeEqual,createHash}=require('node:crypto');
 const {render,safeUrl}=require('./email-template');
-const {TAG_PRICE_CENTS,LEGACY_CHARM_PRICE_CENTS,validateIncludedBackCharms,billableCharmCount}=require('./tag-pricing');
+const {TAG_PRICE_CENTS,LEGACY_CHARM_PRICE_CENTS,validateIncludedBackCharms,billableCharmCount,hasIncludedBackCharms}=require('./tag-pricing');
+const {rates,checkoutShipping}=require('./order-shipping');
 const {sendGmail}=require('./gmail-mailer');
 const {sendMerchantProduction}=require('./airwallex-order-mailer');
 const fail=(message,status=422)=>Object.assign(new Error(message),{status});
@@ -14,7 +15,10 @@ function pricing(order){
  items.forEach(validateIncludedBackCharms);
  const decorCount=items.reduce((count,item)=>count+billableCharmCount(item),0);
  if(decorCount>240)throw fail('订单数量无效');
- return {itemCount,decorCount,totalCents:itemCount*TAG_PRICE_CENTS+decorCount*LEGACY_CHARM_PRICE_CENTS};
+ const shipping=checkoutShipping(order);
+ if(shipping&&!items.every(hasIncludedBackCharms))throw fail('新版訂單須使用目前的狗牌款式。');
+ const tagCents=shipping?rates.tagCents:TAG_PRICE_CENTS;
+ return {itemCount,decorCount,totalCents:itemCount*tagCents+decorCount*LEGACY_CHARM_PRICE_CENTS+(shipping?.shippingCents||0),...(shipping&&{...shipping,tagCents})};
 }
 function checkoutPaymentMethod(value){const allowed=['card','alipay','wechat_pay'];if(typeof value!=='string'||!allowed.includes(value))throw fail('不支持所选 Stripe 付款方式',422);return value;}
 function checkoutLocale(value){return value==='zh-Hant'||value==='zh-HK'?'zh-HK':'en';}
@@ -128,11 +132,19 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
  if(stripeMethod==='wechat_pay')form.set('payment_method_options[wechat_pay][client]','web');
  form.set('line_items[0][quantity]',String(total.itemCount));
  form.set('line_items[0][price_data][currency]','hkd');
- form.set('line_items[0][price_data][unit_amount]','29900');
+ form.set('line_items[0][price_data][unit_amount]',String(total.tagCents??TAG_PRICE_CENTS));
+ if(total.shippingBinding)form.set('metadata[shipping_binding]',total.shippingBinding);
  form.set('line_items[0][price_data][product_data][name]',order.language==='zh-Hant'?'8TSUN8 NFC 寵物狗牌':'8TSUN8 Smart Pet Tag');if(total.decorCount){form.set('line_items[1][quantity]',String(total.decorCount));
  form.set('line_items[1][price_data][currency]','hkd');
  form.set('line_items[1][price_data][unit_amount]','300');
  form.set('line_items[1][price_data][product_data][name]',order.language==='zh-Hant'?'狗牌裝飾':'Pet Tag Decorations');
+ }
+ if(total.shippingCents){
+  const item='line_items['+(total.decorCount?2:1)+']';
+  form.set(item+'[quantity]','1');
+  form.set(item+'[price_data][currency]','hkd');
+  form.set(item+'[price_data][unit_amount]',String(total.shippingCents));
+  form.set(item+'[price_data][product_data][name]',order.language==='zh-Hant'?'配送運費':'Shipping');
  }
  let session;
  try{
@@ -151,7 +163,8 @@ async function createSession(req,order,previews=[],locale='en',paymentMethod='ca
 }
 async function expireStripeSession(sessionId){if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款编号无效');return stripeRequest('checkout/sessions/'+encodeURIComponent(sessionId)+'/expire',{method:'POST'});}
 async function stripeSession(sessionId){if(!/^cs_live_[A-Za-z0-9_]+$/.test(sessionId||''))throw fail('Stripe 付款编号无效');return stripeRequest('checkout/sessions/'+encodeURIComponent(sessionId));}
-function verifyPaidSession(session,order){const total=pricing(order);if(session.payment_status!=='paid')throw fail('Stripe 尚未确认付款',409);if(session.client_reference_id!==order.id||session.metadata?.order_id!==order.id)throw fail('付款与订单号不一致',409);if(!emailValid(order.customerEmail))throw fail('订单邮箱无效');const email=String(order.customerEmail).toLowerCase();
+function verifyPaidSession(session,order){const total=pricing(order);
+ if(total.shippingBinding&&session.metadata?.shipping_binding!==total.shippingBinding)throw fail('付款配送地址與訂單不一致',409);if(session.payment_status!=='paid')throw fail('Stripe 尚未确认付款',409);if(session.client_reference_id!==order.id||session.metadata?.order_id!==order.id)throw fail('付款与订单号不一致',409);if(!emailValid(order.customerEmail))throw fail('订单邮箱无效');const email=String(order.customerEmail).toLowerCase();
  // A wallet can supply a different payer address (including an Apple relay).
  // Check our original order-email binding for every on-site Checkout session.
  const walletHash=session.metadata?.wallet_order_email_hash;

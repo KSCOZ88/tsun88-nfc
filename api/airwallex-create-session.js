@@ -1,5 +1,6 @@
 // Compatibility route for the existing website. Store the order before creating a Payment Link.
-const {createSession,reopenSession,configuration,parseBody,handleError,method}=require('../server/airwallex-checkout');
+const {createSession,reopenSession,configuration,parseBody,handleError,method,summary}=require('../server/airwallex-checkout');
+const {requireCurrentOffer}=require('../server/order-shipping');
 const {create}=require('../server/airwallex-payment-links');
 const {begin,complete,db}=require('../server/airwallex-order-store');
 const {assertPaymentProviderAvailable}=require('../server/payment-attempt-lock');
@@ -10,6 +11,7 @@ module.exports=async function(req,res){
  try{
    if(process.env.AIRWALLEX_PAYMENT_LINKS_ENABLED!=='true')return res.status(503).json({error:'Airwallex Payment Links are not enabled for this environment yet'});
    const {order}=parseBody(req);
+   await requireCurrentOffer(order,value=>summary(value).totalCents,db);
    await assertPaymentProviderAvailable(db(),{orderId:order?.id,provider:'airwallex'});
    if(req.query?.channel==='unionpay'){
      if(process.env.VERCEL_ENV!=='production'||!['https://www.8tsun8.com','https://8tsun8.com'].includes(req.headers.origin)){

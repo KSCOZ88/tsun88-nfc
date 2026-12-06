@@ -18,6 +18,13 @@ function boundPaymentOrder(order,provider='airwallex'){
  return {...order,customerEmail:order[prefix+'SessionEmail']||order.customerEmail,
   items:order[prefix+'SessionItems']||order.items};
 }
+function minimalShippingPaymentOrder(order){
+  const {id,customerEmail,items,pricingVersion,shippingDestination,shipName,shipPhone,shipAddress,
+    shippingStreet,shippingCity,shippingRegion,shippingPostalCode}=order;
+  return {id,customerEmail,items:items.map(({designVersion,decorItems})=>({designVersion,decorItems})),
+    pricingVersion,shippingDestination,shipName,shipPhone,shipAddress,shippingStreet,shippingCity,shippingRegion,shippingPostalCode};
+}
+
 function handlePaymentEmailInput(input){
  const bound=boundPaymentEmail(currentOrder);
  if(bound){input.value=bound;state.customerEmail=bound;return;}
@@ -47,6 +54,7 @@ function renewCheckoutForEmail(order){
  const date=new Date();
  const day=date.getFullYear()+String(date.getMonth()+1).padStart(2,'0')+String(date.getDate()).padStart(2,'0');
  next.id='TS'+day+'-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
+ delete next.shippingPaymentStarted;
  next.createdAt=date.toISOString();next.status='待付款';next.payMethod='PayPal';
  next.pricing=calculateOrderPricing(next.items||[]);
  order.checkoutSupersededBy=next.id;updateStoredOrder(order);

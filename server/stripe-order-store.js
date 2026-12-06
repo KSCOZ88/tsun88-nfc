@@ -27,7 +27,7 @@ async function schema(sql){if(!schemaPromise)schemaPromise=(async()=>{
  )`;
 })().catch(e=>{schemaPromise=null;throw e;});return schemaPromise;}
 function snapshot(order){const value=JSON.parse(JSON.stringify(order));function strip(obj,depth=0){if(!obj||typeof obj!=='object'||depth>14)return;for(const [k,v] of Object.entries(obj)){if(typeof v==='string'&&(v.startsWith('data:image/')||v.length>12000))obj[k]='[image not stored]';else if(v&&typeof v==='object')strip(v,depth+1);}}strip(value);if(Buffer.byteLength(JSON.stringify(value))>220000)throw fail('订单内容过大',413);return value;}
-function binding(order,total){return createHash('sha256').update(JSON.stringify({id:order.id,email:String(order.customerEmail).toLowerCase(),amount:total.totalCents,items:order.items})).digest('hex');}
+function binding(order,total){return createHash('sha256').update(JSON.stringify({id:order.id,email:String(order.customerEmail).toLowerCase(),amount:total.totalCents,items:order.items,...(total.shippingBinding&&{shipping:total.shippingBinding})})).digest('hex');}
 async function begin(order,previews,total,paymentMethod='card',allowSwitch=false){const sql=db();await schema(sql);const s=snapshot(order),b=binding(order,total);const inserted=await sql`INSERT INTO tsun_stripe_orders(merchant_order_id,email,amount_cents,order_binding,order_snapshot,previews,payment_method)
  VALUES(${order.id},${String(order.customerEmail).toLowerCase()},${total.totalCents},${b},${JSON.stringify(s)}::jsonb,${JSON.stringify(previews||[])}::jsonb,${paymentMethod})
  ON CONFLICT DO NOTHING RETURNING merchant_order_id`;
@@ -52,7 +52,8 @@ async function begin(order,previews,total,paymentMethod='card',allowSwitch=false
   if(!saved?.order_snapshot)throw fail('原訂單資料無法恢復，請聯絡商戶',409);
   const safeOrder=saved.order_snapshot;
   if(safeOrder.id!==order.id||String(safeOrder.customerEmail).toLowerCase()!==String(order.customerEmail).toLowerCase()||
-     require('./stripe-orders').pricing(safeOrder).totalCents!==total.totalCents)
+     (require('./stripe-orders').pricing(safeOrder).totalCents!==total.totalCents||
+      require('./stripe-orders').pricing(safeOrder).shippingBinding!==total.shippingBinding))
      throw fail('原訂單資料不一致，請聯絡商戶',409);
   order=safeOrder;previews=saved.previews||[];
   order={...order,language:requestedLanguage};

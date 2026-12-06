@@ -1,6 +1,7 @@
 // Airwallex-hosted Checkout Sessions: secrets only on server. API version 2026-05-29+.
 const {createHash,createHmac,timingSafeEqual}=require('node:crypto');
 const {TAG_PRICE_CENTS,LEGACY_CHARM_PRICE_CENTS,validateIncludedBackCharms,billableCharmCount,hasIncludedBackCharms}=require('./tag-pricing');
+const {rates,checkoutShipping}=require('./order-shipping');
 const EMAIL=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 let cache={token:'',until:0,mode:''};
 const sessionPath='/api/v1/checkout/checkout_sessions/';
@@ -31,13 +32,17 @@ function summary(order){
     validateIncludedBackCharms(item);
     decorCount+=billableCharmCount(item);
   }
-  const itemCount=items.length,totalCents=TAG_PRICE_CENTS*itemCount+LEGACY_CHARM_PRICE_CENTS*decorCount;
+  const shipping=checkoutShipping(order);
+  if(shipping&&!items.every(hasIncludedBackCharms))throw fail('新版訂單須使用目前的狗牌款式。');
+  const tagCents=shipping?rates.tagCents:TAG_PRICE_CENTS;
+  const itemCount=items.length,totalCents=tagCents*itemCount+LEGACY_CHARM_PRICE_CENTS*decorCount+(shipping?.shippingCents||0);
   // Bind the payment and follow-on notifications to the same order contents.
   // Customers may edit text, pet details and shipping after paying; only bind chargeable quantities.
   const bindingParts=[order.id,order.customerEmail.toLowerCase(),itemCount,decorCount];
   if(items.some(hasIncludedBackCharms))bindingParts.push(items.map(item=>hasIncludedBackCharms(item)?2:1).join(','));
+  if(shipping)bindingParts.push(shipping.shippingBinding);
   const binding=createHash('sha256').update(bindingParts.join('|')).digest('hex');
-  return {orderId:order.id,email:order.customerEmail,itemCount,decorCount,totalCents,binding};
+  return {orderId:order.id,email:order.customerEmail,itemCount,decorCount,totalCents,binding,...(shipping&&{...shipping,tagCents})};
 }
 function siteBase(req){
   const origin=String(req.headers.origin||'');
@@ -105,8 +110,9 @@ async function createSession(config,req,order,attempt,sql){
   // A language toggle during a retry cannot change the body for this request ID.
   // begin() stores the current order language again when a new attempt starts.
   const locale=['zh-Hant','zh-HK'].includes(stored.language)?'zh-HK':'en';
-  const lineItems=[{price:{currency:'HKD',unit_amount:299,pricing_model:'PER_UNIT',product:{name:'8TSUN8 NFC Pet Tag'}},quantity:s.itemCount}];
+  const lineItems=[{price:{currency:'HKD',unit_amount:(s.tagCents??TAG_PRICE_CENTS)/100,pricing_model:'PER_UNIT',product:{name:'8TSUN8 NFC Pet Tag'}},quantity:s.itemCount}];
   if(s.decorCount)lineItems.push({price:{currency:'HKD',unit_amount:3,pricing_model:'PER_UNIT',product:{name:'8TSUN8 Tag Charms'}},quantity:s.decorCount});
+  if(s.shippingCents)lineItems.push({price:{currency:'HKD',unit_amount:s.shippingCents/100,pricing_model:'PER_UNIT',product:{name:'Shipping'}},quantity:1});
   const data=await request(config,sessionPath+'create','POST',{
     account_id:config.accountId,request_id:requestId,mode:'PAYMENT',ui_mode:'HOSTED',currency:'HKD',locale,
     line_items:lineItems,metadata:expectedMeta(s),customer_data:{email:s.email,country_code:'HK',type:'INDIVIDUAL'},

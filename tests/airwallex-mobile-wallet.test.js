@@ -30,6 +30,7 @@ let fixture;
 async function walletSql(strings,...values){
   const query=strings.join('');
   if(query.includes('pg_advisory_xact_lock'))return [];
+  if(query.includes('to_regclass'))return [{airwallex:'tsun_airwallex_orders'}];
   if(query.includes('CREATE TABLE IF NOT EXISTS tsun_checkout_return_attempts'))return [];
   if(query.includes('INSERT INTO tsun_checkout_return_attempts')){
    fixture.startedAt??=new Date().toISOString();
@@ -40,6 +41,12 @@ async function walletSql(strings,...values){
   return [{fps_qr:fixture.stored.fps_qr}];
 }
 walletSql.transaction=async queries=>Promise.all(queries);
+walletSql.query=async(query,values)=>{
+ assert.match(query,/^SELECT 1 FROM tsun_airwallex_orders/);
+ assert.deepEqual(values,[order.id,order.customerEmail,29900]);
+ return [{exists:1}];
+};
+store.db=()=>walletSql;
 store.begin = async currentOrder => ({
  s:checkout.summary(currentOrder), attempt:0, existing:fixture.stored,sql:walletSql
 });

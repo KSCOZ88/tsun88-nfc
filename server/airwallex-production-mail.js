@@ -31,9 +31,9 @@ function productionPayload(order,attachments){
     ![order.shipName,order.shipPhone,order.shipAddress,order.cloudProfile?.publicUrl].every(value=>typeof value==='string'&&value.trim())){
   return null;
  }
- const {id,customerEmail,paidAmountCents,language,shipName,shipPhone,shipAddress}=order;
+ const {id,customerEmail,paidAmountCents,language,shipName,shipPhone,shipAddress,shippingDestination}=order;
  return {
-  order:{id,customerEmail,paidAmountCents,language,shipName,shipPhone,shipAddress,
+  order:{id,customerEmail,paidAmountCents,language,shipName,shipPhone,shipAddress,shippingDestination,
    items:order.items.map(({petName})=>({petName})),
    cloudProfile:{publicUrl:order.cloudProfile.publicUrl}},
   attachments:attachments.map(({name,data})=>({name,data}))

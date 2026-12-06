@@ -102,6 +102,7 @@ function matchPremises(premises, input) {
 }
 
 async function completeHongKongAddress(order, request = globalThis.fetch) {
+  if (order.shippingDestination && order.shippingDestination !== 'HK') return order;
   const address = order.shipAddress?.trim();
   if (!address) return order;
   const normalized = address.normalize('NFKC');

@@ -1,0 +1,18 @@
+{
+  "pricingVersion": 3,
+  "tagCents": 38900,
+  "destinations": {
+    "HK": {"en": "Hong Kong", "zh": "香港", "cents": 0, "warehouse": "HK"},
+    "CN": {"en": "Mainland China", "zh": "中國內地", "cents": null, "warehouse": "SZ"},
+    "US": {"en": "United States", "zh": "美國", "cents": 7800, "warehouse": "SZ"},
+    "CA": {"en": "Canada", "zh": "加拿大", "cents": 9400, "warehouse": "SZ"},
+    "GB": {"en": "United Kingdom", "zh": "英國", "cents": 8200, "warehouse": "SZ"},
+    "DE": {"en": "Germany", "zh": "德國", "cents": 7700, "warehouse": "SZ"},
+    "FR": {"en": "France", "zh": "法國", "cents": 7700, "warehouse": "SZ"},
+    "JP": {"en": "Japan", "zh": "日本", "cents": 5500, "warehouse": "HK"},
+    "KR": {"en": "South Korea", "zh": "韓國", "cents": 5500, "warehouse": "HK"},
+    "SG": {"en": "Singapore", "zh": "新加坡", "cents": 4700, "warehouse": "HK"},
+    "MY": {"en": "Malaysia", "zh": "馬來西亞", "cents": 4700, "warehouse": "HK"},
+    "AU": {"en": "Australia", "zh": "澳洲", "cents": 7800, "warehouse": "SZ"}
+  }
+}

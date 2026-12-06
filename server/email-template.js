@@ -1,6 +1,8 @@
 'use strict';
 const {TAG_PRICE_CENTS,LEGACY_CHARM_PRICE_CENTS,charmCount,billableCharmCount}=require('./tag-pricing');
 
+const {rates,checkoutShipping}=require('./order-shipping');
+
 module.exports=(()=>{
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch{return '';}};
@@ -32,13 +34,16 @@ module.exports=(()=>{
     const quantity=items.length;
     const decorCount=items.reduce((count,item)=>count+charmCount(item),0);
     const billableCount=items.reduce((count,item)=>count+billableCharmCount(item),0);
-    const amount=quantity*TAG_PRICE_CENTS+billableCount*LEGACY_CHARM_PRICE_CENTS;
-    return {items,quantity,decorCount,billableCount,total:amount/100};
+    const shipping=checkoutShipping(order);
+    const tagCents=shipping?rates.tagCents:TAG_PRICE_CENTS;
+    const amount=quantity*tagCents+billableCount*LEGACY_CHARM_PRICE_CENTS+(shipping?.shippingCents||0);
+    return {items,quantity,decorCount,billableCount,total:amount/100,tagCents,shipping};
   }
   function render(order,stage='payment_received',previews=[]){
     const lang=language(order),t=copy[lang];
     if(!t.titles[stage])throw new Error('Unknown order email stage');
-    const {items,quantity,decorCount,billableCount,total}=totals(order);
+    const {items,quantity,decorCount,billableCount,total,tagCents,shipping:delivery}=totals(order);
+    const postage=delivery?(lang==='en'?'Shipping':'運費')+': HK$'+(delivery.shippingCents/100).toFixed(2):'';
     const included=decorCount-billableCount;
     const charmPrice=billableCount?billableCount+' × HK$3':'';
     const includedCharms=included?(lang==='en'?included+' included':included+' 枚已包括'):'';
@@ -56,8 +61,8 @@ module.exports=(()=>{
     const shipping=stage==='shipped'?`<p>${t.carrier}: ${escape(order.shippingCarrier)}<br>${t.tracking}: ${escape(order.trackingNumber)}</p>`:'';
     const subject=`${t.subject}${t.titles[stage]} | ${String(order.id||'').replace(/[\\r\\n]/g,'')}`;
     const closing=stage==='shipped'?t.signoff:t.signoff;
-    const html=`<!doctype html><html lang="${lang==='en'?'en':'zh-HK'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5fafc;font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif;color:#244452;line-height:1.8"><div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dcecf2;border-radius:24px;overflow:hidden"><div style="padding:24px 28px;background:#e4f4fc"><b style="font-size:24px;letter-spacing:3px">8TSUN8</b><div>${lang==='en'?'A little more protection for your best friend':'給狗狗多一個回家的辦法'}</div></div><div style="padding:28px"><h1 style="font-size:24px;line-height:1.5">${t.titles[stage]}</h1><p>${t.intros[stage](name)}</p><div style="background:#f7fbfd;padding:16px;border-radius:14px">${t.order}: ${escape(order.id)}<br>${t.payment}: ${escape(order.payMethod||'Stripe')}<br>${t.tag} ${quantity} × HK$299<br>${t.decor}: ${charmSummary}<br><b>${t.paid}: HK$${total.toFixed(2)}</b></div><table style="width:100%;border-collapse:collapse;margin:16px 0">${rows}</table><table role="presentation" style="width:100%;border-collapse:collapse">${pictures}</table>${profile}${shipping}<p>${closing}</p><p>Best regards,<br><b>8TSUN8</b></p><p style="padding-top:16px;border-top:1px solid #e1edf2;color:#607c88">${t.greeting}</p></div></div></body></html>`;
-    const textBody=[t.titles[stage],t.order+': '+order.id,t.tag+' '+quantity+', '+t.decor+': '+charmSummary+', '+t.paid+': HK$'+total.toFixed(2),url?t.profile+': '+url:t.profilePending,stage==='shipped'?t.carrier+': '+order.shippingCarrier+' '+t.tracking+': '+order.trackingNumber:'',closing,'Best regards, 8TSUN8',t.greeting].filter(Boolean).join('\\n');
+    const html=`<!doctype html><html lang="${lang==='en'?'en':'zh-HK'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5fafc;font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif;color:#244452;line-height:1.8"><div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dcecf2;border-radius:24px;overflow:hidden"><div style="padding:24px 28px;background:#e4f4fc"><b style="font-size:24px;letter-spacing:3px">8TSUN8</b><div>${lang==='en'?'A little more protection for your best friend':'給狗狗多一個回家的辦法'}</div></div><div style="padding:28px"><h1 style="font-size:24px;line-height:1.5">${t.titles[stage]}</h1><p>${t.intros[stage](name)}</p><div style="background:#f7fbfd;padding:16px;border-radius:14px">${t.order}: ${escape(order.id)}<br>${t.payment}: ${escape(order.payMethod||'Stripe')}<br>${t.tag} ${quantity} × HK$${(tagCents/100).toFixed(2)}<br>${t.decor}: ${charmSummary}${postage?'<br>'+postage:''}<br><b>${t.paid}: HK$${total.toFixed(2)}</b></div><table style="width:100%;border-collapse:collapse;margin:16px 0">${rows}</table><table role="presentation" style="width:100%;border-collapse:collapse">${pictures}</table>${profile}${shipping}<p>${closing}</p><p>Best regards,<br><b>8TSUN8</b></p><p style="padding-top:16px;border-top:1px solid #e1edf2;color:#607c88">${t.greeting}</p></div></div></body></html>`;
+    const textBody=[t.titles[stage],t.order+': '+order.id,t.tag+' '+quantity+', '+t.decor+': '+charmSummary+', '+t.paid+': HK$'+total.toFixed(2),postage,url?t.profile+': '+url:t.profilePending,stage==='shipped'?t.carrier+': '+order.shippingCarrier+' '+t.tracking+': '+order.trackingNumber:'',closing,'Best regards, 8TSUN8',t.greeting].filter(Boolean).join('\\n');
     return {subject,html,text:textBody,total};
   }
   function merchantReviewLink(orderId, locale) {
@@ -70,8 +75,10 @@ module.exports=(()=>{
   function renderMerchant(order,attachments=[]){
     const lang=language(order),t=copy[lang],{quantity}=totals(order),url=safeUrl(order.cloudProfile?.publicUrl);
     const shippingAddress=escape(order.shipAddress).replace(/\r?\n/g,'<br>');
+    const route=Object.hasOwn(rates.destinations,order.shippingDestination)?rates.destinations[order.shippingDestination]:null;
+    const warehouse=route?(lang==='en'?(route.warehouse==='HK'?'Dispatch from Hong Kong':'Dispatch from Shenzhen'):(route.warehouse==='HK'?'香港倉發貨':'深圳倉發貨')):'';
     const subject=`${t.subject}${t.merchantTitle} | ${String(order.id||'').replace(/[\\r\\n]/g,'')}`;
-    const html=`<!doctype html><html lang="${lang==='en'?'en':'zh-HK'}"><head><meta charset="utf-8"></head><body style="font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.7;color:#244452"><h2>${t.merchantTitle}</h2><p>${t.order}: ${escape(order.id)}<br>${t.tag}: ${quantity}<br>${t.customer}: ${escape(order.customerEmail)}<br>${t.shipName}: ${escape(order.shipName)}<br>${t.phone}: ${escape(order.shipPhone)}<br>${t.address}: ${shippingAddress}</p><p>${t.nfc}: ${url?`<a href="${escape(url)}">${escape(url)}</a>`:'-'}</p>${merchantReviewLink(order.id, lang)}<p>${t.production}</p></body></html>`;
+    const html=`<!doctype html><html lang="${lang==='en'?'en':'zh-HK'}"><head><meta charset="utf-8"></head><body style="font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.7;color:#244452"><h2>${t.merchantTitle}</h2><p>${t.order}: ${escape(order.id)}<br>${t.tag}: ${quantity}<br>${t.customer}: ${escape(order.customerEmail)}<br>${t.shipName}: ${escape(order.shipName)}<br>${t.phone}: ${escape(order.shipPhone)}<br>${t.address}: ${shippingAddress}${warehouse?'<br>'+warehouse:''}</p><p>${t.nfc}: ${url?`<a href="${escape(url)}">${escape(url)}</a>`:'-'}</p>${merchantReviewLink(order.id, lang)}<p>${t.production}</p></body></html>`;
     return {subject,html,attachments};
   }
   return {render,renderMerchant,merchantReviewLink,escape,safeUrl,language};

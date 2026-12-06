@@ -2,7 +2,9 @@
 
 const qrcode=require('qrcode-generator');
 const {PNG}=require('pngjs');
-const {parseBody,handleError,method}=require('./airwallex-checkout');
+const {parseBody,handleError,method,summary}=require('./airwallex-checkout');
+const {requireCurrentOffer}=require('./order-shipping');
+const {db}=require('./airwallex-order-store');
 const {prepare,cancel,supportsQr}=require('./airwallex-fps');
 
 function asPng(code){
@@ -39,6 +41,7 @@ module.exports=async function(req,res){
   const {order,action,mobileOs,paymentContext}=parseBody(req);
   if(action==='cancel'&&process.env.VERCEL_ENV==='production')return res.status(200).json(await cancel(order,type));
   if(!enabled(type))return res.status(403).json({error:'Direct QR payment is unavailable.'});
+  await requireCurrentOffer(order,value=>summary(value).totalCents,db);
   const {text,...result}=await prepare(order,type,mobileOs,paymentContext);
   if(text){
    const code=qrcode(0,'M');

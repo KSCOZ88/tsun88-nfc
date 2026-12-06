@@ -164,11 +164,11 @@
     const files = await renderer.prepareProductionFiles(saved);
     const attachments = await Promise.all(Object.values(files).map(async file =>
       ({name: file.name, data: await renderer.blobToDataUrl(file.blob)})));
-    const {id, items, customerEmail, language, shipName, shipPhone, shipAddress,
+    const {id, items, customerEmail, language, shipName, shipPhone, shipAddress, pricingVersion, shippingDestination, shippingStreet, shippingCity, shippingRegion, shippingPostalCode,
       airwallexOrderToken, airwallexSessionId, stripeOrderToken, stripeSessionId, paypalOrderToken, paypalOrderId} = saved;
     return {attachments, order: {
       id, items: items.map(({petName, designVersion, decorItems}) => ({petName, designVersion, decorItems})),
-      customerEmail, language, shipName, shipPhone, shipAddress,
+      customerEmail, language, shipName, shipPhone, shipAddress, pricingVersion, shippingDestination, shippingStreet, shippingCity, shippingRegion, shippingPostalCode,
       airwallexOrderToken, airwallexSessionId, stripeOrderToken, stripeSessionId, paypalOrderToken, paypalOrderId
     }};
   }

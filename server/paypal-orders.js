@@ -173,8 +173,9 @@ async function status(orderId,paypalOrderId,credentials={}){
   return inspect(c,sql,row);
 }
 
-async function create(req,order,requestedLocale,{resumeOnly=false}={}){
+async function create(req,order,requestedLocale,{resumeOnly=false,verifyOffer=false}={}){
   const c=config(),sql=db();await schema(sql);const s=safeSummary(order);
+  if(verifyOffer&&!resumeOnly)await require('./order-shipping').requireCurrentOffer(order,()=>s.totalCents,()=>sql);
   const snapshot=safeOrder(order);
   let [row]=await sql`SELECT * FROM tsun_paypal_orders WHERE merchant_order_id=${s.orderId}`;
   if(row&&(row.order_digest!==s.binding||Number(row.amount_cents)!==s.totalCents||row.email.toLowerCase()!==s.email.toLowerCase()))throw fail('订单金额或邮箱已经变更，请创建新订单',409);
@@ -208,11 +209,11 @@ async function create(req,order,requestedLocale,{resumeOnly=false}={}){
   if(row.paypal_order_id)return {...await inspect(c,sql,{...row,is_current:true,attempt_state:attempt.state}),paymentToken:paymentToken(c,row)};
   const returns=require('./checkout-return');
   const startedAt=await returns.startAttempt(sql,'paypal',s.orderId,String(next));
-  const items=[{name:'8TSUN8 NFC Pet Tag',quantity:String(s.itemCount),unit_amount:{currency_code:'HKD',value:'299.00'}}];
+  const items=[{name:'8TSUN8 NFC Pet Tag',quantity:String(s.itemCount),unit_amount:{currency_code:'HKD',value:monetary(s.tagCents??29900)}}];
   if(s.decorCount)items.push({name:'8TSUN8 Tag Charms',quantity:String(s.decorCount),unit_amount:{currency_code:'HKD',value:'3.00'}});
   const created=await request(c,'/v2/checkout/orders','POST',{
-    intent:'CAPTURE',purchase_units:[{reference_id:'8TSUN8',custom_id:s.orderId,amount:{currency_code:'HKD',value:monetary(s.totalCents),breakdown:{item_total:{currency_code:'HKD',value:monetary(s.totalCents)}}},items}],
-    payment_source:{paypal:{experience_context:{brand_name:'8TSUN8',locale:attempt.checkout_locale,user_action:'PAY_NOW',return_url:returns.forOrder('paypal',order,'success',startedAt),cancel_url:returns.forOrder('paypal',order,'cancelled',startedAt)}}}
+    intent:'CAPTURE',purchase_units:[{reference_id:'8TSUN8',custom_id:s.orderId,amount:{currency_code:'HKD',value:monetary(s.totalCents),breakdown:{item_total:{currency_code:'HKD',value:monetary(s.totalCents-(s.shippingCents||0))},...(s.shippingCents&&{shipping:{currency_code:'HKD',value:monetary(s.shippingCents)}})}},items,...(s.shippingAddress&&{shipping:s.shippingAddress})}],
+    payment_source:{paypal:{experience_context:{brand_name:'8TSUN8',locale:attempt.checkout_locale,user_action:'PAY_NOW',...(s.shippingBinding&&{shipping_preference:'SET_PROVIDED_ADDRESS'}),return_url:returns.forOrder('paypal',order,'success',startedAt),cancel_url:returns.forOrder('paypal',order,'cancelled',startedAt)}}}
   },hash('tsun-create-'+s.orderId+'-'+next).slice(0,36));
   const paymentUrl=approvalUrl(created);
   if(!/^[A-Z0-9]{8,40}$/.test(created.id||'')||!paymentUrl)throw fail('PayPal 未返回有效的付款链接',502);

@@ -8,7 +8,8 @@ ORIGIN = "https://www.8tsun8.com"
 URLS = {"en-HK": "/custom-pet-tags", "zh-Hant-HK": "/zh-hant/custom-pet-tags"}
 FRONT = "/assets/lucky-custom-pet-tag-front.webp"
 BACK = "/assets/lucky-custom-pet-tag-back.webp"
-PRICE_HKD = 299
+SHIPPING_RATES = json.loads(Path('server/shipping-rates.json').read_text(encoding='utf-8'))
+PRICE_HKD = SHIPPING_RATES['tagCents'] // 100
 
 COPY = {
     "en-HK": {
@@ -21,8 +22,7 @@ COPY = {
         "languageNav": "Page navigation",
         "policyNav": "Shop policies",
         "customise": "Start customising",
-        "shippingIncluded": "Standard Hong Kong delivery included. Six customisable back charms included.",
-        "regular": "Regular price",
+        "shippingIncluded": "Six customisable back charms included. Shipping is calculated at checkout.",
         "imageFront": "Front of the green and blue Lucky dog tag featuring a Chinese Village Dog portrait and the name Lucky",
         "imageBack": "Back of the green and blue Lucky dog tag with six charms and a sample contact number",
         "frontCaption": "Front",
@@ -35,8 +35,8 @@ COPY = {
             ("NFC pet profile", "If someone finds your dog, they can tap the tag with a compatible phone to open their pet profile and reach you."),
         ],
         "shipping": "Shipping",
-        "shippingHeading": "Made to order, delivered in Hong Kong",
-        "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details, and about 1–3 days for delivery after dispatch.",
+        "shippingHeading": "Made to order, shipped to you",
+        "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details. Hong Kong standard shipping is free. Overseas shipping and transit times vary by destination.",
         "returns": "Returns & cancellations",
         "returnsCopy": "You can request a cancellation before production starts. If your order arrives damaged or differs from the design you confirmed, contact us and we’ll help.",
         "contact": "Contact us",
@@ -53,8 +53,7 @@ COPY = {
         "languageNav": "頁面導覽",
         "policyNav": "商店政策",
         "customise": "開始定製",
-        "shippingIncluded": "已包香港標準配送。已包括六個可更換款式的背面配飾。",
-        "regular": "原價",
+        "shippingIncluded": "已包括六個可更換款式的背面配飾。運費於結帳時計算。",
         "imageFront": "Lucky 綠藍狗牌正面，印有中華田園犬頭像和 Lucky 的名字",
         "imageBack": "Lucky 綠藍狗牌背面，顯示六個配飾與聯絡電話示例",
         "frontCaption": "正面",
@@ -67,8 +66,8 @@ COPY = {
             ("NFC 寵物檔案", "有好心人拾獲狗狗時，可以用支援 NFC 的手機輕觸狗牌，開啟寵物檔案並聯絡你。"),
         ],
         "shipping": "配送政策",
-        "shippingHeading": "按單製作，香港配送",
-        "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作；寄出後，預計約 1–3 天送達。",
+        "shippingHeading": "按單製作，按地址配送",
+        "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作。香港標準配送免費，其他目的地的運費與送達時間因地區而異。",
         "returns": "退款、退換與取消",
         "returnsCopy": "開始製作前可以申請取消。若收到的狗牌有損壞，或與你確認的設計不符，請聯絡我們處理。",
         "contact": "聯絡我們",
@@ -98,16 +97,19 @@ def product_schema(url, copy):
             "priceCurrency": "HKD",
             "availability": "https://schema.org/InStock",
             "itemCondition": "https://schema.org/NewCondition",
-            "shippingDetails": {
-                "@type": "OfferShippingDetails",
-                "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "HK"},
-                "shippingRate": {"@type": "MonetaryAmount", "value": 0, "currency": "HKD"},
-                "deliveryTime": {
-                    "@type": "ShippingDeliveryTime",
-                    "handlingTime": delivery_range(1, 3),
-                    "transitTime": delivery_range(1, 3),
-                },
-            },
+            "shippingDetails": [
+                {
+                    "@type": "OfferShippingDetails",
+                    "shippingDestination": {"@type": "DefinedRegion", "addressCountry": country},
+                    "shippingRate": {"@type": "MonetaryAmount", "value": rate["cents"] / 100, "currency": "HKD"},
+                    **({"deliveryTime": {
+                        "@type": "ShippingDeliveryTime",
+                        "handlingTime": delivery_range(1, 3),
+                        "transitTime": delivery_range(1, 3),
+                    }} if country == "HK" else {}),
+                }
+                for country, rate in SHIPPING_RATES["destinations"].items() if rate["cents"] is not None
+            ],
             "seller": {
                 "@type": "Organization",
                 "name": "8TSUN8",
@@ -178,7 +180,7 @@ def build_page(locale, copy, preview):
       <h1 id="product-title">{c['heading']}</h1>
       <p class="lead">{c['lead']}</p>
       <div class="purchase">
-        <p class="price"><strong>HK${PRICE_HKD}</strong> <span>{c['regular']} <del>HK$329</del></span></p>
+        <p class="price"><strong>HK${PRICE_HKD}</strong></p>
         <p class="micro">{c['shippingIncluded']}</p>
         <a class="cta" href="/?design=pet-tag&amp;{language_query}">{c['customise']}</a>
       </div>

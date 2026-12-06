@@ -27,8 +27,8 @@ async function assetsDb(){
 }
 
 function deliveryFields(order={}){
-  const {customerEmail,shipName,shipPhone,shipAddress}=order;
-  return {customerEmail,shipName,shipPhone,shipAddress};
+  const {customerEmail,shipName,shipPhone,shipAddress,shippingDestination}=order;
+  return {...(shippingDestination&&{shippingDestination}),customerEmail,shipName,shipPhone,shipAddress};
 }
 
 async function savePaidProduction(provider,order,attachments,airwallexId){

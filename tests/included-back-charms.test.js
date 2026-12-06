@@ -53,3 +53,61 @@ test('providers reject a modern tag with front charms, missing slots, or an inva
     assert.throws(()=>pricing(request),{status:422});
   }
 });
+
+const rateSheet=require('../server/shipping-rates.json');
+function delivered(country='US',items=[modern]){
+  const local=country!=='HK';
+  const shippingStreet='12 Example Street';
+  const shippingCity=local?'Test City':'';
+  const shippingRegion=local?'CA':'';
+  const shippingPostalCode=local?'12345':'';
+  return {...order(...items),pricingVersion:rateSheet.pricingVersion,shippingDestination:country,
+    shipName:'Test Buyer',shipPhone:'+12025550168',shippingStreet,shippingCity,shippingRegion,shippingPostalCode,
+    shipAddress:[shippingStreet,[shippingCity,shippingRegion,shippingPostalCode].filter(Boolean).join(', '),
+      rateSheet.destinations[country]?.en].filter(Boolean).join('\n')};
+}
+
+test('current checkout charges HK$389 per tag and a single destination rate across gateways and emails',()=>{
+  const expected={HK:0,US:7800,CA:9400,GB:8200,DE:7700,FR:7700,JP:5500,KR:5500,SG:4700,MY:4700,AU:7800};
+  for(const [destination,shipping] of Object.entries(expected)){
+    const request=delivered(destination,[modern,modern]);
+    assert.equal(summary(request).shippingCents,shipping);
+    assert.equal(summary(request).totalCents,77800+shipping);
+    assert.equal(pricing(request).totalCents,77800+shipping);
+    assert.equal(render(request).total,(77800+shipping)/100);
+  }
+});
+
+test('new orders require a confirmed address, and even destinations with equal rates bind separately',()=>{
+  const request=delivered();
+  const unpaid={...request,shippingDestination:'',shipAddress:''};
+  assert.throws(()=>summary(unpaid),{status:422});
+  assert.throws(()=>pricing(delivered('CN')),{status:422});
+  assert.throws(()=>summary({...request,shipAddress:'changed address'}),{status:422});
+  assert.notEqual(summary(delivered('DE')).binding,summary(delivered('FR')).binding);
+  const stripe=pricing(request);
+  const payment={payment_status:'paid',client_reference_id:request.id,customer_email:request.customerEmail,
+    currency:'hkd',amount_total:stripe.totalCents,metadata:{order_id:request.id,item_count:'1',decor_count:'0',
+      shipping_binding:stripe.shippingBinding}};
+  assert.equal(verifyPaidSession(payment,request).totalCents,46700);
+  assert.throws(()=>verifyPaidSession(payment,delivered('AU')),{status:409});
+});
+
+test('production can resume an existing legacy quote but cannot create one at the historic price',async t=>{
+  const {requireCurrentOffer}=require('../server/order-shipping');
+  const savedEnv=process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV='production';
+  t.after(()=>{if(savedEnv===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=savedEnv;});
+  const legacyOrder=order(legacy);
+  const sql=async()=>[{stripe:'tsun_stripe_orders'}];
+  sql.query=async(query,values)=>{
+    assert.match(query,/order_snapshot.*pricingVersion/);
+    assert.deepEqual(values,[legacyOrder.id,legacyOrder.customerEmail,30500]);
+    return [];
+  };
+  const amount=value=>pricing(value).totalCents;
+  await assert.rejects(()=>requireCurrentOffer(legacyOrder,amount,()=>sql),{status:409});
+  sql.query=async()=>[{ok:1}];
+  await requireCurrentOffer(legacyOrder,amount,()=>sql);
+  await requireCurrentOffer(delivered(),amount,()=>assert.fail('Current offer needs no legacy lookup'));
+});
