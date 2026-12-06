@@ -245,7 +245,8 @@ replace(
     """    const width=scene.clientWidth;
     const compact=window.matchMedia('(max-width:760px)').matches;
     const aspect=399/350,edge=8;
-    let cardWidth=compact?Math.min(150,(width-36)/3):clamp(width*.14,170,225);
+    let cardWidth=width<=700?clamp(width*.34,116,150):clamp(width*.14,170,225);
+    const cardGap=clamp(cardWidth*.12,12,25);
     let cardHeight=cardWidth*aspect,waveRange=clamp(width*.052,48,100);
     const header=width<=700?66:78;
     if(compact){
@@ -268,14 +269,17 @@ replace(
       Math.min(height-70,copyBox.bottom-sceneBox.top+10);
     if(compact){
       const laneHeight=Math.max(0,Math.min(topSpace,height-bottomStart)-edge);
-      waveRange=Math.min(28,laneHeight*.17);
-      cardHeight=Math.min(cardHeight,laneHeight-waveRange);
-      cardWidth=cardHeight/aspect;
+      const fit=Math.min(1,laneHeight/(cardHeight+waveRange));
+      cardWidth*=fit;
+      cardHeight*=fit;
+      waveRange*=fit;
     }""",
 )
 replace("    const half=cardHeight/2,edge=8;\n", "")
 replace("readyAt:readEnd,width,sceneHeight:height,cardWidth,cardHeight,",
-        "readyAt:readEnd,width,sceneHeight:height,cardWidth,cardHeight,compact,")
+        "readyAt:readEnd,width,sceneHeight:height,cardWidth,cardHeight,cardGap,compact,")
+replace("const gap=clamp(w*.12,12,25),step=w+gap", "const step=w+metrics.cardGap")
+replace("metrics.cardWidth+clamp(metrics.cardWidth*.12,12,25)", "metrics.cardWidth+metrics.cardGap")
 replace("    if(!width||!h)return;",
         """    if(!width||!h||!w){
       for(const pool of wavePools)for(const slot of pool)slot.el.hidden=true;
@@ -284,20 +288,6 @@ replace("    if(!width||!h)return;",
 replace("        const y=min+progress*(max-min)-ch/2;",
         "        const y=min+(metrics.compact?clamp(progress,0,1):progress)*(max-min)-ch/2;")
 
-# On phones keep three complete tags in each row, including while cycling designs.
-replace("    const count=Math.ceil((width+w+48)/step)+1;",
-        "    const count=metrics.compact?3:Math.ceil((width+w+48)/step)+1;")
-replace("      const first=Math.floor((overflow-w-24-offset)/step);",
-        """      const first=metrics.compact
-        ?3+Math.floor(elapsed/6)*row.direction-Math.round(waveDragOffsets[lane]/step)
-        :Math.floor((overflow-w-24-offset)/step);""")
-replace("        const order=first+i,x=order*step+offset-overflow;",
-        """        const order=first+i;
-        const x=metrics.compact?(i+.5)*width/count-w/2:order*step+offset-overflow;""")
-replace("        const progress=(referenceY(row,(x+w/2)/width)-row.min)/(row.max-row.min);",
-        """        const progress=metrics.compact
-          ?.5+.4*Math.sin(i*1.6+lane+elapsed*.8)
-          :(referenceY(row,(x+w/2)/width)-row.min)/(row.max-row.min);""")
 replace("  window.addEventListener('resize',layout,{passive:true});",
         """  window.addEventListener('resize',layout,{passive:true});
   window.visualViewport?.addEventListener('resize',layout,{passive:true});""")
@@ -314,7 +304,7 @@ replace("</head>", """<style>
   .ts-journey-copy{margin-block:0}
   .ts-journey-eyebrow{margin-bottom:8px}
   .ts-journey-description{margin-top:10px;line-height:1.55}
-  #tsunIntroScene.ts-journey-wave{bottom:max(55px,calc(env(safe-area-inset-bottom) + 40px));mask-image:none;-webkit-mask-image:none}
+  #tsunIntroScene.ts-journey-wave{bottom:max(55px,calc(env(safe-area-inset-bottom) + 40px))}
 }
 @media(max-width:760px) and (max-height:490px){
   .ts-journey-copy{margin-top:8px}
