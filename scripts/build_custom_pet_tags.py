@@ -22,7 +22,9 @@ COPY = {
         "languageNav": "Page navigation",
         "policyNav": "Shop policies",
         "customise": "Start customising",
-        "shippingIncluded": "Six customisable back charms included. Shipping is calculated at checkout.",
+        "priceUnit": "per tag",
+        "freeHongKongDelivery": "Free standard delivery in Hong Kong",
+        "includedCharms": "Includes six customisable back charms.",
         "imageFront": "Front of the green and blue Lucky dog tag featuring a Chinese Village Dog portrait and the name Lucky",
         "imageBack": "Back of the green and blue Lucky dog tag with six charms and a sample contact number",
         "frontCaption": "Front",
@@ -32,8 +34,15 @@ COPY = {
         "features": [
             ("Portrait and colours", "Choose a breed portrait and coat colour, then find a tag colour combination that suits your dog."),
             ("Name and phone number", "Add your dog’s name and your contact number. Choose the style of each of the six included charms on the back."),
-            ("NFC pet profile", "If someone finds your dog, they can tap the tag with a compatible phone to open their pet profile and reach you."),
         ],
+        "nfcHeading": "NFC pet profile",
+        "nfcFlow": "Tap the tag with an NFC-enabled phone → Open the profile → Contact the owner",
+        "demoButton": "Try Lucky’s NFC profile",
+        "demoLabel": "Demo pet profile",
+        "demoBreed": "Chinese Village Dog",
+        "demoMessage": "If you find me, please help me get home.",
+        "demoContact": "Contact owner",
+        "demoContactHelp": "On a pet’s own profile, this button calls the owner.",
         "shipping": "Shipping",
         "shippingHeading": "Made to order, shipped to you",
         "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details. Hong Kong standard shipping is free. Overseas shipping and transit times vary by destination.",
@@ -53,7 +62,9 @@ COPY = {
         "languageNav": "頁面導覽",
         "policyNav": "商店政策",
         "customise": "開始定製",
-        "shippingIncluded": "已包括六個可更換款式的背面配飾。運費於結帳時計算。",
+        "priceUnit": "／枚",
+        "freeHongKongDelivery": "香港標準配送免費",
+        "includedCharms": "已包括六個可更換款式的背面配飾。",
         "imageFront": "Lucky 綠藍狗牌正面，印有中華田園犬頭像和 Lucky 的名字",
         "imageBack": "Lucky 綠藍狗牌背面，顯示六個配飾與聯絡電話示例",
         "frontCaption": "正面",
@@ -63,8 +74,15 @@ COPY = {
         "features": [
             ("頭像與配色", "挑選犬種頭像和毛色，再配搭適合牠的狗牌顏色。"),
             ("名字與電話", "加上狗狗的名字和你的聯絡電話，背面已包括六個配飾，每個位置都可更換款式。"),
-            ("NFC 寵物檔案", "有好心人拾獲狗狗時，可以用支援 NFC 的手機輕觸狗牌，開啟寵物檔案並聯絡你。"),
         ],
+        "nfcHeading": "NFC 寵物檔案",
+        "nfcFlow": "用支援 NFC 的手機輕觸狗牌 → 開啟檔案 → 聯絡主人",
+        "demoButton": "試看 Lucky 的 NFC 檔案",
+        "demoLabel": "寵物檔案示例",
+        "demoBreed": "中華田園犬",
+        "demoMessage": "如果你搵到我，請幫我返屋企。",
+        "demoContact": "聯絡主人",
+        "demoContactHelp": "在寵物的正式檔案中，按這個按鈕就能致電主人。",
         "shipping": "配送政策",
         "shippingHeading": "按單製作，按地址配送",
         "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作。香港標準配送免費，其他目的地的運費與送達時間因地區而異。",
@@ -139,6 +157,9 @@ def build_page(locale, copy, preview):
     language_query = f"lang={c['policyLocale']}"
     shipping_url = f"/shipping.html?{language_query}"
     returns_url = f"/returns.html?{language_query}"
+    free_delivery = ""
+    if SHIPPING_RATES["destinations"]["HK"]["cents"] == 0:
+        free_delivery = f'<span class="price-delivery">{c["freeHongKongDelivery"]}</span>'
     return f"""<!doctype html>
 <html lang="{locale}">
 <head>
@@ -180,8 +201,8 @@ def build_page(locale, copy, preview):
       <h1 id="product-title">{c['heading']}</h1>
       <p class="lead">{c['lead']}</p>
       <div class="purchase">
-        <p class="price"><strong>HK${PRICE_HKD}</strong></p>
-        <p class="micro">{c['shippingIncluded']}</p>
+        <p class="price"><span><strong>HK${PRICE_HKD}</strong> <span class="price-unit">{c['priceUnit']}</span></span>{free_delivery}</p>
+        <p class="micro">{c['includedCharms']}</p>
         <a class="cta" href="/?design=pet-tag&amp;{language_query}">{c['customise']}</a>
       </div>
     </div>
@@ -199,7 +220,25 @@ def build_page(locale, copy, preview):
   </section>
   <section class="details" aria-labelledby="features-title">
     <h2 id="features-title">{c['featuresHeading']}</h2>
-    <div class="features">{features}</div>
+    <div class="features">
+      {features}
+      <article class="feature">
+        <h3>{c['nfcHeading']}</h3>
+        <p>{c['nfcFlow']}</p>
+        <details class="nfc-demo">
+          <summary>{c['demoButton']}</summary>
+          <div class="nfc-demo-profile">
+            <p class="nfc-demo-label">{c['demoLabel']}</p>
+            <img src="{FRONT}" width="560" height="640" loading="lazy" alt="">
+            <h4>Lucky</h4>
+            <p>{c['demoBreed']}</p>
+            <p class="nfc-demo-message">{c['demoMessage']}</p>
+            <button type="button" disabled>{c['demoContact']}</button>
+            <p class="nfc-demo-hint">{c['demoContactHelp']}</p>
+          </div>
+        </details>
+      </article>
+    </div>
     <div class="info">
       <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']} <a href="{shipping_url}">{c['shipping']}</a></p></article>
       <article><h3>{c['returns']}</h3><p>{c['returnsCopy']} <a href="{returns_url}">{c['returns']}</a></p></article>
