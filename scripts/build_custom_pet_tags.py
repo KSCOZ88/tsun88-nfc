@@ -48,6 +48,16 @@ COPY = {
         "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details. Hong Kong standard shipping is free. Overseas shipping and transit times vary by destination.",
         "returns": "Returns & cancellations",
         "returnsCopy": "You can request a cancellation before production starts. If your order arrives damaged or differs from the design you confirmed, contact us and we’ll help.",
+        "faqHeading": "Custom dog tag FAQs",
+        "faq": [
+            ("Can I put my dog’s name and my phone number on the tag?",
+             "Yes. Your dog’s name goes on the front of the personalised tag, and your phone number goes on the back. Someone who finds your dog can read the number directly from the tag."),
+            ("Which dog breed portraits and coat colours can I choose?",
+             "Choose from illustrated breeds such as Corgis, Shiba Inus and Golden Retrievers. Pick from the coat colours available for your chosen breed, then choose the tag colours separately."),
+            ("How does an NFC dog tag work?",
+             "If someone finds your dog, they can tap the tag with an NFC-enabled phone to open your dog’s profile in their browser. From there, they can call you without downloading an app."),
+        ],
+        "faqDemoLink": "See Lucky’s example NFC profile",
         "contact": "Contact us",
         "policyLocale": "en",
         "ogLocale": "en_HK",
@@ -88,6 +98,16 @@ COPY = {
         "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作。香港標準配送免費，其他目的地的運費與送達時間因地區而異。",
         "returns": "退款、退換與取消",
         "returnsCopy": "開始製作前可以申請取消。若收到的狗牌有損壞，或與你確認的設計不符，請聯絡我們處理。",
+        "faqHeading": "訂製狗牌常見問題",
+        "faq": [
+            ("訂製狗牌可以印名字和電話嗎？",
+             "可以。狗牌正面會印上狗狗的名字，背面會印上你的聯絡電話。拾獲狗狗的人可以直接看狗牌上的號碼聯絡你。"),
+            ("可以揀哪些犬種頭像和毛色？",
+             "可以選擇柯基、柴犬、金毛尋回犬等犬種的插畫頭像，再從該犬種提供的毛色中挑選。狗牌本身的配色也可以另外選擇。"),
+            ("NFC 狗牌點用？需要下載 App 嗎？",
+             "拾獲狗狗的人可用支援 NFC 的手機輕觸狗牌，在瀏覽器開啟寵物檔案，再按「聯絡主人」致電給你，無需下載 App。"),
+        ],
+        "faqDemoLink": "查看 Lucky 的 NFC 檔案示例",
         "contact": "聯絡我們",
         "policyLocale": "zh-Hant",
         "ogLocale": "zh_HK",
@@ -151,6 +171,10 @@ def build_page(locale, copy, preview):
     features = "\n".join(
         f'<article class="feature"><h3>{escape(heading)}</h3><p>{escape(body)}</p></article>'
         for heading, body in copy["features"]
+    )
+    faq = "\n".join(
+        f'<details><summary>{escape(question)}</summary><p>{escape(answer)}</p></details>'
+        for question, answer in copy["faq"]
     )
     robots = '<meta name="robots" content="noindex, nofollow">' if preview else ""
     schema = json.dumps(product_schema(url, copy), ensure_ascii=False).replace("<", "\\u003c")
@@ -225,7 +249,7 @@ def build_page(locale, copy, preview):
       <article class="feature">
         <h3>{c['nfcHeading']}</h3>
         <p>{c['nfcFlow']}</p>
-        <details class="nfc-demo">
+        <details class="nfc-demo" id="nfc-demo">
           <summary>{c['demoButton']}</summary>
           <div class="nfc-demo-profile">
             <p class="nfc-demo-label">{c['demoLabel']}</p>
@@ -243,6 +267,13 @@ def build_page(locale, copy, preview):
       <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']} <a href="{shipping_url}">{c['shipping']}</a></p></article>
       <article><h3>{c['returns']}</h3><p>{c['returnsCopy']} <a href="{returns_url}">{c['returns']}</a></p></article>
     </div>
+  </section>
+  <section class="product-faq" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">{c['faqHeading']}</h2>
+    <div class="product-faq-questions">
+      {faq}
+    </div>
+    <a href="#nfc-demo">{c['faqDemoLink']}</a>
   </section>
 </main>
 <footer class="site-footer">

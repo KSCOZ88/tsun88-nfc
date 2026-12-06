@@ -100,7 +100,7 @@ h3 { font-size: 1.13rem; line-height: 1.3; }
   cursor: pointer;
   font-weight: 750;
 }
-.nfc-demo summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
+summary:focus-visible { outline: 3px solid #38798e; outline-offset: 3px; }
 .nfc-demo-profile {
   padding: 16px;
   border: 1px solid #c8e0d5;
@@ -123,6 +123,11 @@ h3 { font-size: 1.13rem; line-height: 1.3; }
   font-weight: 700;
 }
 .info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 36px; }
+.product-faq { max-width: 740px; padding-bottom: clamp(36px, 7vw, 72px); }
+.product-faq-questions { margin-block: 16px; border-block-start: 1px solid var(--line); }
+.product-faq details { border-block-end: 1px solid var(--line); }
+.product-faq summary { min-height: 44px; padding: 13px 4px; font-weight: 750; cursor: pointer; }
+.product-faq details p { padding: 0 4px 16px; color: var(--muted); }
 .site-footer { border-top: 1px solid var(--line); background: #fff; }
 
 @media (max-width: 750px) {
