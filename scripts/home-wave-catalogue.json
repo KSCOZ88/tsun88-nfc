@@ -3,364 +3,427 @@
     "green1": {
       "profileBase": "green1",
       "primary": "#16ae67",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "warm"
     },
     "mix-pink-orange": {
       "profileBase": "white2",
       "primary": "#e886b4",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "light"
     },
     "mix-blue-white": {
-      "profileBase": "green6",
+      "profileBase": "grey1",
       "primary": "#26a7e1",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "warm"
     },
     "orange6": {
       "profileBase": "orange6",
       "primary": "#f39820",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "dark"
     },
     "white6": {
       "profileBase": "white6",
       "primary": "#ffffff",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "dark"
     },
     "red7": {
       "profileBase": "red7",
       "primary": "#e83328",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "warm"
     },
     "grey2": {
       "profileBase": "grey2",
       "primary": "#dcdddd",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "mixed"
     },
     "yellow3": {
-      "profileBase": "yellow3",
+      "profileBase": "white4",
       "primary": "#f5ca24",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "warm"
     },
     "green7": {
-      "profileBase": "green7",
+      "profileBase": "white7",
       "primary": "#16ae67",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "warm"
     },
     "pink2": {
-      "profileBase": "pink2",
+      "profileBase": "green2",
       "primary": "#e886b4",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "warm"
     },
     "mix-blue-red": {
-      "profileBase": "red5",
+      "profileBase": "red2",
       "primary": "#26a7e1",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "warm"
     },
     "orange4": {
       "profileBase": "orange4",
       "primary": "#f39820",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "mixed"
     },
     "white4": {
       "profileBase": "white4",
       "primary": "#ffffff",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "warm"
     },
     "red6": {
-      "profileBase": "red6",
+      "profileBase": "orange3",
       "primary": "#e83328",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "warm"
     },
     "grey7": {
       "profileBase": "grey7",
       "primary": "#dcdddd",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "dark"
     },
     "yellow7": {
       "profileBase": "yellow7",
       "primary": "#f5ca24",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "light"
     },
     "green3": {
-      "profileBase": "green3",
+      "profileBase": "grey3",
       "primary": "#16ae67",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "warm"
     },
     "pink3": {
       "profileBase": "pink3",
       "primary": "#e886b4",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "light"
     },
     "mix-blue-grey": {
       "profileBase": "yellow1",
       "primary": "#26a7e1",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "light"
     },
     "orange7": {
-      "profileBase": "orange7",
+      "profileBase": "grey4",
       "primary": "#f39820",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "warm"
     },
     "white2": {
       "profileBase": "white2",
       "primary": "#ffffff",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "light"
     },
     "red3": {
       "profileBase": "red3",
       "primary": "#e83328",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "warm"
     },
     "grey5": {
       "profileBase": "grey5",
       "primary": "#dcdddd",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "warm"
     },
     "yellow4": {
       "profileBase": "yellow4",
       "primary": "#f5ca24",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "light"
     },
     "green2": {
       "profileBase": "green2",
       "primary": "#16ae67",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "warm"
     },
     "pink1": {
       "profileBase": "pink1",
       "primary": "#e886b4",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "warm"
     },
     "mix-blue-yellow": {
       "profileBase": "yellow7",
       "primary": "#26a7e1",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "light"
     },
     "orange2": {
       "profileBase": "orange2",
       "primary": "#f39820",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "light"
     },
     "white3": {
       "profileBase": "white3",
       "primary": "#ffffff",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "mixed"
     },
     "red5": {
       "profileBase": "red5",
       "primary": "#e83328",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "dark"
     },
     "grey3": {
       "profileBase": "grey3",
       "primary": "#dcdddd",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "warm"
     },
     "yellow5": {
-      "profileBase": "yellow5",
+      "profileBase": "red7",
       "primary": "#f5ca24",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "warm"
     },
     "green4": {
-      "profileBase": "green4",
+      "profileBase": "orange4",
       "primary": "#16ae67",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "mixed"
     },
     "pink7": {
       "profileBase": "pink7",
       "primary": "#e886b4",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "warm"
     },
     "mix-blue-green": {
       "profileBase": "yellow4",
       "primary": "#26a7e1",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "light"
     },
     "orange5": {
-      "profileBase": "orange5",
+      "profileBase": "grey5",
       "primary": "#f39820",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "warm"
     },
     "white1": {
       "profileBase": "white1",
       "primary": "#ffffff",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "light"
     },
     "mix-red-orange": {
       "profileBase": "pink4",
       "primary": "#e83328",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "mixed"
     },
     "grey1": {
       "profileBase": "grey1",
       "primary": "#dcdddd",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "warm"
     },
     "yellow2": {
       "profileBase": "yellow2",
       "primary": "#f5ca24",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "light"
     },
     "green5": {
-      "profileBase": "green5",
+      "profileBase": "pink1",
       "primary": "#16ae67",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "warm"
     },
     "pink6": {
       "profileBase": "pink6",
       "primary": "#e886b4",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "light"
     },
     "mix-blue-pink": {
       "profileBase": "orange3",
       "primary": "#26a7e1",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "warm"
     },
     "orange1": {
       "profileBase": "orange1",
       "primary": "#f39820",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "warm"
     },
     "white7": {
       "profileBase": "white7",
       "primary": "#ffffff",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "warm"
     },
     "red1": {
       "profileBase": "red1",
       "primary": "#e83328",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "mixed"
     },
     "grey6": {
       "profileBase": "grey6",
       "primary": "#dcdddd",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "mixed"
     },
     "yellow1": {
       "profileBase": "yellow1",
       "primary": "#f5ca24",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "light"
     },
     "mix-green-green": {
       "profileBase": "pink4",
       "primary": "#16ae67",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "mixed"
     },
     "mix-pink-pink": {
       "profileBase": "pink3",
       "primary": "#e886b4",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "light"
     },
     "mix-blue-blue": {
-      "profileBase": "white6",
+      "profileBase": "orange1",
       "primary": "#26a7e1",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "warm"
     },
     "mix-orange-orange": {
       "profileBase": "pink1",
       "primary": "#f39820",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "warm"
     },
     "mix-red-red": {
-      "profileBase": "red4",
+      "profileBase": "green1",
       "primary": "#e83328",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "warm"
     },
     "mix-grey-grey": {
-      "profileBase": "yellow3",
+      "profileBase": "white4",
       "primary": "#dcdddd",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "warm"
     },
     "mix-yellow-yellow": {
       "profileBase": "orange2",
       "primary": "#f5ca24",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "light"
     },
     "green6": {
       "profileBase": "green6",
       "primary": "#16ae67",
-      "accent": "#e886b4"
+      "accent": "#e886b4",
+      "coatTone": "dark"
     },
     "pink5": {
       "profileBase": "pink5",
       "primary": "#e886b4",
-      "accent": "#26a7e1"
+      "accent": "#26a7e1",
+      "coatTone": "warm"
     },
     "mix-blue-orange": {
-      "profileBase": "grey7",
+      "profileBase": "grey5",
       "primary": "#26a7e1",
-      "accent": "#f39820"
+      "accent": "#f39820",
+      "coatTone": "warm"
     },
     "orange3": {
       "profileBase": "orange3",
       "primary": "#f39820",
-      "accent": "#ffffff"
+      "accent": "#ffffff",
+      "coatTone": "warm"
     },
     "white5": {
       "profileBase": "white5",
       "primary": "#ffffff",
-      "accent": "#e83328"
+      "accent": "#e83328",
+      "coatTone": "mixed"
     },
     "red2": {
       "profileBase": "red2",
       "primary": "#e83328",
-      "accent": "#dcdddd"
+      "accent": "#dcdddd",
+      "coatTone": "warm"
     },
     "grey4": {
       "profileBase": "grey4",
       "primary": "#dcdddd",
-      "accent": "#f5ca24"
+      "accent": "#f5ca24",
+      "coatTone": "warm"
     },
     "yellow6": {
       "profileBase": "yellow6",
       "primary": "#f5ca24",
-      "accent": "#16ae67"
+      "accent": "#16ae67",
+      "coatTone": "dark"
     }
   },
   "rows": [
     [
-      "green1",
+      "green2",
       "pink7",
-      "mix-blue-pink",
-      "orange2",
-      "red7",
-      "yellow4",
-      "green6",
-      "pink5",
       "mix-blue-orange",
-      "orange6",
-      "red6",
+      "orange1",
+      "mix-red-red",
       "yellow3",
       "green7",
-      "pink3",
-      "mix-blue-yellow",
-      "orange5",
-      "red5",
-      "yellow2",
+      "pink5",
+      "mix-blue-red",
+      "orange7",
+      "red6",
+      "yellow4",
       "green5",
+      "pink3",
+      "mix-blue-blue",
+      "orange5",
+      "red7",
+      "yellow2",
+      "green1",
       "pink6",
       "grey3",
-      "mix-blue-green",
-      "orange1",
+      "mix-blue-pink",
+      "mix-orange-orange",
       "white5",
-      "mix-red-orange",
+      "red5",
       "mix-yellow-yellow",
       "grey2",
-      "green2",
+      "green3",
       "mix-pink-pink",
       "white1",
-      "mix-blue-red",
-      "mix-orange-orange",
-      "grey6",
+      "mix-blue-yellow",
+      "orange6",
+      "grey5",
       "red3",
-      "yellow6",
+      "yellow5",
       "white4",
       "mix-green-green",
       "mix-pink-orange",
       "grey7",
-      "mix-blue-blue",
-      "orange7",
+      "mix-blue-grey",
+      "orange2",
       "white3",
-      "mix-red-red",
+      "mix-red-orange",
       "yellow7",
       "grey4",
       "green4",
@@ -368,83 +431,83 @@
       "white6",
       "mix-blue-white",
       "orange4",
-      "grey5",
+      "grey6",
       "red1",
       "yellow1",
       "white7",
-      "green3",
+      "green6",
       "pink1",
       "grey1",
-      "mix-blue-grey",
+      "mix-blue-green",
       "orange3",
       "white2",
       "red2",
-      "yellow5",
+      "yellow6",
       "mix-grey-grey"
     ],
     [
       "red3",
-      "green7",
-      "yellow2",
-      "mix-blue-yellow",
-      "pink6",
-      "orange1",
-      "mix-red-orange",
-      "green2",
-      "yellow6",
-      "mix-blue-blue",
-      "pink7",
-      "orange5",
-      "mix-red-red",
-      "mix-green-green",
-      "mix-yellow-yellow",
-      "mix-blue-pink",
+      "green1",
+      "yellow3",
+      "mix-blue-red",
       "pink5",
-      "mix-orange-orange",
+      "orange7",
       "red6",
       "green5",
-      "grey6",
+      "yellow4",
+      "mix-blue-blue",
+      "pink6",
+      "orange5",
+      "mix-red-red",
+      "green7",
+      "mix-yellow-yellow",
+      "mix-blue-pink",
+      "pink7",
+      "mix-orange-orange",
+      "red7",
+      "green2",
+      "grey4",
       "yellow7",
       "mix-blue-orange",
-      "white2",
+      "white6",
       "pink3",
       "orange2",
       "grey5",
-      "red7",
-      "green1",
+      "mix-red-orange",
+      "green4",
       "white3",
-      "yellow4",
-      "mix-blue-red",
+      "yellow6",
+      "mix-blue-yellow",
       "grey2",
       "mix-pink-pink",
-      "orange7",
-      "white1",
+      "orange3",
+      "white2",
       "red1",
       "green6",
-      "grey3",
-      "yellow3",
+      "grey1",
+      "yellow1",
       "mix-blue-green",
       "white7",
       "pink2",
-      "orange6",
-      "grey4",
+      "orange1",
+      "grey7",
       "red2",
       "green3",
-      "white6",
+      "white1",
       "yellow5",
       "mix-blue-grey",
-      "grey7",
+      "grey6",
       "mix-pink-orange",
       "orange4",
       "white5",
       "red5",
-      "green4",
-      "grey1",
-      "yellow1",
+      "mix-green-green",
+      "grey3",
+      "yellow2",
       "mix-blue-white",
       "white4",
       "pink1",
-      "orange3",
+      "orange6",
       "mix-grey-grey"
     ]
   ]

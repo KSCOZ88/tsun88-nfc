@@ -114,6 +114,15 @@ if preview:
             raise SystemExit("A carousel row is missing a colour combination")
         if not set(row[:8]).issubset(opening_art):
             raise SystemExit("The opening artwork is incomplete")
+        coats = [catalogue["tiles"][key]["coatTone"] for key in row]
+        if any(coat != "warm" for coat in coats[:8]) or "dark" in coats[:23]:
+            raise SystemExit("The opening should feature warm and light portraits")
+        dark_positions = [i for i, coat in enumerate(coats) if coat == "dark"]
+        if len(dark_positions) > 6 or any(
+            coats[(i + step) % len(row)] == "dark"
+            for i in dark_positions for step in range(1, 7)
+        ):
+            raise SystemExit("Dark portraits must be occasional and spaced apart")
     for key, tile in catalogue["tiles"].items():
         asset = Path("assets/home-wave") / (key + ".webp")
         revision = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
