@@ -119,6 +119,10 @@ if preview:
     # still uses the original model profiles and their recorded voices.
     page = replace_once(page, "const item=configs[design];slot.img.src=waveArtwork[design];",
                         "const item=waveDesigns[design];renderWaveTag(slot.el,design);")
+    # The photographed mobile layout shows a 20%-wide artwork canvas per tag.
+    # Cap the whole tile here so its portrait, lettering and swipe bounds scale together.
+    page = replace_once(page, "const fit=Math.min(1,laneHeight/(cardHeight+waveRange));",
+                        "const fit=Math.min(1, width * 0.20 / cardWidth, laneHeight / (cardHeight + waveRange));")
     for old in ("loop=step*configs.length", "((order%configs.length)+configs.length)%configs.length",
                 "(index*17+13)%configs.length"):
         if old not in page:
