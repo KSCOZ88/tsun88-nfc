@@ -33,6 +33,7 @@
       const mails=Object.values(visit.samples || {});
       if (!mails.length) return;
       samples.hidden=false;
+      samples.open=true;
       sampleBody.replaceChildren();
       for(const mail of mails){
         const title=document.createElement('strong'), text=document.createElement('p');
@@ -97,7 +98,7 @@
         } catch {button.disabled=false;status.textContent=label('Could not send. Please try again or call the owner.','暫時無法送出，請再試或致電主人。');}
       },err=>{
         button.disabled=false;
-        status.textContent=err.code===1?label('Location was not shared. You can still call the owner.','你沒有分享位置，仍可致電主人。'):
+        status.textContent=err.code===1?label('Location was not shared. You can still view the emergency contacts.','你沒有分享位置，仍可查看緊急聯絡資料。'):
           label('Location unavailable. Try again or call the owner.','手機暫時無法定位，請再試或致電主人。');
       },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
     };

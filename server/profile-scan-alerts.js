@@ -101,12 +101,15 @@ async function handler(req,res) {
     const mail = makeMessage(owner,body,Date.now());
     const [row] = await sql`select tsun_scan.record(${visit},${slug},${kind},${owner.email},${JSON.stringify(mail)}::jsonb) as ok`;
     if (!row.ok) return res.status(429).json({error:'try_later'});
-    const capture = preview && !process.env.SMTP_APP_PASSWORD;
+    const capture = preview;
     const result = await deliver(sql,visit,slug,kind,capture);
     const [receipt] = await sql`select delivered from tsun_scan.events where visit=${visit} and slug=${slug} and kind=${kind}`;
     return res.status(receipt?.delivered?200:202).json({available:true,delivered:!!receipt?.delivered,capture,sample:result?.sample});
   } catch (e) {
-    if (!e.status) console.error('[profile scan]',String(e.code||'unavailable').slice(0,32));
+    if (!e.status) {
+      const detail=/tenant or user not found/i.test(e.message)?'unknown_pooler_account':String(e.code||'unavailable').slice(0,32);
+      console.error('[profile scan]',detail);
+    }
     return res.status(e.status||503).json({error:e.status?e.message:'temporarily_unavailable'});
   }
 }
