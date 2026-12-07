@@ -27,13 +27,13 @@ function phonePage(id='ownerPhone'){
   input.blur=()=>{document.activeElement=null;input.dispatchEvent(new Event('blur'));};
   document.querySelector=()=>element(()=>0,()=>64);
   const context=vm.createContext({window:screen,document,matchMedia:()=>({matches:true}),
-    requestAnimationFrame:callback=>{frames.set(++frameId,callback);return frameId;},
+    setTimeout:()=>1,clearTimeout:()=>{},requestAnimationFrame:callback=>{frames.set(++frameId,callback);return frameId;},
     cancelAnimationFrame:id=>frames.delete(id)});
   vm.runInContext(source,context);
   context.bindOwnerContactReview(input);
   document.activeElement=input;
   input.dispatchEvent(new Event('focus'));
-  return {input,document,distances,attrs,styles,setTop:y=>{fieldTop=y;},flush(){for(const [id,run] of frames){frames.delete(id);run();}},
+  return {input,document,distances,attrs,styles,tap(){document.activeElement=null;input.dispatchEvent(new Event('pointerdown'));document.activeElement=input;input.dispatchEvent(new Event('focus'));},setTop:y=>{fieldTop=y;},flush(){for(const [id,run] of frames){frames.delete(id);run();}},
     pan(top){viewport.offsetTop=top;viewport.dispatchEvent(new Event('scroll'));},
     resize(h){viewport.height=h;viewport.dispatchEvent(new Event('resize'));}};
 }
@@ -98,4 +98,24 @@ test('the live preview follows the visible viewport through keyboard pan and dis
   assert.ok(!page.attrs.has('data-short-contact-view'));
   assert.ok(page.attrs.has('data-review-contact'));
   assert.deepEqual(page.distances,[]);
+});
+
+for(const id of ['ownerName','ownerPhone']){
+  test(id+' returns to the position before the tap after native keyboard panning',()=>{
+    const page=phonePage(id);
+    page.tap();page.resize(470);page.setTop(40);page.flush();
+    page.input.dispatchEvent(new Event('input'));page.flush();
+    assert.deepEqual(page.distances,[]);
+    page.input.blur();page.resize(630);page.flush();
+    assert.deepEqual(page.distances,[]);
+    page.resize(844);page.flush();
+    assert.deepEqual(page.distances,[-160]);
+    page.pan(0);page.flush();
+    assert.deepEqual(page.distances,[-160]);
+  });
+}
+test('manual scrolling while editing cancels restoration',()=>{
+  const page=phonePage();page.tap();page.resize(470);page.setTop(30);
+  page.document.dispatchEvent(new Event('touchmove'));page.input.blur();
+  page.resize(844);page.flush();assert.deepEqual(page.distances,[]);
 });
