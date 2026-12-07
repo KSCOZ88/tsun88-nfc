@@ -106,12 +106,40 @@ if preview:
     feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
     dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")
     wave_renderer = Path("scripts/home-wave-portraits.js").read_text(encoding="utf-8")
-    page = replace_once(page, "  const wavePools=[[],[]];",
-                        wave_renderer + "\n  const wavePools=[[],[]];")
+    # Drop the baked thumbnails and name outlines superseded by live tag art.
+    start = page.index("  const image=(href,x,y,w,h)=>", page.index('<script id="tsun88-intro-controller">'))
+    end = page.index("  const wavePools=[[],[]];", start)
+    page = page[:start] + wave_renderer + "\n" + page[end:]
+    page = re.sub(r'<script id="tsun-wave-raster-art"[^>]*>[^<]*</script>', "", page, count=1)
+    page = re.sub(r'  const names=\[\{"d":"[^\n]*\];\n', "", page, count=1)
     page = replace_once(page, """        const img=document.createElement('img');img.alt='';img.draggable=false;img.decoding='async';el.append(img);
         scene.append(el);pool.push({el,img,design:-1,width:0});""",
                         """        scene.append(el);pool.push({el,design:-1,width:0});""")
-    page = replace_once(page, "slot.img.src=waveArtwork[design];", "renderWaveTag(slot.el,design);")
+    # Both rows cycle through the picker colours. The separate NFC bookshelf
+    # still uses the original model profiles and their recorded voices.
+    page = replace_once(page, "const item=configs[design];slot.img.src=waveArtwork[design];",
+                        "const item=waveDesigns[design];renderWaveTag(slot.el,design);")
+    for old in ("loop=step*configs.length", "((order%configs.length)+configs.length)%configs.length",
+                "(index*17+13)%configs.length"):
+        if old not in page:
+            raise SystemExit("Missing carousel length: " + old)
+        page = page.replace(old, old.replace("configs.length", "waveDesigns.length"))
+    page = replace_once(page, "tagBase:item.base,tagBreed:item.key",
+                        "tagBase:item.base,profileBase:item.profileBase,tagBreed:item.key")
+    page = replace_once(page, "base:event.target.closest('.ts-wave-tag')?.dataset.tagBase",
+                        "base:event.target.closest('.ts-wave-tag')?.dataset.profileBase")
+    page = replace_once(page, "function currentNameInk(){\n  const {primary,accent}=decorBoardPalette();",
+                        "function currentNameInk(variant=state.baseVariant){\n  const {primary,accent}=decorBoardPalette(variant);")
+    page = replace_once(page, "function renderBoard(el,side,displayName,nameMode='front',nameOnly=false){",
+                        "function renderBoard(el,side,displayName,nameMode='front',nameOnly=false,nameVariant=state.baseVariant){")
+    page = replace_once(page, "const dynamicNameColor=currentNameInk();",
+                        "const dynamicNameColor=currentNameInk(nameVariant);")
+    page = page.replace("49 款底板搭配不同狗狗与英文名字，上下两排连续波浪流动",
+                        "63 款配色搭配狗狗與名字，上下兩排輪播")
+    page = page.replace("49 tag colours with different dogs and names in two flowing rows",
+                        "63 tag colour combinations with dog portraits and names in two moving rows")
+    page = page.replace("Two moving rows of pet tags. Swipe", "63 tag colour combinations in two moving rows. Swipe")
+    page = page.replace("上下兩排狗牌，可分別左右滑動", "63 款狗牌配色，上下兩排可分別左右滑動")
     heading = '<h1 id="tsunEnterTitle">DIY你的狗牌</h1>'
     page = replace_once(page, heading, (
         '<h1 id="tsunEnterTitle" translate="no">'

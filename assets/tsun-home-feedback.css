@@ -92,8 +92,7 @@ html[lang=en] #tsunEnterGate #tsunEnterTitle {
   aspect-ratio: 350 / 399;
   pointer-events: none;
 }
-.ts-wave-board > .board-bg,
-.ts-wave-board > svg {
+.ts-wave-board > .board-bg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -102,4 +101,14 @@ html[lang=en] #tsunEnterGate #tsunEnterTitle {
 .ts-wave-tag .ts-wave-board > img,
 .ts-wave-tag .ts-wave-board > svg {
   filter: none;
+}
+
+.ts-wave-measure.board {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 350px;
+  height: 399px;
+  visibility: hidden;
+  pointer-events: none;
 }
