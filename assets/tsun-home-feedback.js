@@ -10,17 +10,15 @@
   const note = document.querySelector('#feedback-text');
   const status = document.querySelector('#feedback-status');
   const close = document.querySelector('#feedback-close');
-  const likeCount = document.querySelector('#like-count');
-  const noteCount = document.querySelector('#note-count');
   const items = document.querySelector('#feedback-items');
   const labels = {
     en: { like: 'Like', liked: 'Liked', open: 'Leave a note', heading: 'Leave us a note',
-      intro: 'Which tag caught your eye? We’d love to hear from you.',
+      intro: 'Which colour would you pick for your pet? We’d love to know.',
       name: 'Pet’s name (optional)', note: 'Your note', post: 'Add note', notes: 'Your notes',
       preview: 'Preview · Only visible in this browser.', close: 'Close notes',
       added: 'Thanks for the note!', empty: 'Write a note first.' },
-    zh: { like: '讚好', liked: '已讚好', open: '留句話', heading: '留句話給我們',
-      intro: '最喜歡哪款狗牌？我們想聽聽你的想法。',
+    zh: { like: '喜歡', liked: '已喜歡', open: '留句話', heading: '留句話畀我哋',
+      intro: '最鍾意邊款配色？留句話畀我哋。',
       name: '寵物名字（選填）', note: '你的留言', post: '送出留言', notes: '你的留言紀錄',
       preview: '預覽版 · 僅在此瀏覽器顯示。', close: '關閉留言',
       added: '多謝你的留言！', empty: '請先寫下留言。' }
@@ -50,9 +48,6 @@
       element.textContent = copy[label === 'like' && liked ? 'liked' : label];
     });
     like.setAttribute('aria-pressed', String(liked));
-    likeCount.hidden = !liked;
-    noteCount.textContent = String(notes.length);
-    noteCount.hidden = notes.length === 0;
     close.setAttribute('aria-label', copy.close);
     status.textContent = submitted ? copy.added : '';
     const rows = notes.map(entry => {

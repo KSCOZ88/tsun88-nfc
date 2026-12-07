@@ -109,8 +109,12 @@ if preview:
     page = replace_once(page, heading, (
         '<h1 id="tsunEnterTitle" translate="no">'
         '<span class="ts-start-en" lang="en">Personalize your pet tag</span>'
-        '<span class="ts-start-zh" lang="zh-Hant">自訂寵物名牌</span></h1>\n' + feedback
+        '<span class="ts-start-zh" lang="zh-Hant">自訂寵物名牌</span></h1>'
     ))
+    start_button = re.search(r'<button id="tsunEnterBtn"[^>]*>.*?</button>', page)
+    if not start_button:
+        raise SystemExit("Homepage customization button is missing")
+    page = replace_once(page, start_button[0], start_button[0] + "\n" + feedback)
     page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
                         '<span class="ts-start-en">Personalize your pet tag</span>')
     page = replace_once(page, "</head>", (

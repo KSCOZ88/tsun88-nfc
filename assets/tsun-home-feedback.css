@@ -7,14 +7,14 @@ html[lang=en] #tsunEnterGate #tsunEnterTitle {
   html[lang=en] #tsunEnterGate #tsunEnterTitle { font-size: clamp(1.4rem, 7.25vw, 2.55rem) !important; }
 }
 .home-feedback {
-  display: inline-flex; align-items: center; justify-content: center; margin: 10px auto 0;
-  padding: 0 4px; border: 1px solid #d5e3e8; border-radius: 30px; background: #fff;
+  display: flex; align-items: center; justify-content: center; width: fit-content; max-width: 100%;
+  margin: 4px auto 0;
   pointer-events: auto;
 }
 .home-feedback button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; position: relative;
   min-height: 44px; min-width: 44px; padding: 6px 13px; border: 0; background: transparent;
-  color: #355462; font: inherit; font-size: 14px; font-weight: 700; border-radius: 24px; cursor: pointer;
+  color: #455e6b; font: inherit; font-size: 14px; font-weight: 650; border-radius: 24px; cursor: pointer;
 }
 .home-feedback button + button::before {
   content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: #d9e5e9;
@@ -23,7 +23,6 @@ html[lang=en] #tsunEnterGate #tsunEnterTitle {
 .home-feedback .feedback-heart { color: #ca4558; fill: #fff1f2; }
 .home-feedback [aria-pressed=true] { color: #a43247; }
 .home-feedback [aria-pressed=true] .feedback-heart { fill: #d6465b; stroke: #d6465b; }
-.home-feedback [id$="-count"] { font-variant-numeric: tabular-nums; font-size: 13px; }
 .home-feedback button:focus-visible, #feedback-dialog :is(button, input, textarea):focus-visible {
   outline: 2px solid #34768b; outline-offset: 2px;
 }
