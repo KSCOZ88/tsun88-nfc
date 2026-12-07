@@ -101,10 +101,27 @@ page = replace_once(page, "const data=sceneAssets[field],mime=data.slice(5,data.
                     """const data=sceneAssets[field];
     if(!data.startsWith('data:'))return data;
     const mime=data.slice(5,data.indexOf(';'));""")
+preview = os.environ.get("VERCEL_ENV") == "preview"
+if preview:
+    feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
+    dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")
+    heading = '<h1 id="tsunEnterTitle">DIY你的狗牌</h1>'
+    page = replace_once(page, heading, (
+        '<h1 id="tsunEnterTitle" translate="no">'
+        '<span class="ts-start-en" lang="en">Personalize your pet tag</span>'
+        '<span class="ts-start-zh" lang="zh-Hant">自訂寵物名牌</span></h1>\n' + feedback
+    ))
+    page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
+                        '<span class="ts-start-en">Personalize your pet tag</span>')
+    page = replace_once(page, "</head>", (
+        '<meta name="robots" content="noindex,nofollow">\n'
+        '<link rel="stylesheet" href="/assets/tsun-home-feedback.css">\n'
+        '<script defer src="/assets/tsun-home-feedback.js"></script>\n</head>'
+    ))
+    page = replace_once(page, "</body>", dialog + "</body>")
 path.write_text(page, encoding="utf-8")
 print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.iterdir())} external media files.")
 
-preview = os.environ.get("VERCEL_ENV") == "preview"
 build_product_pages(output, preview)
 
 # Reviewers can open the portrait step directly on a non-production deployment.

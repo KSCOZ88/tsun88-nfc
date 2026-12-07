@@ -1,0 +1,21 @@
+<dialog id="feedback-dialog" aria-labelledby="feedback-heading" translate="no">
+  <div class="feedback-paper">
+    <header class="feedback-header">
+      <h2 id="feedback-heading" tabindex="-1" autofocus data-feedback-label="heading"></h2>
+      <button type="button" id="feedback-close"><span aria-hidden="true">×</span></button>
+    </header>
+    <p class="feedback-intro" data-feedback-label="intro"></p>
+    <form id="feedback-form">
+      <label for="feedback-name" data-feedback-label="name"></label>
+      <input id="feedback-name" maxlength="30" autocomplete="off">
+      <label for="feedback-text" data-feedback-label="note"></label>
+      <textarea id="feedback-text" rows="3" maxlength="280" required></textarea>
+      <div class="feedback-submit"><small data-feedback-label="preview"></small><button type="submit" data-feedback-label="post"></button></div>
+    </form>
+    <p id="feedback-status" role="status"></p>
+    <section id="feedback-list" hidden aria-labelledby="feedback-list-heading">
+      <h3 id="feedback-list-heading" data-feedback-label="notes"></h3>
+      <ul id="feedback-items"></ul>
+    </section>
+  </div>
+</dialog>
