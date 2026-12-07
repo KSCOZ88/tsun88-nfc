@@ -51,7 +51,9 @@ async function resolveOwner(sql,slug,preview) {
   const [owner] = await sql`select * from tsun_scan.owner_for(${slug})`;
   if (owner && !owner.email && owner.provider) {
     const {loadPaidProduction} = require('./paid-production-assets');
-    owner.email = (await loadPaidProduction(owner.provider,owner.order_id)).delivery?.customerEmail;
+    const order = await loadPaidProduction(owner.provider,owner.order_id);
+    owner.email = order.delivery?.customerEmail;
+    if (order.language === 'en' || order.language === 'zh-Hant') owner.lang = order.language;
   }
   return validAddress(owner?.email) ? owner : null;
 }
