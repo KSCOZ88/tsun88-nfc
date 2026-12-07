@@ -109,13 +109,21 @@ if preview:
     wave_renderer = Path("scripts/home-wave-portraits.js").read_text(encoding="utf-8")
     catalogue = json.loads(Path("scripts/home-wave-catalogue.json").read_text(encoding="utf-8"))
     opening_art = json.loads(Path("scripts/home-wave-opening.json").read_text(encoding="utf-8"))
+    # Reviewed against the rendered fur colours on the face area of each board.
+    # The contrasting name band and the black portrait outline are not backdrops.
+    portrait_backdrops = catalogue.pop("portraitBackdrops")
+    for key, tile in catalogue["tiles"].items():
+        if tile["primary"] not in portrait_backdrops.get(tile["profileBase"], []):
+            raise SystemExit(f"Portrait and board colours need review for {key}")
     for row in catalogue["rows"]:
         if len(row) != len(catalogue["tiles"]) or set(row) != set(catalogue["tiles"]):
             raise SystemExit("A carousel row is missing a colour combination")
         if not set(row[:8]).issubset(opening_art):
             raise SystemExit("The opening artwork is incomplete")
         coats = [catalogue["tiles"][key]["coatTone"] for key in row]
-        if any(coat != "warm" for coat in coats[:8]) or "dark" in coats[:23]:
+        opening_coats = coats[:8]
+        if (opening_coats.count("warm") < 6 or set(opening_coats) - {"warm", "light"}
+                or "dark" in coats[:23]):
             raise SystemExit("The opening should feature warm and light portraits")
         dark_positions = [i for i, coat in enumerate(coats) if coat == "dark"]
         if len(dark_positions) > 6 or any(
