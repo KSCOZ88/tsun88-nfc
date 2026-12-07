@@ -32,14 +32,15 @@ function configuration(env = process.env) {
   }
   const db = new URL(connection);
   const productionProject = 'zujdfvnhxbalyhjmmmtl';
+  const feedbackOnly = preview && db.username === 'merchant_feedback_preview.rziyucbmascwdrtwqvgy';
   const correctUser = preview
-    ? /^merchant_order_preview\.[a-z]{20}$/.test(db.username) && !db.username.endsWith('.' + productionProject)
+    ? feedbackOnly || (/^merchant_order_preview\.[a-z]{20}$/.test(db.username) && !db.username.endsWith('.' + productionProject))
     : db.username === 'merchant_order_store.' + productionProject;
   if (db.protocol !== 'postgresql:' || !db.hostname.endsWith('.pooler.supabase.com') ||
       !correctUser || db.searchParams.get('sslmode') !== 'verify-full') {
     throw failure(503, 'invalid_preview_database');
   }
-  return {connection, key, signingKey, preview};
+  return {connection, key, signingKey, preview, feedbackOnly};
 }
 
 function validOrderId(id, preview) {
@@ -410,6 +411,10 @@ function makeHandler({getConfig = configuration, getDb = postgres, getPayments =
       const preview = config.preview !== false;
       const payments = id => preview ? [] : getPayments(id);
       const origin = 'https://' + req.headers.host;
+      if (config.feedbackOnly) {
+        if (req.method === 'GET') return res.status(200).json({authenticated, preview, feedbackOnly:true});
+        if (!['login','logout'].includes(req.body?.action)) throw failure(404,'not_available');
+      }
       if (req.method === 'GET') {
         if (req.query?.profile) {
           if (!authenticated) throw failure(401, 'sign_in_required');
@@ -494,7 +499,7 @@ function makeHandler({getConfig = configuration, getDb = postgres, getPayments =
       }
       if (req.body?.action === 'login') {
         res.setHeader('Set-Cookie', signIn(req.body.key, config));
-        return res.status(200).json({authenticated: true, preview});
+        return res.status(200).json({authenticated: true, preview, ...(config.feedbackOnly?{feedbackOnly:true}:{})});
       }
       if (req.body?.action === 'logout') {
         res.setHeader('Set-Cookie', sessionCookie('', 0));

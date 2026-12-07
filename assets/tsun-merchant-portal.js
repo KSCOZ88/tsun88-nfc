@@ -107,6 +107,7 @@
   byId('merchant-feedback-more').onclick=()=>loadFeedback(true);
   window.addEventListener('tsun-language-change',()=>{if(signedIn && feedbackView)loadFeedback();});
   function open(result) {
+    if(result.feedbackOnly && !feedbackView){location.replace('/merchant?view=feedback');return;}
     if (orderRoute) window.openMerchantOrderReview(result.preview !== false);
     signedIn = true;
     login.hidden = true;
