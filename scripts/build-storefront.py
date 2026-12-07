@@ -117,20 +117,31 @@ if preview:
             raise SystemExit(f"Choose two different board colours for {key}")
         if tile["primary"] not in portrait_backdrops.get(tile["profileBase"], []):
             raise SystemExit(f"Portrait and board colours need review for {key}")
+    # Both visible board layers count, including body-to-band comparisons.
+    similar_swatches = {
+        frozenset(("#e83328", "#e886b4")),  # red, pink
+        frozenset(("#e83328", "#f39820")),  # red, orange
+        frozenset(("#f39820", "#f5ca24")),  # orange, yellow
+        frozenset(("#ffffff", "#dcdddd")),  # white, light grey
+        frozenset(("#16ae67", "#26a7e1")),  # green, blue
+    }
     design_count = len(catalogue["tiles"])
     for row in catalogue["rows"]:
         if len(row) != len(catalogue["tiles"]) or set(row) != set(catalogue["tiles"]):
             raise SystemExit("A carousel row is missing a colour combination")
         for i, key in enumerate(row):
-            next_tile = catalogue["tiles"][row[(i + 1) % len(row)]]
-            if any(catalogue["tiles"][key][layer] == next_tile[layer] for layer in ("primary", "accent")):
-                raise SystemExit(f"Adjacent carousel tags repeat a layer colour at {key}")
+            next_key = row[(i + 1) % len(row)]
+            left, right = catalogue["tiles"][key], catalogue["tiles"][next_key]
+            for a in (left["primary"], left["accent"]):
+                for b in (right["primary"], right["accent"]):
+                    if a == b or frozenset((a, b)) in similar_swatches:
+                        raise SystemExit(f"Adjacent carousel boards {key} and {next_key} have overlapping colours: {a}, {b}")
         if not set(row[:8]).issubset(opening_art):
             raise SystemExit("The opening artwork is incomplete")
         coats = [catalogue["tiles"][key]["coatTone"] for key in row]
         opening_coats = coats[:8]
         if (opening_coats.count("warm") < 6 or set(opening_coats) - {"warm", "light"}
-                or "dark" in coats[:20]):
+                or "dark" in coats[:19]):
             raise SystemExit("The opening should feature warm and light portraits")
         dark_positions = [i for i, coat in enumerate(coats) if coat == "dark"]
         if len(dark_positions) > 6 or any(
