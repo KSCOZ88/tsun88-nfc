@@ -4,6 +4,7 @@
       <h2 id="feedback-heading" tabindex="-1" autofocus data-feedback-label="heading"></h2>
       <button type="button" id="feedback-close"><span aria-hidden="true">×</span></button>
     </header>
+    <p id="feedback-dialog-total"></p>
     <form id="feedback-form">
       <label for="feedback-name" data-feedback-label="name"></label>
       <input id="feedback-name" maxlength="30" autocomplete="off">
@@ -20,9 +21,12 @@
       <div class="feedback-submit"><small data-feedback-label="preview"></small><button type="submit" data-feedback-label="post"></button></div>
     </form>
     <p id="feedback-status" role="status"></p>
-    <details id="feedback-list" hidden>
+    <details id="feedback-list">
       <summary data-feedback-label="notes"></summary>
+      <p id="feedback-history-status" role="status"></p>
       <ul id="feedback-items"></ul>
+      <button type="button" id="feedback-more" data-feedback-label="more" hidden></button>
+      <section id="feedback-legacy" hidden><h3 data-feedback-label="legacy"></h3><ul></ul></section>
     </details>
   </div>
 </dialog>

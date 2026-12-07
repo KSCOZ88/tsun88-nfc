@@ -244,6 +244,7 @@ def build_homepage(page):
     page = replace_once(page, "</head>", (
         ('<meta name="robots" content="noindex,nofollow">\n' if preview else '') +
         '<link rel="stylesheet" href="/assets/tsun-home-feedback.css">\n'
+        '<script defer src="/assets/feedback-history.js"></script>\n'
         '<script defer src="/assets/tsun-home-feedback.js"></script>\n</head>'
     ))
     page = replace_once(page, "</body>", dialog + "</body>")

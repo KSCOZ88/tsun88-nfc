@@ -25,6 +25,7 @@ function pngAttachments(list,inline=false){
   });
 }
 module.exports=async function handler(req,res){
+  if(req.query?.feedback==='1')return require('../server/home-feedback').handler(req,res);
   if(req.query?.merchantPreview==='1')return merchantPreview(req,res);
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({error:'仅支持 POST 请求'});

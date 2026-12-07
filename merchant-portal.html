@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/assets/tsun-merchant-preview.css">
   <script src="/assets/tsun-merchant-product-labels.js" defer></script>
   <script src="/assets/tsun-merchant-order-review.js" defer></script>
+  <script src="/assets/feedback-history.js" defer></script>
   <script src="/assets/tsun-merchant-portal.js" defer></script>
 </head>
 <body class="merchant-portal">
@@ -35,8 +36,19 @@
       <nav class="merchant-portal-menu">
         <a id="merchantPortalNew" class="primary" href="/merchant/new">建立免付款訂單</a>
         <a id="merchantPortalHistory" href="/merchant/orders">訂單歷史</a>
+        <a id="merchantPortalFeedback" href="/merchant?view=feedback">網站讚好與留言</a>
         <a id="merchantPortalSales" href="/merchant/orders?view=sales">銷售分析</a>
       </nav>
+    </section>
+    <section id="merchantFeedback" class="merchant-portal-card" aria-labelledby="feedback-title" hidden>
+      <a href="/merchant" id="feedback-dashboard">商家後台</a>
+      <h1 id="feedback-title">網站讚好與留言</h1>
+      <dl><dt id="feedback-total-label">全站讚好</dt><dd id="merchant-like-total">…</dd>
+        <dt id="feedback-new-label">今日新增讚好（香港時間，仍有效）</dt><dd id="merchant-like-new">…</dd></dl>
+      <button id="merchant-feedback-refresh" type="button">重新整理</button>
+      <p id="merchant-feedback-status" role="status"></p>
+      <ul id="merchant-feedback-items"></ul>
+      <button id="merchant-feedback-more" type="button" hidden>載入更多</button>
     </section>
   </main>
 </body>

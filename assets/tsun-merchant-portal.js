@@ -36,6 +36,13 @@
       ['merchantPortalMenuTitle', '商家後台', 'Merchant dashboard'],
       ['merchantPortalNew', '建立免付款訂單', 'Create a no-payment order'],
       ['merchantPortalHistory', '訂單歷史', 'Order history'],
+      ['merchantPortalFeedback','網站讚好與留言','Website likes and notes'],
+      ['feedback-title','網站讚好與留言','Website likes and notes'],
+      ['feedback-dashboard','商家後台','Merchant dashboard'],
+      ['feedback-total-label','全站讚好','Total site likes'],
+      ['feedback-new-label','今日新增讚好（香港時間，仍有效）','New likes today (Hong Kong time, still active)'],
+      ['merchant-feedback-refresh','重新整理','Refresh'],
+      ['merchant-feedback-more','載入更多','Load more'],
       ['merchantPortalSales', '銷售分析', 'Sales analytics']
     ]) byId(id).textContent = local(zh, en);
     language.textContent = local('English', '繁體中文');
@@ -75,12 +82,37 @@
     });
   }
 
+  const feedbackView=new URLSearchParams(location.search).get('view')==='feedback' && !orderRoute;
+  let feedbackRows=[], nextFeedback=null, feedbackVersion=0;
+  const feedbackUrl='/api/order-email?feedback=1&merchant=1';
+  async function loadFeedback(append=false) {
+    const version=++feedbackVersion;
+    const more=byId('merchant-feedback-more'),state=byId('merchant-feedback-status');
+    more.disabled=true;
+    state.textContent=local('載入中…','Loading…');
+    try {
+      const data=await window.readMerchantJson(feedbackUrl+(append?'&before='+nextFeedback:''));
+      if(version!==feedbackVersion)return;
+      byId('merchant-like-total').textContent=data.total;
+      byId('merchant-like-new').textContent=data.today;
+      feedbackRows=append?feedbackRows.concat(data.items):data.items;
+      nextFeedback=data.next;more.hidden=!nextFeedback;
+      window.TsunFeedbackHistory(byId('merchant-feedback-items'),feedbackRows,document.documentElement.lang==='en',
+        async row=>(await fetchJson(feedbackUrl+'&photo='+row.id)).photo);
+      state.textContent=feedbackRows.length?'':local('暫時沒有留言或讚好記錄。','No activity yet.');
+    } catch {if(version===feedbackVersion)state.textContent=local('未能載入，請重新整理。','Could not load feedback. Please refresh.');}
+    finally {if(version===feedbackVersion)more.disabled=false;}
+  }
+  byId('merchant-feedback-refresh').onclick=()=>loadFeedback();
+  byId('merchant-feedback-more').onclick=()=>loadFeedback(true);
+  window.addEventListener('tsun-language-change',()=>{if(signedIn && feedbackView)loadFeedback();});
   function open(result) {
     if (orderRoute) window.openMerchantOrderReview(result.preview !== false);
     signedIn = true;
     login.hidden = true;
     logout.hidden = false;
     if (orderRoute) home.hidden = true;
+    else if(feedbackView){byId('merchantFeedback').hidden=false;loadFeedback();}
     else byId('merchantPortalMenu').hidden = false;
   }
 

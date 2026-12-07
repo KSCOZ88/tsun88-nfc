@@ -698,3 +698,10 @@ body.merchant-portal {
   visibility: hidden;
   pointer-events: none;
 }
+
+#merchantFeedback dd{margin:4px 0 14px;font-size:1.6rem;font-weight:700}
+#merchant-feedback-items{list-style:none;padding:0}
+#merchant-feedback-items li{padding:12px 0;border-top:1px solid #dbe6e9;overflow-wrap:anywhere}
+#merchant-feedback-items p{white-space:pre-wrap}
+#merchant-feedback-items time{font-size:.85rem}
+#merchant-feedback-items button,#merchant-feedback-items img{display:block;margin-top:8px}
