@@ -103,6 +103,11 @@ page = replace_once(page, "const data=sceneAssets[field],mime=data.slice(5,data.
     if(!data.startsWith('data:'))return data;
     const mime=data.slice(5,data.indexOf(';'));""")
 preview = os.environ.get("VERCEL_ENV") == "preview"
+if preview:
+    profile_page = output / "lucky88.html"
+    profile_page.write_text(replace_once(profile_page.read_text(), "</head>",
+        '<meta name="scan-test-profile" content="Lucky"></head>'), encoding="utf-8")
+
 def build_homepage(page):
     feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
     dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")

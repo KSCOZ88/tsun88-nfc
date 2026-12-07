@@ -131,6 +131,13 @@
     .hero h1{font-size:22px;}
     .info-table th{width:95px;}
   }
+  #share-scan{margin-top:12px;text-align:center;}
+  #share-scan button{min-height:44px;padding:9px 16px;border:1px solid currentColor;border-radius:12px;background:#fff;color:#573b27;font:inherit;font-weight:700;cursor:pointer;}
+  #share-scan button:disabled{opacity:.65;}
+  #share-scan [role=status],#share-scan small{display:block;font-size:14px;line-height:1.5;margin-top:4px;}
+  #share-scan details{text-align:left;margin-top:10px;padding:10px;color:#29312b;background:white;border-radius:10px;font-size:14px;}
+  #share-scan summary{cursor:pointer;}
+  #share-scan details div{margin-top:12px;overflow-wrap:anywhere;}
 </style>
 <script src="/assets/tsun-profile-url.js"></script>
 <script>
@@ -162,6 +169,11 @@
       <div class="lb-title" data-copy="lostHeading">🚨 緊急求助：我走失了！</div>
       <div class="lb-sub" data-copy="lostHelp">請點下方按鈕聯絡我的主人</div>
       <a class="lb-btn" href="#emergency" id="lostAction">⚠️ 我找到了 Lucky，點此聯絡主人</a>
+      <div id="share-scan" hidden>
+        <button type="button"></button>
+        <span role="status"></span><small></small>
+        <details hidden><summary></summary><div></div></details>
+      </div>
     </div>
   </div>
 
@@ -247,6 +259,7 @@
 
 </div>
 <div class="profile-status" id="profileStatus" role="status"></div>
+<script src="/assets/tsun-profile-scan.js"></script>
 <script>
 const SUPABASE_URL='https://zujdfvnhxbalyhjmmmtl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_w1uZ3XHIO_QhB4bDdZCPfg_48EiAGvl';
@@ -383,6 +396,11 @@ async function loadLockedProfile() {
     if (namedProfile) showStatus(profileCopy['zh-Hant'].missing);
     return;
   }
+  if (document.querySelector('meta[name="scan-test-profile"]') && slug==='8F88C0FFEE88' && namedProfile) {
+    applyProfile({pet_name:'Lucky',breed:'中華田園犬（五紅犬）',gender:'male',coat_marks:'紅棕色',owner_name:'Simon',profile_language:'zh-Hant'});
+    window.startProfileScan?.(slug,'zh-Hant');
+    return;
+  }
   const merchantPreview=location.pathname==='/merchant-profile';
   const response=merchantPreview
     ? await fetch('/api/order-email?merchantPreview=1&profile='+encodeURIComponent(slug))
@@ -393,7 +411,10 @@ async function loadLockedProfile() {
   }
   if (!response.ok) throw new Error('profile_load_failed');
   const data = await response.json();
-  if (data) applyProfile(data);
+  if (data) {
+    applyProfile(data);
+    if (!merchantPreview) window.startProfileScan?.(slug, document.documentElement.lang);
+  }
   else showStatus(profileCopy['zh-Hant'].missing);
 }
 loadLockedProfile().catch(() => showStatus(profileCopy['zh-Hant'].unavailable));
