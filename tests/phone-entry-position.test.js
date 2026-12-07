@@ -5,160 +5,89 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../scripts/phone-entry-position.js'),'utf8');
 
-function form(mobile=true){
-  const frames=new Map(), fields={}, attributes=new Set(), distances=[];
-  let frameId=0, timerId=0;
-  const timers=new Map();
-  const target=new EventTarget(), viewport=Object.assign(new EventTarget(),{height:844,offsetTop:0});
-  const document=new EventTarget();
-  document.body=new EventTarget();
+function makePage(mobile=true){
+  const viewport=Object.assign(new EventTarget(),{height:844});
+  const document={activeElement:null};
+  const window=Object.assign(new EventTarget(),{visualViewport:viewport});
+  const attributes=new Set();
+  let observed;
+  window.IntersectionObserver=class{
+    constructor(callback){observed=callback;}
+    observe(){}
+  };
   const builder=Object.assign(new EventTarget(),{
-    dataset:{step:'decor-back'}, contains:el=>Object.values(fields).includes(el),
-    classList:{contains:()=>true},hasAttribute:name=>attributes.has(name),
-    querySelector:()=>({getBoundingClientRect:()=>({top:fields.ownerName.top-60,bottom:fields.ownerPhoneConfirmed.top+120})}),
-    toggleAttribute:(name,on)=>on?attributes.add(name):attributes.delete(name),
-    removeAttribute:name=>attributes.delete(name)
+    dataset:{},contains:field=>!!field?.id,
+    querySelector:()=>({}),hasAttribute:name=>attributes.has(name),
+    toggleAttribute(name,on){if(on)attributes.add(name);else attributes.delete(name);}
   });
-  for(const [id,top] of Object.entries({firstName:240,ownerName:220,ownerPhone:330,ownerPhoneConfirmed:390})){
-    fields[id]={id,top,matches:selectors=>selectors.split(',').includes('#'+id),
-      closest:()=>null,getBoundingClientRect(){return {top:this.top};},
+  // Deliberately provide no scrolling, focus or animation-frame APIs. Entry
+  // must work in full without using any of them, even after several resizes.
+  vm.runInNewContext(source+'\nbindBuilderEntry(builder);',{
+    builder,window,document,IntersectionObserver:window.IntersectionObserver,
+    matchMedia:()=>({matches:mobile})
+  });
+  function field(id){
+    return {id,matches:selectors=>selectors.split(',').includes('#'+id),
       blur:()=>{document.activeElement=null;}};
   }
-  document.activeElement=null;
-  const window=Object.assign(target,{visualViewport:viewport,scrollBy:({top})=>{
-    distances.push(top);
-    for(const field of Object.values(fields))field.top-=top;
-  }});
-  document.body.scrollBy=window.scrollBy;
-  const context=vm.createContext({window,document,matchMedia:()=>({matches:mobile}),
-    MutationObserver:class{observe(){}},
-    setTimeout:cb=>{timers.set(++timerId,cb);return timerId;},clearTimeout:id=>timers.delete(id),
-    requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},
-    cancelAnimationFrame:id=>frames.delete(id)});
-  vm.runInContext(source,context);
-  context.bindBuilderEntry(builder);
-  function fire(host,type,element,props={}){
-    const e=Object.assign(new Event(type,{cancelable:true}),props);
-    Object.defineProperty(e,'target',{value:element});
-    host.dispatchEvent(e);
-    return e;
+  function fire(type,target,props={}){
+    const event=Object.assign(new Event(type,{cancelable:true}),props);
+    Object.defineProperty(event,'target',{value:target});
+    builder.dispatchEvent(event);
+    return event;
   }
-  return {fields,document,builder,attributes,distances,
-    tap(id){const field=fields[id];fire(document,'pointerdown',field);document.activeElement=field;fire(builder,'focusin',field);},
-    event:(type,id,props)=>fire(builder,type,fields[id],props),
-    swipe:()=>fire(document,'touchmove',fields.ownerPhone),
-    expire(){for(const [id,cb] of timers){timers.delete(id);cb();}},
-    scrollByBrowser(n){for(const field of Object.values(fields))field.top-=n;window.dispatchEvent(new Event('scroll'));},
-    pan(offset){viewport.offsetTop=offset;viewport.dispatchEvent(new Event('scroll'));},
-    resize(h){viewport.height=h;viewport.dispatchEvent(new Event('resize'));},
-    flush(){for(const [id,cb] of frames){frames.delete(id);cb();}}
-  };
+  function focus(target){document.activeElement=target;fire('focusin',target);}
+  function resize(h){viewport.height=h;viewport.dispatchEvent(new Event('resize'));}
+  return {field,fire,focus,resize,viewport,document,attributes,
+    contactBounds:(bottom,height=300)=>observed([{boundingClientRect:{bottom,height}}])};
 }
-for(const id of ['firstName','ownerName','ownerPhone']){
-  test(id+' keeps the reading position through keyboard dismissal',()=>{
-    const page=form();
-    if(id==='firstName')page.builder.dataset.step='name';
-    page.tap(id);page.resize(474);page.flush();
-    assert.ok(page.attributes.has('data-entry-keyboard'));
-    page.fields[id].top-=90;
-    page.event('input',id);
-    assert.equal(page.document.activeElement,page.fields[id]);
-    assert.deepEqual(page.distances,[]);
-    assert.ok(page.event('keydown',id,{key:'Enter'}).defaultPrevented);
-    page.resize(620);page.flush();
-    assert.deepEqual(page.distances,[]);
-    // Safari moves the document again as its keyboard accessory closes.
-    page.scrollByBrowser(180);
-    page.resize(844);page.flush();page.resize(845);page.flush();
-    assert.deepEqual(page.distances,id==='firstName'?[-270]:[-180]);
-    assert.ok(!page.attributes.has('data-entry-keyboard'));
-    assert.equal(page.document.activeElement,null);
+for(const id of ['ownerName','ownerPhone','firstName']){
+  test(id+' keeps focus while typing and accepts Done without taking over scrolling',()=>{
+    const p=makePage(),field=p.field(id);
+    p.focus(field);p.resize(460);p.fire('input',field);
+    assert.ok(p.attributes.has('data-entry-keyboard'));
+    assert.equal(p.document.activeElement,field);
+    assert.ok(p.fire('keydown',field,{key:'Enter'}).defaultPrevented);
+    assert.equal(p.document.activeElement,null);
+    p.resize(640);p.resize(844);p.viewport.dispatchEvent(new Event('scroll'));
+    assert.ok(!p.attributes.has('data-entry-keyboard'));
   });
 }
-test('finishing Chinese composition retains focus',()=>{
-  const page=form();page.tap('ownerName');
-  assert.ok(!page.event('keydown','ownerName',{key:'Enter',isComposing:true}).defaultPrevented);
-  assert.equal(page.document.activeElement,page.fields.ownerName);
-});
-test('a manual swipe while typing or during keyboard dismissal takes priority',()=>{
-  for(const when of ['typing','dismissal']){
-    const page=form();page.tap('ownerPhone');page.resize(450);page.fields.ownerPhone.top-=100;
-    if(when==='typing')page.swipe();
-    page.document.activeElement=null;page.resize(844);
-    if(when==='dismissal')page.swipe();
-    page.flush();
-    assert.deepEqual(page.distances,[]);
+test('native accessory Done can blur without Enter, before or after keyboard resize',()=>{
+  for(const blurFirst of [true,false]){
+    const p=makePage(),phone=p.field('ownerPhone');
+    p.focus(phone);p.resize(470);
+    if(blurFirst)phone.blur();
+    p.resize(844);
+    if(!blurFirst)phone.blur();
+    p.fire('focusout',phone);p.resize(843);
+    assert.equal(p.attributes.size,0);
   }
 });
-test('changing fields or confirming uses the last control the customer touched',()=>{
-  const page=form();page.tap('ownerName');page.resize(480);page.fields.ownerName.top-=110;
-  page.tap('ownerPhone');page.fields.ownerPhone.top-=70;
-  page.tap('ownerPhoneConfirmed');page.event('change','ownerPhoneConfirmed');
-  page.resize(844);page.flush();
-  assert.equal(page.document.activeElement,page.fields.ownerPhoneConfirmed);
-  assert.deepEqual(page.distances,[]);
-  page.tap('ownerPhoneConfirmed');page.event('change','ownerPhoneConfirmed');
-  page.resize(830);page.flush();assert.deepEqual(page.distances,[]);
-});
-test('desktop, unchanged coordinates and explicit navigation require no correction',()=>{
-  for(const mode of ['desktop','unchanged','navigation']){
-    const page=form(mode!=='desktop');
-    page.tap('ownerPhone');page.resize(450);
-    if(mode!=='unchanged')page.fields.ownerPhone.top-=80;
-    if(mode==='navigation')page.builder.dataset.step='base';
-    page.resize(844);page.flush();
-    assert.deepEqual(page.distances,[]);
+test('confirmation uses native input/change and never repositions the form',()=>{
+  const p=makePage(),phone=p.field('ownerPhone'),check=p.field('ownerPhoneConfirmed');
+  p.focus(phone);p.resize(470);p.focus(check);
+  for(const type of ['pointerdown','click','input','change','touchmove','scroll']){
+    assert.ok(!p.fire(type,check).defaultPrevented);
   }
+  p.resize(844);
+  assert.equal(p.document.activeElement,check);
+  assert.equal(p.attributes.size,0);
 });
-
-test('Safari accessory Done without Enter preserves the visible phone after viewport growth and a late native scroll',()=>{
-  const page=form();page.tap('ownerPhone');page.resize(480);
-  page.pan(100);page.event('input','ownerPhone');
-  page.document.activeElement=null;page.event('focusout','ownerPhone');
-  page.resize(655);page.resize(838);page.flush();
-  page.pan(0);page.scrollByBrowser(340);page.flush();
-  assert.equal(page.fields.ownerPhone.top,230);
-  assert.ok(page.attributes.has('data-contact-reading'));
-  page.expire();page.scrollByBrowser(80);page.flush();
-  assert.equal(page.fields.ownerPhone.top,230);
+test('the full-size preview pins only after the contact form is above the viewport',()=>{
+  const p=makePage();
+  p.contactBounds(200);p.resize(460);
+  assert.ok(!p.attributes.has('data-past-contact'));
+  p.contactBounds(-1);p.resize(844);
+  assert.ok(p.attributes.has('data-past-contact'));
+  p.contactBounds(40);assert.ok(!p.attributes.has('data-past-contact'));
+  p.contactBounds(0,0);assert.ok(!p.attributes.has('data-past-contact'));
 });
-test('a deliberate swipe inside the form establishes a new position, and a swipe away restores sticky navigation',()=>{
-  const page=form();page.tap('ownerPhone');page.resize(475);
-  page.event('input','ownerPhone');page.swipe();page.scrollByBrowser(55);
-  const edited=page.fields.ownerPhone.top;
-  page.document.activeElement=null;page.event('focusout','ownerPhone');
-  page.resize(844);page.flush();page.scrollByBrowser(200);page.flush();
-  assert.equal(page.fields.ownerPhone.top,edited);
-  page.swipe();page.scrollByBrowser(650);page.flush();
-  assert.equal(page.fields.ownerPhone.top,edited-650);
-  assert.ok(!page.attributes.has('data-contact-reading'));
-});
-test('confirming while the keyboard is open keeps the check and phone together through late panning',()=>{
-  const page=form();page.tap('ownerPhone');page.resize(470);page.tap('ownerPhoneConfirmed');
-  page.event('input','ownerPhoneConfirmed');
-  page.resize(844);page.flush();page.scrollByBrowser(220);page.flush();
-  assert.equal(page.fields.ownerPhoneConfirmed.top,390);
-  assert.equal(page.fields.ownerPhone.top,330);
-  assert.ok(page.attributes.has('data-contact-reading'));
-});
-test('reopening an already-confirmed phone and using Done without typing holds the keyboard view',()=>{
-  const page=form();page.tap('ownerPhoneConfirmed');page.tap('ownerPhone');page.resize(460);
-  page.pan(120);
-  page.document.activeElement=null;page.event('focusout','ownerPhone');
-  page.resize(844);page.pan(0);page.flush();page.scrollByBrowser(190);page.flush();
-  assert.equal(page.fields.ownerPhone.top,210);
-  assert.ok(page.attributes.has('data-contact-reading'));
-});
-
-test('a check made after Done survives delayed restoration until the customer scrolls',()=>{
-  const page=form();
-  page.tap('ownerPhone');page.resize(480);page.event('input','ownerPhone');
-  page.document.activeElement=null;page.event('focusout','ownerPhone');
-  page.resize(844);page.flush();page.expire();
-  page.tap('ownerPhoneConfirmed');page.event('input','ownerPhoneConfirmed');page.event('change','ownerPhoneConfirmed');
-  page.expire();page.scrollByBrowser(395);page.flush();
-  assert.equal(page.fields.ownerPhone.top,330);
-  assert.equal(page.fields.ownerPhoneConfirmed.top,390);
-  page.swipe();page.scrollByBrowser(395);page.flush();
-  assert.equal(page.fields.ownerPhone.top,-65);
+test('composing a Chinese name and desktop contact Enter keep native behaviour',()=>{
+  for(const [mobile,key] of [[true,{isComposing:true}],[true,{keyCode:229}],[false,{}]]){
+    const p=makePage(mobile),name=p.field('ownerName');
+    p.focus(name);
+    assert.ok(!p.fire('keydown',name,{key:'Enter',...key}).defaultPrevented);
+    assert.equal(p.document.activeElement,name);
+  }
 });

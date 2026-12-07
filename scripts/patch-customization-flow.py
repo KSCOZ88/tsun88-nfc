@@ -80,20 +80,6 @@ replace(phone_box, '')
 replace('<small class="phone-input-help" id="ownerPhoneHelp">',
         '<div class="inline-phone-confirm">' + check.replace('phonePrintWarning ', '') +
         '</div><small class="phone-input-help" id="ownerPhoneHelp">')
-# Keep a tap on the label from asking the browser to scroll the checkbox into focus.
-replace("    check.addEventListener('change',()=>{", """    const label=check.closest('label');
-    label.addEventListener('mousedown',event=>{
-      if(event.button!==0||check.disabled)return;
-      event.preventDefault();
-      check.focus({preventScroll:true});
-    });
-    label.addEventListener('click',event=>{
-      if(event.target===check||check.disabled)return;
-      event.preventDefault();
-      check.focus({preventScroll:true});
-      check.click();
-    });
-    check.addEventListener('change',()=>{""")
 # On the tag, update the contact preview without rebuilding the form during an edit.
 replace('id="ownerName" required', 'id="ownerName" enterkeyhint="done" required')
 replace("      ownerNameInputs.forEach(other=>{if(other.value!==limited)other.value=limited;});\n      renderAll();",
@@ -213,11 +199,6 @@ replace(
 }
 @media(max-width:760px){
  html:has(#customize.active:is([data-step="name"],[data-step="decor-back"])){scroll-behavior:auto}
- /* Keep Safari's document scroll separate from the customer's scroll position. */
- html:has(#customize.active[data-step="decor-back"]){height:100%;overflow:hidden}
- body:has(#customize.active[data-step="decor-back"]){
-   position:fixed;inset:0;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:auto
- }
  #customize:not(.mobile-preview-expanded) .mobile-preview-toggle{grid-row:3}
  #customize .mobile-preview-copy{display:none}
  #customize:not([data-step="face"]) .controls>.mobile-builder-nav,
@@ -230,14 +211,13 @@ replace(
  }
  #customize .inline-phone-confirm input[type="checkbox"]{min-height:22px}
  #customize.active[data-entry-keyboard] .controls>.action-row{visibility:hidden;pointer-events:none}
- #customize.active[data-entry-keyboard] .preview-stack,
- body:has(#customize.active[data-entry-keyboard]) .topbar,
- #customize.active[data-step="decor-back"][data-contact-reading] .preview-stack,
- body:has(#customize.active[data-step="decor-back"][data-contact-reading]) .topbar{position:static!important}
- body:has(#customize.active[data-step="decor-back"][data-contact-reading]) #tsunMusicBtn{position:absolute!important}
+ body:has(#customize.active[data-step="name"][data-entry-keyboard]) .topbar,
+ #customize.active[data-step="decor-back"]:not([data-past-contact]) .preview-stack,
+ body:has(#customize.active[data-step="decor-back"]:not([data-past-contact])) .topbar{position:static!important}
  body:has(#customize.active[data-step="decor-back"]) #tsunMusicBtn{
-   position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important
+   position:absolute!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important
  }
+ body:has(#customize.active[data-step="decor-back"][data-past-contact]) #tsunMusicBtn{position:fixed!important}
  #customize .mobile-builder-nav .base-color-tab{gap:3px}
  .base-colour-dot{width:8px;height:8px}
  .front-slot-shell .front-slot-grid{grid-template-columns:minmax(0,1fr)}
