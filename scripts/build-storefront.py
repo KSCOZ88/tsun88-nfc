@@ -126,9 +126,25 @@ if preview:
         frozenset(("#16ae67", "#26a7e1")),  # green, blue
     }
     design_count = len(catalogue["tiles"])
-    for row in catalogue["rows"]:
-        if len(row) != len(catalogue["tiles"]) or set(row) != set(catalogue["tiles"]):
-            raise SystemExit("A carousel row is missing a colour combination")
+    rows = catalogue["rows"]
+    all_cards = [key for row in rows for key in row]
+    if (len(rows) != 2 or any(len(row) < 8 for row in rows)
+            or len(all_cards) != design_count or set(all_cards) != set(catalogue["tiles"])):
+        raise SystemExit("Distribute all showcase designs between the two rows exactly once")
+
+    # Use the same profile records as the renderer for the visible name and avatar.
+    intro = page.split('<script id="tsun88-intro-controller">', 1)[1]
+    profiles, _ = json.JSONDecoder().raw_decode(intro.split("  const configs=", 1)[1])
+    profiles_by_base = {profile["base"]: profile for profile in profiles}
+    names_seen, portraits_seen = set(), set()
+    for row in rows:
+        dogs = [profiles_by_base[catalogue["tiles"][key]["profileBase"]] for key in row]
+        names = {dog["name"].strip().casefold() for dog in dogs}
+        portraits = {(dog["key"], dog["color"]) for dog in dogs}
+        if names_seen & names or portraits_seen & portraits:
+            raise SystemExit("A dog name or portrait appears in both carousel rows")
+        names_seen.update(names)
+        portraits_seen.update(portraits)
         for i, key in enumerate(row):
             next_key = row[(i + 1) % len(row)]
             left, right = catalogue["tiles"][key], catalogue["tiles"][next_key]
@@ -141,12 +157,12 @@ if preview:
         coats = [catalogue["tiles"][key]["coatTone"] for key in row]
         opening_coats = coats[:8]
         if (opening_coats.count("warm") < 6 or set(opening_coats) - {"warm", "light"}
-                or "dark" in coats[:19]):
+                or "dark" in coats[:10]):
             raise SystemExit("The opening should feature warm and light portraits")
         dark_positions = [i for i, coat in enumerate(coats) if coat == "dark"]
-        if len(dark_positions) > 6 or any(
+        if len(dark_positions) > 3 or any(
             coats[(i + step) % len(row)] == "dark"
-            for i in dark_positions for step in range(1, 7)
+            for i in dark_positions for step in range(1, 6)
         ):
             raise SystemExit("Dark portraits must be occasional and spaced apart")
     for key, tile in catalogue["tiles"].items():
@@ -177,15 +193,17 @@ if preview:
     # The lower belt moves right. Reverse its entry order so the bright
     # opening progresses on both belts and manual dragging still wraps freely.
     page = replace_once(page, "lane?(index*17+13)%configs.length:index",
-                        "waveRows[lane][lane ? (count - 1 - index + waveDesigns.length) % waveDesigns.length : index]")
+                        "waveRows[lane][lane ? (count - 1 - index + rowLength) % rowLength : index]")
     # The photographed mobile layout shows a 20%-wide artwork canvas per tag.
     # Cap the whole tile here so its portrait, lettering and swipe bounds scale together.
     page = replace_once(page, "const fit=Math.min(1,laneHeight/(cardHeight+waveRange));",
                         "const fit=Math.min(1, width * 0.20 / cardWidth, laneHeight / (cardHeight + waveRange));")
-    for old in ("loop=step*configs.length", "((order%configs.length)+configs.length)%configs.length"):
-        if old not in page:
-            raise SystemExit("Missing carousel length: " + old)
-        page = page.replace(old, old.replace("configs.length", "waveDesigns.length"))
+    page = replace_once(page, "overflow=step*2,loop=step*configs.length;", "overflow=step*2;")
+    page = replace_once(page, "loop=step*configs.length;", "loop=step*waveRows[drag.lane].length;")
+    page = replace_once(page, "const row=motionRows[lane],pool=wavePools[lane];",
+                        "const row=motionRows[lane],pool=wavePools[lane],rowLength=waveRows[lane].length;")
+    page = replace_once(page, "((order%configs.length)+configs.length)%configs.length",
+                        "((order%rowLength)+rowLength)%rowLength")
     page = replace_once(page, "tagBase:item.base,tagBreed:item.key",
                         "tagBase:item.base,profileBase:item.profileBase,tagBreed:item.key")
     page = replace_once(page, "base:event.target.closest('.ts-wave-tag')?.dataset.tagBase",
