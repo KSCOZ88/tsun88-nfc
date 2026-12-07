@@ -136,15 +136,24 @@ def build_homepage(page):
     intro = page.split('<script id="tsun88-intro-controller">', 1)[1]
     profiles, _ = json.JSONDecoder().raw_decode(intro.split("  const configs=", 1)[1])
     profiles_by_base = {profile["base"]: profile for profile in profiles}
-    names_seen, portraits_seen = set(), set()
+    # Both belts can be dragged independently, so each breed belongs to one belt.
+    # Keep an entire viewport distinct even when it straddles the end of the row.
+    visible_limit = 12
+    catalogue["visibleLimit"] = visible_limit
+    names_seen, breeds_seen = set(), set()
     for row in rows:
         dogs = [profiles_by_base[catalogue["tiles"][key]["profileBase"]] for key in row]
         names = {dog["name"].strip().casefold() for dog in dogs}
-        portraits = {(dog["key"], dog["color"]) for dog in dogs}
-        if names_seen & names or portraits_seen & portraits:
-            raise SystemExit("A dog name or portrait appears in both carousel rows")
+        breeds = [dog["key"] for dog in dogs]
+        if names_seen & names or breeds_seen.intersection(breeds):
+            raise SystemExit("A dog name or breed appears in both carousel rows")
         names_seen.update(names)
-        portraits_seen.update(portraits)
+        breeds_seen.update(breeds)
+        for start in range(len(dogs)):
+            window = [dogs[(start + offset) % len(dogs)] for offset in range(visible_limit)]
+            if (len({dog["key"] for dog in window}) < visible_limit
+                    or len({dog["name"].strip().casefold() for dog in window}) < visible_limit):
+                raise SystemExit(f"Repeated dog name or breed in carousel window starting at {row[start]}")
         for i, key in enumerate(row):
             next_key = row[(i + 1) % len(row)]
             left, right = catalogue["tiles"][key], catalogue["tiles"][next_key]
@@ -198,6 +207,10 @@ def build_homepage(page):
     # Cap the whole tile here so its portrait, lettering and swipe bounds scale together.
     page = replace_once(page, "const fit=Math.min(1,laneHeight/(cardHeight+waveRange));",
                         "const fit=Math.min(1, width * 0.20 / cardWidth, laneHeight / (cardHeight + waveRange));")
+    # The renderer includes 24 px of overscan on each edge. Increase spacing only
+    # when an ultrawide or shallow viewport would expose more than a checked window.
+    page = replace_once(page, "cardHeight,cardGap,compact,",
+                        "cardHeight,cardGap:Math.max(cardGap, (width + cardWidth + 49) / waveCatalogue.visibleLimit - cardWidth),compact,")
     page = replace_once(page, "overflow=step*2,loop=step*configs.length;", "overflow=step*2;")
     page = replace_once(page, "loop=step*configs.length;", "loop=step*waveRows[drag.lane].length;")
     page = replace_once(page, "const row=motionRows[lane],pool=wavePools[lane];",
