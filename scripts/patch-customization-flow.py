@@ -226,7 +226,10 @@ replace(
  #customize .inline-phone-confirm input[type="checkbox"]{min-height:22px}
  #customize.active[data-entry-keyboard] .controls>.action-row{visibility:hidden;pointer-events:none}
  #customize.active[data-entry-keyboard] .preview-stack,
- body:has(#customize.active[data-entry-keyboard]) .topbar{position:static!important}
+ body:has(#customize.active[data-entry-keyboard]) .topbar,
+ #customize.active[data-step="decor-back"][data-contact-reading] .preview-stack,
+ body:has(#customize.active[data-step="decor-back"][data-contact-reading]) .topbar{position:static!important}
+ body:has(#customize.active[data-step="decor-back"][data-contact-reading]) #tsunMusicBtn{position:absolute!important}
  body:has(#customize.active[data-step="decor-back"]) #tsunMusicBtn{
    position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important
  }

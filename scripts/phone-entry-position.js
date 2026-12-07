@@ -1,55 +1,108 @@
-// Share one keyboard session across the fields so tapping the next field or the
-// confirmation label never restores a field that the customer has already left.
+// Allow native keyboard panning while editing. Keep the *last visible* contact
+// position through dismissal, including scroll events Safari sends after resize.
 function bindBuilderEntry(builder){
   if(builder.dataset.entryBound)return;
   builder.dataset.entryBound='1';
   const mobile=matchMedia('(max-width:760px)');
   const viewport=window.visualViewport;
   const fields='#firstName,#ownerName,#ownerPhone';
+  const contacts='#ownerName,#ownerPhone,#ownerPhoneConfirmed,#ownerCountry';
   const height=()=>viewport?.height??window.innerHeight;
   const visibleTop=field=>field.getBoundingClientRect().top-(viewport?.offsetTop??0);
-  let restingHeight=height(), keyboardOpen=false, anchor=null, frame=0;
+  let restingHeight=height(), keyboardOpen=false, anchor=null;
+  let settling=false, expiry=0, frame=0, browsing=false;
+  let keyboardHeight=Infinity;
 
-  function releaseAnchor(){
+  function release(){
     anchor=null;
+    settling=false;
+    clearTimeout(expiry);
     cancelAnimationFrame(frame);
   }
   function remember(field){
-    releaseAnchor();
-    anchor={field,top:visibleTop(field),step:builder.dataset.step};
+    const top=visibleTop(field);
+    release();
+    anchor={field,top,step:builder.dataset.step};
+  }
+  function correct(){
+    cancelAnimationFrame(frame);
+    if(!anchor||!settling)return;
+    frame=requestAnimationFrame(()=>{
+      if(!anchor||!settling||!mobile.matches||!builder.classList.contains('active')||builder.dataset.step!==anchor.step)return;
+      const delta=visibleTop(anchor.field)-anchor.top;
+      if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+    });
+  }
+  function finishEditing(){
+    if(!anchor)return;
+    settling=true;
+    browsing=false;
+    // Correct only during native dismissal. A new user gesture ends this immediately.
+    clearTimeout(expiry);
+    expiry=setTimeout(release,850);
+    correct();
   }
   function resized(){
     const editing=builder.contains(document.activeElement)&&document.activeElement.matches(fields);
     const open=mobile.matches&&(editing||keyboardOpen)&&restingHeight-height()>90;
     builder.toggleAttribute('data-entry-keyboard',open);
-    if(keyboardOpen&&!open&&anchor){
-      frame=requestAnimationFrame(()=>{
-        const saved=anchor;
-        releaseAnchor();
-        if(!saved||!mobile.matches||!builder.classList.contains('active')||builder.dataset.step!==saved.step)return;
-        const delta=visibleTop(saved.field)-saved.top;
-        if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
-      });
-    }
+    keyboardHeight=open?Math.min(keyboardHeight,height()):Infinity;
+    if(keyboardOpen&&!open)finishEditing();
+    if(open!==keyboardOpen)browsing=false;
     keyboardOpen=open;
     if(!open&&!editing)restingHeight=height();
+    if(open)recordKeyboardView();
+    else correct();
+  }
+  function start(field){
+    browsing=false;
+    if(field.matches(contacts))builder.toggleAttribute('data-contact-reading',true);
+    remember(field);
   }
   document.addEventListener('pointerdown',event=>{
-    if(!mobile.matches||!builder.contains(event.target)){releaseAnchor();return;}
+    if(!mobile.matches||!builder.contains(event.target)){release();return;}
     const field=event.target.closest('label')?.control||event.target;
     if(field.matches(fields)){
       if(!keyboardOpen)restingHeight=height();
-      remember(field);
-    }else if(keyboardOpen&&field.id==='ownerPhoneConfirmed'){
-      remember(field);
-    }else{
-      releaseAnchor();
+      start(field);
+    }else if(field.matches(contacts)){
+      start(field);
+    }else if(settling||!event.target.closest('.back-contact-box')){
+      release();
     }
   },true);
   builder.addEventListener('focusin',event=>{
-    if(!mobile.matches||!event.target.matches(fields))return;
-    if(!keyboardOpen)restingHeight=height();
-    if(anchor?.field!==event.target)remember(event.target);
+    const field=event.target;
+    if(!mobile.matches||!field.matches(fields+','+contacts))return;
+    if(anchor?.field!==field){
+      if(!keyboardOpen)restingHeight=height();
+      start(field);
+    }
+  });
+  function recordContact(field){
+    if(!mobile.matches||settling||!field.matches(contacts))return;
+    const top=visibleTop(field);
+    if(top>=0&&top<height())remember(field);
+    else if(browsing)release();
+  }
+  function recordKeyboardView(){
+    // During dismissal Safari may expand the viewport before blurring the field.
+    // Keep the last editing coordinate once that expansion has started.
+    const field=document.activeElement;
+    if(keyboardOpen&&height()<=keyboardHeight+2&&builder.contains(field)&&(!anchor||anchor.field===field)){
+      recordContact(field);
+    }
+  }
+  builder.addEventListener('input',event=>{
+    browsing=false;
+    recordContact(event.target);
+  });
+  builder.addEventListener('focusout',event=>{
+    if(!event.target.matches(contacts)||anchor?.field!==event.target)return;
+    browsing=false;
+    if(event.relatedTarget)return;
+    // Some in-app browsers blur on Done without publishing a keyboard resize.
+    if(!keyboardOpen)finishEditing();
   });
   builder.addEventListener('keydown',event=>{
     if((!mobile.matches&&event.target.id!=='firstName')||!event.target.matches(fields))return;
@@ -57,14 +110,40 @@ function bindBuilderEntry(builder){
     event.preventDefault();
     event.target.blur();
   });
-  for(const type of ['touchmove','wheel']){
-    document.addEventListener(type,releaseAnchor,{passive:true,capture:true});
+  function manualScroll(){
+    release();
+    browsing=true;
   }
+  function scrolled(){
+    if(settling){correct();return;}
+    if(!builder.hasAttribute('data-contact-reading'))return;
+    recordKeyboardView();
+    if(!browsing)return;
+    const box=builder.querySelector('.back-contact-box').getBoundingClientRect();
+    const top=viewport?.offsetTop??0;
+    if(box.bottom<=top||box.top>=top+height()){
+      builder.removeAttribute('data-contact-reading');
+      browsing=false;
+    }
+  }
+  for(const type of ['touchmove','wheel']){
+    document.addEventListener(type,manualScroll,{passive:true,capture:true});
+  }
+  window.addEventListener('scroll',scrolled,{passive:true});
+  viewport?.addEventListener('scroll',scrolled,{passive:true});
   window.addEventListener('orientationchange',()=>{
-    releaseAnchor();
+    release();
     keyboardOpen=false;
+    keyboardHeight=Infinity;
     builder.removeAttribute('data-entry-keyboard');
+    builder.removeAttribute('data-contact-reading');
     restingHeight=height();
   });
+  new MutationObserver(()=>{
+    if(!builder.matches('.active[data-step="decor-back"]')){
+      builder.removeAttribute('data-contact-reading');
+      if(anchor?.step==='decor-back')release();
+    }
+  }).observe(builder,{attributes:true,attributeFilter:['class','data-step']});
   (viewport??window).addEventListener('resize',resized);
 }
