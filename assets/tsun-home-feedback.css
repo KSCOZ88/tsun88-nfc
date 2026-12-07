@@ -85,30 +85,3 @@ html[lang=en] #tsunEnterGate #tsunEnterTitle {
   }
   .feedback-paper { padding: 18px 20px max(22px, env(safe-area-inset-bottom)); }
 }
-.ts-wave-tag .ts-wave-board {
-  position: relative;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 350 / 399;
-  pointer-events: none;
-}
-.ts-wave-board > .board-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.ts-wave-tag .ts-wave-board > img,
-.ts-wave-tag .ts-wave-board > svg {
-  filter: none;
-}
-
-.ts-wave-measure.board {
-  position: fixed;
-  top: 0;
-  left: -10000px;
-  width: 350px;
-  height: 399px;
-  visibility: hidden;
-  pointer-events: none;
-}

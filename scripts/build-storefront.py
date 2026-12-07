@@ -2,6 +2,7 @@
 """Publish the assembled site with cacheable media separate from the HTML."""
 import base64
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -106,25 +107,47 @@ if preview:
     feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
     dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")
     wave_renderer = Path("scripts/home-wave-portraits.js").read_text(encoding="utf-8")
-    # Drop the baked thumbnails and name outlines superseded by live tag art.
+    catalogue = json.loads(Path("scripts/home-wave-catalogue.json").read_text(encoding="utf-8"))
+    opening_art = json.loads(Path("scripts/home-wave-opening.json").read_text(encoding="utf-8"))
+    for row in catalogue["rows"]:
+        if len(row) != len(catalogue["tiles"]) or set(row) != set(catalogue["tiles"]):
+            raise SystemExit("A carousel row is missing a colour combination")
+        if not set(row[:8]).issubset(opening_art):
+            raise SystemExit("The opening artwork is incomplete")
+    for key, tile in catalogue["tiles"].items():
+        asset = Path("assets/home-wave") / (key + ".webp")
+        revision = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+        tile["src"] = "/" + asset.as_posix() + "?v=" + revision
+        if key in opening_art:
+            tile["opening"] = "data:image/webp;base64," + opening_art[key]
+    # Desktop requests its larger opening tiles as soon as the head is parsed.
+    first_tiles = dict.fromkeys(key for row in catalogue["rows"] for key in row[:9])
+    preload = [f'<link rel="preload" as="image" href="{catalogue["tiles"][key]["src"]}" '
+               'media="(min-width:761px)">' for key in first_tiles]
+    page = replace_once(page, "<head>", "<head>\n" + "\n".join(preload))
+    wave_renderer = replace_once(wave_renderer, "__WAVE_CATALOGUE__",
+                                 json.dumps(catalogue, separators=(",", ":")))
+    # The new ready-to-display artwork replaces the legacy 49 thumbnails.
     start = page.index("  const image=(href,x,y,w,h)=>", page.index('<script id="tsun88-intro-controller">'))
     end = page.index("  const wavePools=[[],[]];", start)
     page = page[:start] + wave_renderer + "\n" + page[end:]
     page = re.sub(r'<script id="tsun-wave-raster-art"[^>]*>[^<]*</script>', "", page, count=1)
     page = re.sub(r'  const names=\[\{"d":"[^\n]*\];\n', "", page, count=1)
-    page = replace_once(page, """        const img=document.createElement('img');img.alt='';img.draggable=false;img.decoding='async';el.append(img);
-        scene.append(el);pool.push({el,img,design:-1,width:0});""",
-                        """        scene.append(el);pool.push({el,design:-1,width:0});""")
-    # Both rows cycle through the picker colours. The separate NFC bookshelf
-    # still uses the original model profiles and their recorded voices.
+    page = replace_once(page, "img.decoding='async';el.append(img);",
+                        "img.decoding='sync';img.width=350;img.height=399;el.append(img);")
+    page = replace_once(page, "if(slot.design!==design){",
+                        "if(slot.design!==design || slot.compact!==metrics.compact){")
     page = replace_once(page, "const item=configs[design];slot.img.src=waveArtwork[design];",
-                        "const item=waveDesigns[design];renderWaveTag(slot.el,design);")
+                        "const item=waveDesigns[design];paintWaveArtwork(slot,item,metrics.compact);slot.compact=metrics.compact;")
+    # The lower belt moves right. Reverse its entry order so the bright
+    # opening progresses on both belts and manual dragging still wraps freely.
+    page = replace_once(page, "lane?(index*17+13)%configs.length:index",
+                        "waveRows[lane][lane ? (count - 1 - index + waveDesigns.length) % waveDesigns.length : index]")
     # The photographed mobile layout shows a 20%-wide artwork canvas per tag.
     # Cap the whole tile here so its portrait, lettering and swipe bounds scale together.
     page = replace_once(page, "const fit=Math.min(1,laneHeight/(cardHeight+waveRange));",
                         "const fit=Math.min(1, width * 0.20 / cardWidth, laneHeight / (cardHeight + waveRange));")
-    for old in ("loop=step*configs.length", "((order%configs.length)+configs.length)%configs.length",
-                "(index*17+13)%configs.length"):
+    for old in ("loop=step*configs.length", "((order%configs.length)+configs.length)%configs.length"):
         if old not in page:
             raise SystemExit("Missing carousel length: " + old)
         page = page.replace(old, old.replace("configs.length", "waveDesigns.length"))
@@ -132,12 +155,6 @@ if preview:
                         "tagBase:item.base,profileBase:item.profileBase,tagBreed:item.key")
     page = replace_once(page, "base:event.target.closest('.ts-wave-tag')?.dataset.tagBase",
                         "base:event.target.closest('.ts-wave-tag')?.dataset.profileBase")
-    page = replace_once(page, "function currentNameInk(){\n  const {primary,accent}=decorBoardPalette();",
-                        "function currentNameInk(variant=state.baseVariant){\n  const {primary,accent}=decorBoardPalette(variant);")
-    page = replace_once(page, "function renderBoard(el,side,displayName,nameMode='front',nameOnly=false){",
-                        "function renderBoard(el,side,displayName,nameMode='front',nameOnly=false,nameVariant=state.baseVariant){")
-    page = replace_once(page, "const dynamicNameColor=currentNameInk();",
-                        "const dynamicNameColor=currentNameInk(nameVariant);")
     page = page.replace("49 款底板搭配不同狗狗与英文名字，上下两排连续波浪流动",
                         "63 款配色搭配狗狗與名字，上下兩排輪播")
     page = page.replace("49 tag colours with different dogs and names in two flowing rows",
