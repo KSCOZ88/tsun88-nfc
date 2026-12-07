@@ -10,7 +10,7 @@
     for (const dog of originals) {
       if (!dog.base) dog.base = remaining.shift();
     }
-    // Interleave the extra pairs so they are visible throughout a full turn.
+    // Pair additional boards with the same dogs as the original preview.
     const designs = [];
     for (const [i, dog] of originals.entries()) {
       designs.push(dog);
@@ -21,7 +21,23 @@
         designs.push({...model, base: remaining[j]});
       }
     }
-    return designs;
+    const byPair = new Map(designs.map(dog => {
+      const {primary, accent} = decorBoardPalette(dog.base);
+      return [primary + accent, dog];
+    }));
+    const rank = {green: 0, pink: 1, blue: 2, orange: 3, white: 4, red: 5, grey: 6, yellow: 7};
+    const swatches = [...boardColours].sort((a, b) => (rank[a.id] ?? 8) - (rank[b.id] ?? 8));
+    const ordered = [];
+    // Run once through the body colours per round, rotating the name-band
+    // colours each time. Start with the green and blue signature combination.
+    for (let round = 0; round < swatches.length; round++) {
+      for (const [i, body] of swatches.entries()) {
+        const band = swatches[(i + round + 2) % swatches.length];
+        const dog = byPair.get(body.hex + band.hex);
+        if (dog) ordered.push(dog);
+      }
+    }
+    return ordered;
   }
   const waveDesigns = buildWaveDesigns();
   const waveNames = new Map();
