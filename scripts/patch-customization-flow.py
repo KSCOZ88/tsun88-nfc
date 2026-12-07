@@ -213,6 +213,11 @@ replace(
 }
 @media(max-width:760px){
  html:has(#customize.active:is([data-step="name"],[data-step="decor-back"])){scroll-behavior:auto}
+ /* Keep Safari's document scroll separate from the customer's scroll position. */
+ html:has(#customize.active[data-step="decor-back"]){height:100%;overflow:hidden}
+ body:has(#customize.active[data-step="decor-back"]){
+   position:fixed;inset:0;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:auto
+ }
  #customize:not(.mobile-preview-expanded) .mobile-preview-toggle{grid-row:3}
  #customize .mobile-preview-copy{display:none}
  #customize:not([data-step="face"]) .controls>.mobile-builder-nav,

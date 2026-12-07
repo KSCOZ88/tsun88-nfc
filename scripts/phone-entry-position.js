@@ -26,20 +26,22 @@ function bindBuilderEntry(builder){
   }
   function correct(){
     cancelAnimationFrame(frame);
-    if(!anchor||!settling)return;
+    if(!anchor||!settling||keyboardOpen)return;
     frame=requestAnimationFrame(()=>{
       if(!anchor||!settling||!mobile.matches||!builder.classList.contains('active')||builder.dataset.step!==anchor.step)return;
       const delta=visibleTop(anchor.field)-anchor.top;
-      if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
+      const scroller=anchor.step==='decor-back'?document.body:window;
+      if(Math.abs(delta)>1)scroller.scrollBy({top:delta,behavior:'instant'});
     });
   }
   function finishEditing(){
     if(!anchor)return;
     settling=true;
     browsing=false;
-    // Correct only during native dismissal. A new user gesture ends this immediately.
+    // On the contact step, only a user's next gesture or navigation releases
+    // the position. Safari may restore a previous scroll well after blur.
     clearTimeout(expiry);
-    expiry=setTimeout(release,850);
+    if(anchor.step!=='decor-back')expiry=setTimeout(release,850);
     correct();
   }
   function resized(){
@@ -67,13 +69,13 @@ function bindBuilderEntry(builder){
       start(field);
     }else if(field.matches(contacts)){
       start(field);
-    }else if(settling||!event.target.closest('.back-contact-box')){
+    }else if(!event.target.closest('.back-contact-box')||field.closest('a,button')){
       release();
     }
   },true);
   builder.addEventListener('focusin',event=>{
     const field=event.target;
-    if(!mobile.matches||!field.matches(fields+','+contacts))return;
+    if(!mobile.matches||!field.matches(fields+','+contacts)){release();return;}
     if(anchor?.field!==field){
       if(!keyboardOpen)restingHeight=height();
       start(field);
@@ -95,14 +97,19 @@ function bindBuilderEntry(builder){
   }
   builder.addEventListener('input',event=>{
     browsing=false;
-    recordContact(event.target);
+    if(event.target.id!=='ownerPhoneConfirmed')recordContact(event.target);
+  });
+  builder.addEventListener('change',event=>{
+    if(!mobile.matches||event.target.id!=='ownerPhoneConfirmed')return;
+    if(anchor?.field!==event.target)start(event.target);
+    finishEditing();
   });
   builder.addEventListener('focusout',event=>{
     if(!event.target.matches(contacts)||anchor?.field!==event.target)return;
     browsing=false;
-    if(event.relatedTarget)return;
-    // Some in-app browsers blur on Done without publishing a keyboard resize.
-    if(!keyboardOpen)finishEditing();
+    if(event.relatedTarget&&event.relatedTarget!==document.body)return;
+    // The native Done button need not generate Enter or a final viewport resize.
+    finishEditing();
   });
   builder.addEventListener('keydown',event=>{
     if((!mobile.matches&&event.target.id!=='firstName')||!event.target.matches(fields))return;
@@ -129,8 +136,16 @@ function bindBuilderEntry(builder){
   for(const type of ['touchmove','wheel']){
     document.addEventListener(type,manualScroll,{passive:true,capture:true});
   }
+  document.body.addEventListener('scroll',scrolled,{passive:true});
   window.addEventListener('scroll',scrolled,{passive:true});
   viewport?.addEventListener('scroll',scrolled,{passive:true});
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Tab'||(!event.target.matches?.('input,textarea,select')&&
+      ['ArrowUp','ArrowDown','Home','End','PageUp','PageDown',' '].includes(event.key)))manualScroll();
+  },true);
+  document.addEventListener('touchstart',event=>{
+    if(event.touches.length>1)manualScroll();
+  },{passive:true});
   window.addEventListener('orientationchange',()=>{
     release();
     keyboardOpen=false;

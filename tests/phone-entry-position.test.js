@@ -11,6 +11,7 @@ function form(mobile=true){
   const timers=new Map();
   const target=new EventTarget(), viewport=Object.assign(new EventTarget(),{height:844,offsetTop:0});
   const document=new EventTarget();
+  document.body=new EventTarget();
   const builder=Object.assign(new EventTarget(),{
     dataset:{step:'decor-back'}, contains:el=>Object.values(fields).includes(el),
     classList:{contains:()=>true},hasAttribute:name=>attributes.has(name),
@@ -28,6 +29,7 @@ function form(mobile=true){
     distances.push(top);
     for(const field of Object.values(fields))field.top-=top;
   }});
+  document.body.scrollBy=window.scrollBy;
   const context=vm.createContext({window,document,matchMedia:()=>({matches:mobile}),
     MutationObserver:class{observe(){}},
     setTimeout:cb=>{timers.set(++timerId,cb);return timerId;},clearTimeout:id=>timers.delete(id),
@@ -55,6 +57,7 @@ function form(mobile=true){
 for(const id of ['firstName','ownerName','ownerPhone']){
   test(id+' keeps the reading position through keyboard dismissal',()=>{
     const page=form();
+    if(id==='firstName')page.builder.dataset.step='name';
     page.tap(id);page.resize(474);page.flush();
     assert.ok(page.attributes.has('data-entry-keyboard'));
     page.fields[id].top-=90;
@@ -117,7 +120,7 @@ test('Safari accessory Done without Enter preserves the visible phone after view
   assert.equal(page.fields.ownerPhone.top,230);
   assert.ok(page.attributes.has('data-contact-reading'));
   page.expire();page.scrollByBrowser(80);page.flush();
-  assert.equal(page.fields.ownerPhone.top,150);
+  assert.equal(page.fields.ownerPhone.top,230);
 });
 test('a deliberate swipe inside the form establishes a new position, and a swipe away restores sticky navigation',()=>{
   const page=form();page.tap('ownerPhone');page.resize(475);
@@ -145,4 +148,17 @@ test('reopening an already-confirmed phone and using Done without typing holds t
   page.resize(844);page.pan(0);page.flush();page.scrollByBrowser(190);page.flush();
   assert.equal(page.fields.ownerPhone.top,210);
   assert.ok(page.attributes.has('data-contact-reading'));
+});
+
+test('a check made after Done survives delayed restoration until the customer scrolls',()=>{
+  const page=form();
+  page.tap('ownerPhone');page.resize(480);page.event('input','ownerPhone');
+  page.document.activeElement=null;page.event('focusout','ownerPhone');
+  page.resize(844);page.flush();page.expire();
+  page.tap('ownerPhoneConfirmed');page.event('input','ownerPhoneConfirmed');page.event('change','ownerPhoneConfirmed');
+  page.expire();page.scrollByBrowser(395);page.flush();
+  assert.equal(page.fields.ownerPhone.top,330);
+  assert.equal(page.fields.ownerPhoneConfirmed.top,390);
+  page.swipe();page.scrollByBrowser(395);page.flush();
+  assert.equal(page.fields.ownerPhone.top,-65);
 });
