@@ -172,6 +172,12 @@ for anchor, label, hint in (
 ):
     replace(anchor, f'{anchor},"本面配饰颜色":"{label}","再点一次已选图案即可取消。":"{hint}"')
 
+# The review footer becomes visible after the intro's 280 ms fade.
+replace(
+    "introTimer=setTimeout(()=>hideIntro(),3000);",
+    "introTimer=setTimeout(()=>hideIntro(),dialog?.dataset.nfcReview==='true'?720:3000);",
+)
+
 replace(
     'id="nfcContinueBtn">下一步：付款</button>',
     'id="nfcContinueBtn" translate="no">下一步</button>',
