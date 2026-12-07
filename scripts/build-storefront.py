@@ -105,6 +105,13 @@ preview = os.environ.get("VERCEL_ENV") == "preview"
 if preview:
     feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
     dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")
+    wave_renderer = Path("scripts/home-wave-portraits.js").read_text(encoding="utf-8")
+    page = replace_once(page, "  const wavePools=[[],[]];",
+                        wave_renderer + "\n  const wavePools=[[],[]];")
+    page = replace_once(page, """        const img=document.createElement('img');img.alt='';img.draggable=false;img.decoding='async';el.append(img);
+        scene.append(el);pool.push({el,img,design:-1,width:0});""",
+                        """        scene.append(el);pool.push({el,design:-1,width:0});""")
+    page = replace_once(page, "slot.img.src=waveArtwork[design];", "renderWaveTag(slot.el,design);")
     heading = '<h1 id="tsunEnterTitle">DIY你的狗牌</h1>'
     page = replace_once(page, heading, (
         '<h1 id="tsunEnterTitle" translate="no">'
