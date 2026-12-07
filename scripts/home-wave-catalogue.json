@@ -1,0 +1,678 @@
+{
+  "tiles": {
+    "green1": {
+      "profileBase": "green1",
+      "primary": "#16ae67",
+      "accent": "#26a7e1",
+      "coatTone": "warm"
+    },
+    "mix-pink-orange": {
+      "profileBase": "white2",
+      "primary": "#e886b4",
+      "accent": "#f39820",
+      "coatTone": "light"
+    },
+    "mix-blue-white": {
+      "profileBase": "grey1",
+      "primary": "#26a7e1",
+      "accent": "#ffffff",
+      "coatTone": "warm"
+    },
+    "orange6": {
+      "profileBase": "orange6",
+      "primary": "#f39820",
+      "accent": "#e83328",
+      "coatTone": "dark"
+    },
+    "white6": {
+      "profileBase": "white6",
+      "primary": "#ffffff",
+      "accent": "#dcdddd",
+      "coatTone": "dark"
+    },
+    "red7": {
+      "profileBase": "red7",
+      "primary": "#e83328",
+      "accent": "#f5ca24",
+      "coatTone": "warm"
+    },
+    "grey2": {
+      "profileBase": "orange1",
+      "primary": "#dcdddd",
+      "accent": "#16ae67",
+      "coatTone": "warm"
+    },
+    "yellow3": {
+      "profileBase": "grey6",
+      "primary": "#f5ca24",
+      "accent": "#e886b4",
+      "coatTone": "warm"
+    },
+    "green7": {
+      "profileBase": "white7",
+      "primary": "#16ae67",
+      "accent": "#f39820",
+      "coatTone": "warm"
+    },
+    "pink2": {
+      "profileBase": "green2",
+      "primary": "#e886b4",
+      "accent": "#ffffff",
+      "coatTone": "warm"
+    },
+    "mix-blue-red": {
+      "profileBase": "red2",
+      "primary": "#26a7e1",
+      "accent": "#e83328",
+      "coatTone": "warm"
+    },
+    "orange4": {
+      "profileBase": "pink6",
+      "primary": "#f39820",
+      "accent": "#dcdddd",
+      "coatTone": "light"
+    },
+    "white4": {
+      "profileBase": "red1",
+      "primary": "#ffffff",
+      "accent": "#f5ca24",
+      "coatTone": "mixed"
+    },
+    "red6": {
+      "profileBase": "orange3",
+      "primary": "#e83328",
+      "accent": "#16ae67",
+      "coatTone": "warm"
+    },
+    "grey7": {
+      "profileBase": "green6",
+      "primary": "#dcdddd",
+      "accent": "#e886b4",
+      "coatTone": "dark"
+    },
+    "yellow7": {
+      "profileBase": "yellow7",
+      "primary": "#f5ca24",
+      "accent": "#26a7e1",
+      "coatTone": "light"
+    },
+    "green3": {
+      "profileBase": "grey3",
+      "primary": "#16ae67",
+      "accent": "#ffffff",
+      "coatTone": "warm"
+    },
+    "pink3": {
+      "profileBase": "pink3",
+      "primary": "#e886b4",
+      "accent": "#e83328",
+      "coatTone": "light"
+    },
+    "mix-blue-grey": {
+      "profileBase": "yellow1",
+      "primary": "#26a7e1",
+      "accent": "#dcdddd",
+      "coatTone": "light"
+    },
+    "orange7": {
+      "profileBase": "yellow7",
+      "primary": "#f39820",
+      "accent": "#f5ca24",
+      "coatTone": "light"
+    },
+    "white2": {
+      "profileBase": "grey6",
+      "primary": "#ffffff",
+      "accent": "#16ae67",
+      "coatTone": "warm"
+    },
+    "red3": {
+      "profileBase": "red3",
+      "primary": "#e83328",
+      "accent": "#e886b4",
+      "coatTone": "warm"
+    },
+    "grey5": {
+      "profileBase": "red2",
+      "primary": "#dcdddd",
+      "accent": "#26a7e1",
+      "coatTone": "warm"
+    },
+    "yellow4": {
+      "profileBase": "yellow4",
+      "primary": "#f5ca24",
+      "accent": "#f39820",
+      "coatTone": "light"
+    },
+    "green2": {
+      "profileBase": "green2",
+      "primary": "#16ae67",
+      "accent": "#e83328",
+      "coatTone": "warm"
+    },
+    "pink1": {
+      "profileBase": "grey4",
+      "primary": "#e886b4",
+      "accent": "#dcdddd",
+      "coatTone": "warm"
+    },
+    "mix-blue-yellow": {
+      "profileBase": "yellow7",
+      "primary": "#26a7e1",
+      "accent": "#f5ca24",
+      "coatTone": "light"
+    },
+    "orange2": {
+      "profileBase": "orange2",
+      "primary": "#f39820",
+      "accent": "#16ae67",
+      "coatTone": "light"
+    },
+    "white3": {
+      "profileBase": "red1",
+      "primary": "#ffffff",
+      "accent": "#e886b4",
+      "coatTone": "mixed"
+    },
+    "red5": {
+      "profileBase": "red5",
+      "primary": "#e83328",
+      "accent": "#26a7e1",
+      "coatTone": "dark"
+    },
+    "grey3": {
+      "profileBase": "orange1",
+      "primary": "#dcdddd",
+      "accent": "#f39820",
+      "coatTone": "warm"
+    },
+    "yellow5": {
+      "profileBase": "grey2",
+      "primary": "#f5ca24",
+      "accent": "#ffffff",
+      "coatTone": "mixed"
+    },
+    "green4": {
+      "profileBase": "orange4",
+      "primary": "#16ae67",
+      "accent": "#dcdddd",
+      "coatTone": "mixed"
+    },
+    "pink7": {
+      "profileBase": "pink7",
+      "primary": "#e886b4",
+      "accent": "#f5ca24",
+      "coatTone": "warm"
+    },
+    "mix-blue-green": {
+      "profileBase": "yellow4",
+      "primary": "#26a7e1",
+      "accent": "#16ae67",
+      "coatTone": "light"
+    },
+    "orange5": {
+      "profileBase": "white1",
+      "primary": "#f39820",
+      "accent": "#e886b4",
+      "coatTone": "light"
+    },
+    "white1": {
+      "profileBase": "red2",
+      "primary": "#ffffff",
+      "accent": "#26a7e1",
+      "coatTone": "warm"
+    },
+    "mix-red-orange": {
+      "profileBase": "pink4",
+      "primary": "#e83328",
+      "accent": "#f39820",
+      "coatTone": "mixed"
+    },
+    "grey1": {
+      "profileBase": "red2",
+      "primary": "#dcdddd",
+      "accent": "#ffffff",
+      "coatTone": "warm"
+    },
+    "yellow2": {
+      "profileBase": "yellow2",
+      "primary": "#f5ca24",
+      "accent": "#e83328",
+      "coatTone": "light"
+    },
+    "green5": {
+      "profileBase": "pink1",
+      "primary": "#16ae67",
+      "accent": "#f5ca24",
+      "coatTone": "warm"
+    },
+    "pink6": {
+      "profileBase": "pink6",
+      "primary": "#e886b4",
+      "accent": "#16ae67",
+      "coatTone": "light"
+    },
+    "mix-blue-pink": {
+      "profileBase": "orange3",
+      "primary": "#26a7e1",
+      "accent": "#e886b4",
+      "coatTone": "warm"
+    },
+    "orange1": {
+      "profileBase": "yellow7",
+      "primary": "#f39820",
+      "accent": "#26a7e1",
+      "coatTone": "light"
+    },
+    "white7": {
+      "profileBase": "grey6",
+      "primary": "#ffffff",
+      "accent": "#f39820",
+      "coatTone": "warm"
+    },
+    "red1": {
+      "profileBase": "white5",
+      "primary": "#e83328",
+      "accent": "#ffffff",
+      "coatTone": "mixed"
+    },
+    "grey6": {
+      "profileBase": "grey6",
+      "primary": "#dcdddd",
+      "accent": "#e83328",
+      "coatTone": "warm"
+    },
+    "yellow1": {
+      "profileBase": "yellow1",
+      "primary": "#f5ca24",
+      "accent": "#dcdddd",
+      "coatTone": "light"
+    },
+    "green6": {
+      "profileBase": "grey7",
+      "primary": "#16ae67",
+      "accent": "#e886b4",
+      "coatTone": "dark"
+    },
+    "pink5": {
+      "profileBase": "pink5",
+      "primary": "#e886b4",
+      "accent": "#26a7e1",
+      "coatTone": "warm"
+    },
+    "mix-blue-orange": {
+      "profileBase": "grey5",
+      "primary": "#26a7e1",
+      "accent": "#f39820",
+      "coatTone": "warm"
+    },
+    "orange3": {
+      "profileBase": "white3",
+      "primary": "#f39820",
+      "accent": "#ffffff",
+      "coatTone": "mixed"
+    },
+    "white5": {
+      "profileBase": "grey6",
+      "primary": "#ffffff",
+      "accent": "#e83328",
+      "coatTone": "warm"
+    },
+    "red2": {
+      "profileBase": "white4",
+      "primary": "#e83328",
+      "accent": "#dcdddd",
+      "coatTone": "warm"
+    },
+    "grey4": {
+      "profileBase": "red2",
+      "primary": "#dcdddd",
+      "accent": "#f5ca24",
+      "coatTone": "warm"
+    },
+    "yellow6": {
+      "profileBase": "yellow6",
+      "primary": "#f5ca24",
+      "accent": "#16ae67",
+      "coatTone": "dark"
+    }
+  },
+  "rows": [
+    [
+      "mix-blue-orange",
+      "pink2",
+      "green7",
+      "pink1",
+      "orange7",
+      "mix-blue-grey",
+      "red7",
+      "grey5",
+      "mix-red-orange",
+      "white1",
+      "orange6",
+      "green1",
+      "red1",
+      "yellow7",
+      "red2",
+      "mix-blue-yellow",
+      "pink3",
+      "yellow1",
+      "mix-blue-red",
+      "white4",
+      "red5",
+      "grey4",
+      "green2",
+      "grey1",
+      "orange2",
+      "white3",
+      "orange1",
+      "grey7"
+    ],
+    [
+      "orange4",
+      "mix-blue-pink",
+      "yellow4",
+      "green3",
+      "yellow3",
+      "mix-blue-white",
+      "pink7",
+      "grey2",
+      "yellow2",
+      "white2",
+      "orange5",
+      "green4",
+      "mix-pink-orange",
+      "white6",
+      "red6",
+      "yellow5",
+      "red3",
+      "green5",
+      "white5",
+      "yellow6",
+      "grey6",
+      "mix-blue-green",
+      "orange3",
+      "pink6",
+      "grey3",
+      "green6",
+      "white7",
+      "pink5"
+    ]
+  ],
+  "portraitBackdrops": {
+    "green1": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "green2": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "green6": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#dcdddd",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "grey1": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "grey2": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "grey3": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "grey4": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "grey5": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "grey6": [
+      "#16ae67",
+      "#26a7e1",
+      "#f5ca24",
+      "#dcdddd",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "grey7": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "orange1": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#dcdddd",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "orange2": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "orange3": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "orange4": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "orange6": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#dcdddd",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "pink1": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "pink3": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "pink4": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "pink5": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "pink6": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "pink7": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "red1": [
+      "#16ae67",
+      "#26a7e1",
+      "#f5ca24",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "red2": [
+      "#16ae67",
+      "#26a7e1",
+      "#dcdddd",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "red3": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "red5": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "red7": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "white1": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "white2": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "white3": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "white4": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "white5": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "white6": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#dcdddd",
+      "#ffffff",
+      "#e886b4"
+    ],
+    "white7": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#e886b4"
+    ],
+    "yellow1": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "yellow2": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "yellow4": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "yellow6": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ],
+    "yellow7": [
+      "#e83328",
+      "#16ae67",
+      "#26a7e1",
+      "#f39820",
+      "#f5ca24",
+      "#e886b4"
+    ]
+  }
+}

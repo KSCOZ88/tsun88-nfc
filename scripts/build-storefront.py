@@ -2,6 +2,7 @@
 """Publish the assembled site with cacheable media separate from the HTML."""
 import base64
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -101,10 +102,144 @@ page = replace_once(page, "const data=sceneAssets[field],mime=data.slice(5,data.
                     """const data=sceneAssets[field];
     if(!data.startsWith('data:'))return data;
     const mime=data.slice(5,data.indexOf(';'));""")
+preview = os.environ.get("VERCEL_ENV") == "preview"
+def build_homepage(page):
+    feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
+    dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")
+    wave_renderer = Path("scripts/home-wave-portraits.js").read_text(encoding="utf-8")
+    catalogue = json.loads(Path("scripts/home-wave-catalogue.json").read_text(encoding="utf-8"))
+    opening_art = json.loads(Path("scripts/home-wave-opening.json").read_text(encoding="utf-8"))
+    # Reviewed against the rendered fur colours on the face area of each board.
+    # The contrasting name band and the black portrait outline are not backdrops.
+    portrait_backdrops = catalogue.pop("portraitBackdrops")
+    for key, tile in catalogue["tiles"].items():
+        if tile["primary"] == tile["accent"]:
+            raise SystemExit(f"Choose two different board colours for {key}")
+        if tile["primary"] not in portrait_backdrops.get(tile["profileBase"], []):
+            raise SystemExit(f"Portrait and board colours need review for {key}")
+    # Both visible board layers count, including body-to-band comparisons.
+    similar_swatches = {
+        frozenset(("#e83328", "#e886b4")),  # red, pink
+        frozenset(("#e83328", "#f39820")),  # red, orange
+        frozenset(("#f39820", "#f5ca24")),  # orange, yellow
+        frozenset(("#ffffff", "#dcdddd")),  # white, light grey
+        frozenset(("#16ae67", "#26a7e1")),  # green, blue
+    }
+    design_count = len(catalogue["tiles"])
+    rows = catalogue["rows"]
+    all_cards = [key for row in rows for key in row]
+    if (len(rows) != 2 or any(len(row) < 8 for row in rows)
+            or len(all_cards) != design_count or set(all_cards) != set(catalogue["tiles"])):
+        raise SystemExit("Distribute all showcase designs between the two rows exactly once")
+
+    # Use the same profile records as the renderer for the visible name and avatar.
+    intro = page.split('<script id="tsun88-intro-controller">', 1)[1]
+    profiles, _ = json.JSONDecoder().raw_decode(intro.split("  const configs=", 1)[1])
+    profiles_by_base = {profile["base"]: profile for profile in profiles}
+    names_seen, portraits_seen = set(), set()
+    for row in rows:
+        dogs = [profiles_by_base[catalogue["tiles"][key]["profileBase"]] for key in row]
+        names = {dog["name"].strip().casefold() for dog in dogs}
+        portraits = {(dog["key"], dog["color"]) for dog in dogs}
+        if names_seen & names or portraits_seen & portraits:
+            raise SystemExit("A dog name or portrait appears in both carousel rows")
+        names_seen.update(names)
+        portraits_seen.update(portraits)
+        for i, key in enumerate(row):
+            next_key = row[(i + 1) % len(row)]
+            left, right = catalogue["tiles"][key], catalogue["tiles"][next_key]
+            for a in (left["primary"], left["accent"]):
+                for b in (right["primary"], right["accent"]):
+                    if a == b or frozenset((a, b)) in similar_swatches:
+                        raise SystemExit(f"Adjacent carousel boards {key} and {next_key} have overlapping colours: {a}, {b}")
+        if not set(row[:8]).issubset(opening_art):
+            raise SystemExit("The opening artwork is incomplete")
+        coats = [catalogue["tiles"][key]["coatTone"] for key in row]
+        opening_coats = coats[:8]
+        if (opening_coats.count("warm") < 6 or set(opening_coats) - {"warm", "light"}
+                or "dark" in coats[:10]):
+            raise SystemExit("The opening should feature warm and light portraits")
+        dark_positions = [i for i, coat in enumerate(coats) if coat == "dark"]
+        if len(dark_positions) > 3 or any(
+            coats[(i + step) % len(row)] == "dark"
+            for i in dark_positions for step in range(1, 6)
+        ):
+            raise SystemExit("Dark portraits must be occasional and spaced apart")
+    for key, tile in catalogue["tiles"].items():
+        asset = Path("assets/home-wave") / (key + ".webp")
+        revision = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+        tile["src"] = "/" + asset.as_posix() + "?v=" + revision
+        if key in opening_art:
+            tile["opening"] = "data:image/webp;base64," + opening_art[key]
+    # Desktop requests its larger opening tiles as soon as the head is parsed.
+    first_tiles = dict.fromkeys(key for row in catalogue["rows"] for key in row[:9])
+    preload = [f'<link rel="preload" as="image" href="{catalogue["tiles"][key]["src"]}" '
+               'media="(min-width:761px)">' for key in first_tiles]
+    page = replace_once(page, "<head>", "<head>\n" + "\n".join(preload))
+    wave_renderer = replace_once(wave_renderer, "__WAVE_CATALOGUE__",
+                                 json.dumps(catalogue, separators=(",", ":")))
+    # The new ready-to-display artwork replaces the legacy 49 thumbnails.
+    start = page.index("  const image=(href,x,y,w,h)=>", page.index('<script id="tsun88-intro-controller">'))
+    end = page.index("  const wavePools=[[],[]];", start)
+    page = page[:start] + wave_renderer + "\n" + page[end:]
+    page = re.sub(r'<script id="tsun-wave-raster-art"[^>]*>[^<]*</script>', "", page, count=1)
+    page = re.sub(r'  const names=\[\{"d":"[^\n]*\];\n', "", page, count=1)
+    page = replace_once(page, "img.decoding='async';el.append(img);",
+                        "img.decoding='sync';img.width=350;img.height=399;el.append(img);")
+    page = replace_once(page, "if(slot.design!==design){",
+                        "if(slot.design!==design || slot.compact!==metrics.compact){")
+    page = replace_once(page, "const item=configs[design];slot.img.src=waveArtwork[design];",
+                        "const item=waveDesigns[design];paintWaveArtwork(slot,item,metrics.compact);slot.compact=metrics.compact;")
+    # The lower belt moves right. Reverse its entry order so the bright
+    # opening progresses on both belts and manual dragging still wraps freely.
+    page = replace_once(page, "lane?(index*17+13)%configs.length:index",
+                        "waveRows[lane][lane ? (count - 1 - index + rowLength) % rowLength : index]")
+    # The photographed mobile layout shows a 20%-wide artwork canvas per tag.
+    # Cap the whole tile here so its portrait, lettering and swipe bounds scale together.
+    page = replace_once(page, "const fit=Math.min(1,laneHeight/(cardHeight+waveRange));",
+                        "const fit=Math.min(1, width * 0.20 / cardWidth, laneHeight / (cardHeight + waveRange));")
+    page = replace_once(page, "overflow=step*2,loop=step*configs.length;", "overflow=step*2;")
+    page = replace_once(page, "loop=step*configs.length;", "loop=step*waveRows[drag.lane].length;")
+    page = replace_once(page, "const row=motionRows[lane],pool=wavePools[lane];",
+                        "const row=motionRows[lane],pool=wavePools[lane],rowLength=waveRows[lane].length;")
+    page = replace_once(page, "((order%configs.length)+configs.length)%configs.length",
+                        "((order%rowLength)+rowLength)%rowLength")
+    page = replace_once(page, "tagBase:item.base,tagBreed:item.key",
+                        "tagBase:item.base,profileBase:item.profileBase,tagBreed:item.key")
+    page = replace_once(page, "base:event.target.closest('.ts-wave-tag')?.dataset.tagBase",
+                        "base:event.target.closest('.ts-wave-tag')?.dataset.profileBase")
+    page = page.replace("49 款底板搭配不同狗狗与英文名字，上下两排连续波浪流动",
+                        f"{design_count} 款配色搭配狗狗與名字，上下兩排輪播")
+    page = page.replace("49 款底板搭配不同狗狗與英文名字，上下兩排連續波浪流動",
+                        f"{design_count} 款配色搭配狗狗與名字，上下兩排輪播")
+    page = page.replace("49 tag colours with different dogs and names in two flowing rows",
+                        f"{design_count} tag colour combinations with dog portraits and names in two moving rows")
+    page = page.replace("Two moving rows of pet tags. Swipe", f"{design_count} tag colour combinations in two moving rows. Swipe")
+    page = page.replace("上下兩排狗牌，可分別左右滑動", f"{design_count} 款狗牌配色，上下兩排可分別左右滑動")
+    heading = '<h1 id="tsunEnterTitle">DIY你的狗牌</h1>'
+    page = replace_once(page, heading, (
+        '<h1 id="tsunEnterTitle" translate="no">'
+        '<span class="ts-start-en" lang="en">Personalize your pet tag</span>'
+        '<span class="ts-start-zh" lang="zh-Hant">自訂寵物名牌</span></h1>'
+    ))
+    start_button = re.search(r'<button id="tsunEnterBtn"[^>]*>.*?</button>', page)
+    if not start_button:
+        raise SystemExit("Homepage customization button is missing")
+    page = replace_once(page, start_button[0], start_button[0] + "\n" + feedback)
+    page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
+                        '<span class="ts-start-en">Personalize your pet tag</span>')
+    page = replace_once(page, "</head>", (
+        ('<meta name="robots" content="noindex,nofollow">\n' if preview else '') +
+        '<link rel="stylesheet" href="/assets/tsun-home-feedback.css">\n'
+        '<script defer src="/assets/tsun-home-feedback.js"></script>\n</head>'
+    ))
+    page = replace_once(page, "</body>", dialog + "</body>")
+    return page
+
+page = build_homepage(page)
 path.write_text(page, encoding="utf-8")
 print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.iterdir())} external media files.")
 
-preview = os.environ.get("VERCEL_ENV") == "preview"
 build_product_pages(output, preview)
 
 # Reviewers can open the portrait step directly on a non-production deployment.
