@@ -16,7 +16,7 @@
     const label=(english,chinese)=>en?english:chinese;
     const button=panel.querySelector('button'), status=panel.querySelector('[role=status]');
     const samples=panel.querySelector('details'), sampleBody=samples.querySelector('div');
-    button.textContent=label('Share my location with the owner','把我現在的位置發給主人');
+    button.textContent=label('Share my location with the owner','分享位置給主人');
     samples.querySelector('summary').textContent=label('Preview the owner’s emails','查看主人收到的郵件樣式');
     const key='tsun.profile.scan.'+slug;
     let visit;
