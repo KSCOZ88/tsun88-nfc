@@ -57,13 +57,13 @@ disclosure = """
   // Let the original control finish its selection before collapsing it.
   queueMicrotask(() => {
    setExpanded(false);
-   toggle.focus({preventScroll:true});
+   if(toggle.offsetWidth)toggle.focus({preventScroll:true});
   });
  }, true);
  dock.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
    setExpanded(false);
-   toggle.focus({preventScroll:true});
+   if(toggle.offsetWidth)toggle.focus({preventScroll:true});
   }
  });
  new MutationObserver(() => {

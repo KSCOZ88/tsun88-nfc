@@ -255,7 +255,7 @@ print(f"Storefront HTML {path.stat().st_size:,} bytes, {sum(1 for _ in media.ite
 
 build_product_pages(output, preview)
 
-# Reviewers can open the portrait step directly on a non-production deployment.
+# Direct links for mobile review are generated only for preview deployments.
 if preview:
     review_entry = """<script>
     window.addEventListener('load', () => {
@@ -269,6 +269,13 @@ if preview:
     </script>"""
     (output / "portrait-preview.html").write_text(
         page.replace("</body>", review_entry + "</body>"), encoding="utf-8"
+    )
+    contact_entry = review_entry.replace(
+        "document.getElementById('customNextBtn').click();",
+        "document.querySelector('.tab[data-tab=decor-back]').click();",
+    )
+    (output / "contact-preview.html").write_text(
+        page.replace("</body>", contact_entry + "</body>"), encoding="utf-8"
     )
     (output / "responsive-preview.html").write_text("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">

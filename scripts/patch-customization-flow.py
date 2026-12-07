@@ -76,7 +76,10 @@ function renderFrontSlotPage(host,side='front'){
 
 phone_box = section('<section class="phone-confirmation-box"', '          <fieldset class="contact-font-picker">')
 check = phone_box[phone_box.index(' <label class="phone-confirm-check"'):phone_box.index('</section>')]
-replace(phone_box, '            <div class="inline-phone-confirm">\n' + check.replace('phonePrintWarning ', '') + '            </div>\n')
+replace(phone_box, '')
+replace('<small class="phone-input-help" id="ownerPhoneHelp">',
+        '<div class="inline-phone-confirm">' + check.replace('phonePrintWarning ', '') +
+        '</div><small class="phone-input-help" id="ownerPhoneHelp">')
 # Keep a tap on the label from asking the browser to scroll the checkbox into focus.
 replace("    check.addEventListener('change',()=>{", """    const label=check.closest('label');
     label.addEventListener('mousedown',event=>{
@@ -93,8 +96,6 @@ replace("    check.addEventListener('change',()=>{", """    const label=check.cl
     check.addEventListener('change',()=>{""")
 # On the tag, update the contact preview without rebuilding the form during an edit.
 replace('id="ownerName" required', 'id="ownerName" enterkeyhint="done" required')
-replace("    let ownerNameComposing=false;", """    if(ownerName.id==='ownerName')bindOwnerContactReview(ownerName);
-    let ownerNameComposing=false;""")
 replace("      ownerNameInputs.forEach(other=>{if(other.value!==limited)other.value=limited;});\n      renderAll();",
         """      ownerNameInputs.forEach(other=>{if(other.value!==limited)other.value=limited;});
       if(target.id==='ownerName'){
@@ -103,9 +104,8 @@ replace("      ownerNameInputs.forEach(other=>{if(other.value!==limited)other.va
       }else renderAll();""")
 # Phone entry updates its own preview and validation without rebuilding the form.
 replace('id="ownerPhone" required inputmode="tel"', 'id="ownerPhone" required inputmode="tel" enterkeyhint="done"')
-replace("function bindOwnerPhoneFields(){", Path("scripts/phone-entry-position.js").read_text() + "\nfunction bindOwnerPhoneFields(){")
-replace("    input.dataset.bound='1';\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);",
-        "    input.dataset.bound='1';\n    if(id==='ownerPhone')bindOwnerContactReview(input);\n    input.addEventListener('input',()=>{\n      const raw=input.value,info=updateOwnerPhone(raw);")
+replace("function bindOwnerPhoneFields(){", Path("scripts/phone-entry-position.js").read_text() +
+        "\nfunction bindOwnerPhoneFields(){\n  bindBuilderEntry(document.getElementById('customize'));")
 replace("      syncOwnerPhoneControls();renderAll();\n    });\n    input.addEventListener('blur'",
         """      syncOwnerPhoneControls();
       if(id==='ownerPhone'){
@@ -212,22 +212,36 @@ replace(
  }
 }
 @media(max-width:760px){
- html:has(#customize.active[data-step="decor-back"]){scroll-behavior:auto}
- #customize[data-step="decor-back"][data-review-contact]{--contact-preview-top:max(64px,var(--contact-visual-top,0px))}
- #customize[data-step="decor-back"][data-review-contact] .preview-stack{top:var(--contact-preview-top)}
- #customize[data-step="decor-back"][data-review-contact] .controls>.mobile-builder-nav{top:calc(var(--contact-preview-top) + var(--mobile-preview-height,178px) + 4px)}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .stage{
-   padding:4px 10px;grid-template-columns:86px minmax(0,1fr);grid-template-rows:auto auto;gap:0 12px
+ html:has(#customize.active:is([data-step="name"],[data-step="decor-back"])){scroll-behavior:auto}
+ #customize:not(.mobile-preview-expanded) .preview-single .stage{
+   display:grid;grid-template:54px / 50px minmax(0,1fr) auto;align-items:center;gap:8px;
+   padding:4px 10px;border-radius:16px
  }
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .stage-box{
-   grid-area:1/1/3/2;min-height:88px!important;height:88px
+ #customize:not(.mobile-preview-expanded) .preview-single .stage-box{
+   grid-area:1/1;height:54px;min-height:0!important;border-radius:8px
  }
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] #builderPreview{width:76px!important}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .stage .label{grid-area:1/2;align-self:center;margin:0}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .mobile-preview-copy{display:none}
- #customize[data-step="decor-back"][data-review-contact][data-short-contact-view] .mobile-preview-toggle{grid-area:2/2}
- body:has(#customize.active[data-step="decor-back"][data-review-contact]) #tsunMusicBtn{position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important}
- #customize[data-step="decor-back"][data-review-contact] .back-owner-fields .field{scroll-margin-top:calc(var(--contact-preview-top) + var(--mobile-preview-height,178px) + var(--mobile-nav-height,44px) + 12px)}
+ #customize:not(.mobile-preview-expanded) #builderPreview{width:46px!important}
+ #customize:not(.mobile-preview-expanded) .stage .label{
+   grid-area:1/2;align-self:center;justify-self:start;min-width:0;margin:0;padding:0;
+   background:transparent;color:#365869;line-height:1.25
+ }
+ #customize:not(.mobile-preview-expanded) .mobile-preview-toggle{grid-area:1/3;min-width:58px;padding-inline:10px}
+ #customize .mobile-preview-copy{display:none}
+ #customize:not([data-step="face"]) .controls>.mobile-builder-nav,
+ #customize .controls>.mobile-builder-nav>.mobile-selector-toggle{display:none}
+ #customize[data-step="face"] .controls>.mobile-builder-nav .mobile-builder-submenu:not([hidden]){display:block!important}
+ #customize[data-step="decor-back"] .back-owner-fields{gap:12px}
+ #customize :is(#firstName,#ownerName,#ownerPhone,#ownerCountry){font-size:16px;scroll-margin-block:76px 16px}
+ #customize .inline-phone-confirm .phone-confirm-check{
+   margin:2px 0 0;align-items:center;line-height:1.35;gap:8px
+ }
+ #customize .inline-phone-confirm input[type="checkbox"]{min-height:22px}
+ #customize.active[data-entry-keyboard] .controls>.action-row{visibility:hidden;pointer-events:none}
+ #customize.active[data-entry-keyboard] .preview-stack,
+ body:has(#customize.active[data-entry-keyboard]) .topbar{position:static!important}
+ body:has(#customize.active[data-step="decor-back"]) #tsunMusicBtn{
+   position:fixed!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important
+ }
  #customize .mobile-builder-nav .base-color-tab{gap:3px}
  .base-colour-dot{width:8px;height:8px}
  .front-slot-shell .front-slot-grid{grid-template-columns:minmax(0,1fr)}

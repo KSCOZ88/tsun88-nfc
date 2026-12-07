@@ -469,32 +469,6 @@ replace("#panel-name input{font-size:16px}", """#panel-name input{font-size:16px
   #customize[data-step="name"] #builderPreview{position:relative;z-index:1}
 }""")
 replace('id="firstName" aria-describedby=', 'id="firstName" enterkeyhint="done" aria-describedby=')
-replace("    firstName.addEventListener('compositionend',syncName);", """    firstName.addEventListener('keydown',event=>{
-      if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){
-        event.preventDefault();firstName.blur();
-      }
-    });
-    // iOS can preserve the scrolled-down writing position as the keyboard retracts.
-    const viewport=window.visualViewport;
-    const builder=document.getElementById('customize');
-    let entryView=null;
-    function restoreWritingPosition(){
-      if(!entryView)return;
-      if(!builder.classList.contains('active')||currentBuilderTab()!=='name'){entryView=null;return;}
-      const height=viewport?.height??window.innerHeight;
-      if(height<entryView.height-72){entryView.keyboard=true;return;}
-      if(document.activeElement===firstName&&!entryView.keyboard)return;
-      const top=entryView.top;
-      entryView=null;
-      if(window.scrollY>top+1)window.scrollTo({top,behavior:'instant'});
-    }
-    firstName.addEventListener('focus',()=>{
-      if(matchMedia('(max-width:760px)').matches)
-        entryView={height:viewport?.height??window.innerHeight,top:window.scrollY,keyboard:false};
-    });
-    firstName.addEventListener('blur',()=>requestAnimationFrame(restoreWritingPosition));
-    viewport?.addEventListener('resize',restoreWritingPosition);
-    firstName.addEventListener('compositionend',syncName);""")
 replace("  if(!text||!textPath)return;\n  const existing=bandNameJobs.get(svg);",
         "  if(!text||!textPath?.textContent)return;\n  const existing=bandNameJobs.get(svg);")
 # A keystroke changes only the lettering. Keep the already decoded plate and portrait on screen.
