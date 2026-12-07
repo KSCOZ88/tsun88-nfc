@@ -113,17 +113,24 @@ if preview:
     # The contrasting name band and the black portrait outline are not backdrops.
     portrait_backdrops = catalogue.pop("portraitBackdrops")
     for key, tile in catalogue["tiles"].items():
+        if tile["primary"] == tile["accent"]:
+            raise SystemExit(f"Choose two different board colours for {key}")
         if tile["primary"] not in portrait_backdrops.get(tile["profileBase"], []):
             raise SystemExit(f"Portrait and board colours need review for {key}")
+    design_count = len(catalogue["tiles"])
     for row in catalogue["rows"]:
         if len(row) != len(catalogue["tiles"]) or set(row) != set(catalogue["tiles"]):
             raise SystemExit("A carousel row is missing a colour combination")
+        for i, key in enumerate(row):
+            next_tile = catalogue["tiles"][row[(i + 1) % len(row)]]
+            if any(catalogue["tiles"][key][layer] == next_tile[layer] for layer in ("primary", "accent")):
+                raise SystemExit(f"Adjacent carousel tags repeat a layer colour at {key}")
         if not set(row[:8]).issubset(opening_art):
             raise SystemExit("The opening artwork is incomplete")
         coats = [catalogue["tiles"][key]["coatTone"] for key in row]
         opening_coats = coats[:8]
         if (opening_coats.count("warm") < 6 or set(opening_coats) - {"warm", "light"}
-                or "dark" in coats[:23]):
+                or "dark" in coats[:20]):
             raise SystemExit("The opening should feature warm and light portraits")
         dark_positions = [i for i, coat in enumerate(coats) if coat == "dark"]
         if len(dark_positions) > 6 or any(
@@ -173,11 +180,13 @@ if preview:
     page = replace_once(page, "base:event.target.closest('.ts-wave-tag')?.dataset.tagBase",
                         "base:event.target.closest('.ts-wave-tag')?.dataset.profileBase")
     page = page.replace("49 款底板搭配不同狗狗与英文名字，上下两排连续波浪流动",
-                        "63 款配色搭配狗狗與名字，上下兩排輪播")
+                        f"{design_count} 款配色搭配狗狗與名字，上下兩排輪播")
+    page = page.replace("49 款底板搭配不同狗狗與英文名字，上下兩排連續波浪流動",
+                        f"{design_count} 款配色搭配狗狗與名字，上下兩排輪播")
     page = page.replace("49 tag colours with different dogs and names in two flowing rows",
-                        "63 tag colour combinations with dog portraits and names in two moving rows")
-    page = page.replace("Two moving rows of pet tags. Swipe", "63 tag colour combinations in two moving rows. Swipe")
-    page = page.replace("上下兩排狗牌，可分別左右滑動", "63 款狗牌配色，上下兩排可分別左右滑動")
+                        f"{design_count} tag colour combinations with dog portraits and names in two moving rows")
+    page = page.replace("Two moving rows of pet tags. Swipe", f"{design_count} tag colour combinations in two moving rows. Swipe")
+    page = page.replace("上下兩排狗牌，可分別左右滑動", f"{design_count} 款狗牌配色，上下兩排可分別左右滑動")
     heading = '<h1 id="tsunEnterTitle">DIY你的狗牌</h1>'
     page = replace_once(page, heading, (
         '<h1 id="tsunEnterTitle" translate="no">'
