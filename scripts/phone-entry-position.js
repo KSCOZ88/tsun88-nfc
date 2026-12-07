@@ -31,8 +31,21 @@ function bindBuilderEntry(builder){
     field.blur();
   });
 
-  // Pin the full-size preview only after the entire contact form has scrolled
-  // above the screen. Pinning does not change its space in the document.
+  // On the mobile back step the same live board flows from the contact form
+  // into the charm choices and sticks there. Only navigation or a breakpoint
+  // change can move the board in the DOM.
+  const preview=builder.querySelector('.preview-stack');
+  const controls=builder.querySelector('.controls');
+  const charms=builder.querySelector('#decorGridBack');
+  function placePreview(){
+    const anchor=mobile.matches&&builder.matches('.active[data-step="decor-back"]')?charms:controls;
+    if(preview.nextElementSibling!==anchor)anchor.before(preview);
+  }
+  new MutationObserver(placePreview).observe(builder,{attributes:true,attributeFilter:['data-step','class']});
+  mobile.addEventListener('change',placePreview);
+  placePreview();
+
+  // Keep the existing mobile header behaviour while the contact form is read.
   const contact=builder.querySelector('.back-contact-box');
   if(contact&&'IntersectionObserver' in window){
     new IntersectionObserver(([entry])=>{

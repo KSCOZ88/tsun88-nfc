@@ -15,16 +15,24 @@ function makePage(mobile=true){
     constructor(callback){observed=callback;}
     observe(){}
   };
+  const preview={};
+  const anchor=()=>({before(node){assert.equal(node,preview);node.nextElementSibling=this;}});
+  const controls=anchor(),charms=anchor();
+  preview.nextElementSibling=controls;
+  const nodes={'.preview-stack':preview,'.controls':controls,'#decorGridBack':charms,'.back-contact-box':{}};
+  const media=Object.assign(new EventTarget(),{matches:mobile});
+  let onNavigation;
   const builder=Object.assign(new EventTarget(),{
-    dataset:{},contains:field=>!!field?.id,
-    querySelector:()=>({}),hasAttribute:name=>attributes.has(name),
+    dataset:{step:'decor-back'},matches:()=>builder.dataset.step==='decor-back',contains:field=>!!field?.id,
+    querySelector:selector=>nodes[selector],hasAttribute:name=>attributes.has(name),
     toggleAttribute(name,on){if(on)attributes.add(name);else attributes.delete(name);}
   });
   // Deliberately provide no scrolling, focus or animation-frame APIs. Entry
   // must work in full without using any of them, even after several resizes.
   vm.runInNewContext(source+'\nbindBuilderEntry(builder);',{
     builder,window,document,IntersectionObserver:window.IntersectionObserver,
-    matchMedia:()=>({matches:mobile})
+    MutationObserver:class{constructor(callback){onNavigation=callback;}observe(){}},
+    matchMedia:()=>media
   });
   function field(id){
     return {id,matches:selectors=>selectors.split(',').includes('#'+id),
@@ -39,6 +47,9 @@ function makePage(mobile=true){
   function focus(target){document.activeElement=target;fire('focusin',target);}
   function resize(h){viewport.height=h;viewport.dispatchEvent(new Event('resize'));}
   return {field,fire,focus,resize,viewport,document,attributes,
+    preview,controls,charms,
+    step(value){builder.dataset.step=value;onNavigation();},
+    mobile(value){media.matches=value;media.dispatchEvent(new Event('change'));},
     contactBounds:(bottom,height=300)=>observed([{boundingClientRect:{bottom,height}}])};
 }
 for(const id of ['ownerName','ownerPhone','firstName']){
@@ -74,7 +85,7 @@ test('confirmation uses native input/change and never repositions the form',()=>
   assert.equal(p.document.activeElement,check);
   assert.equal(p.attributes.size,0);
 });
-test('the full-size preview pins only after the contact form is above the viewport',()=>{
+test('the mobile header pins only after the contact form is above the viewport',()=>{
   const p=makePage();
   p.contactBounds(200);p.resize(460);
   assert.ok(!p.attributes.has('data-past-contact'));
@@ -90,4 +101,15 @@ test('composing a Chinese name and desktop contact Enter keep native behaviour',
     assert.ok(!p.fire('keydown',name,{key:'Enter',...key}).defaultPrevented);
     assert.equal(p.document.activeElement,name);
   }
+});
+
+test('the original board stays directly before the first charm controls on mobile',()=>{
+  const p=makePage();
+  assert.equal(p.preview.nextElementSibling,p.charms);
+  p.focus(p.field('ownerPhone'));p.resize(430);p.resize(844);p.contactBounds(-10);
+  assert.equal(p.preview.nextElementSibling,p.charms);
+  p.step('face');assert.equal(p.preview.nextElementSibling,p.controls);
+  p.step('decor-back');assert.equal(p.preview.nextElementSibling,p.charms);
+  p.mobile(false);assert.equal(p.preview.nextElementSibling,p.controls);
+  p.mobile(true);assert.equal(p.preview.nextElementSibling,p.charms);
 });

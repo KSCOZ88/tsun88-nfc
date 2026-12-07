@@ -210,9 +210,12 @@ replace(
    margin:2px 0 0;align-items:center;line-height:1.35;gap:8px
  }
  #customize .inline-phone-confirm input[type="checkbox"]{min-height:22px}
+ #panel-decor-back>.preview-stack{
+   margin-inline:calc(-12px - 1px);
+   margin-bottom:12px;
+ }
  #customize.active[data-entry-keyboard] .controls>.action-row{visibility:hidden;pointer-events:none}
  body:has(#customize.active[data-step="name"][data-entry-keyboard]) .topbar,
- #customize.active[data-step="decor-back"]:not([data-past-contact]) .preview-stack,
  body:has(#customize.active[data-step="decor-back"]:not([data-past-contact])) .topbar{position:static!important}
  body:has(#customize.active[data-step="decor-back"]) #tsunMusicBtn{
    position:absolute!important;top:10px;left:52%!important;bottom:auto!important;box-shadow:none!important
