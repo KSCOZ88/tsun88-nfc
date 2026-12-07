@@ -213,19 +213,7 @@ replace(
 }
 @media(max-width:760px){
  html:has(#customize.active:is([data-step="name"],[data-step="decor-back"])){scroll-behavior:auto}
- #customize:not(.mobile-preview-expanded) .preview-single .stage{
-   display:grid;grid-template:54px / 50px minmax(0,1fr) auto;align-items:center;gap:8px;
-   padding:4px 10px;border-radius:16px
- }
- #customize:not(.mobile-preview-expanded) .preview-single .stage-box{
-   grid-area:1/1;height:54px;min-height:0!important;border-radius:8px
- }
- #customize:not(.mobile-preview-expanded) #builderPreview{width:46px!important}
- #customize:not(.mobile-preview-expanded) .stage .label{
-   grid-area:1/2;align-self:center;justify-self:start;min-width:0;margin:0;padding:0;
-   background:transparent;color:#365869;line-height:1.25
- }
- #customize:not(.mobile-preview-expanded) .mobile-preview-toggle{grid-area:1/3;min-width:58px;padding-inline:10px}
+ #customize:not(.mobile-preview-expanded) .mobile-preview-toggle{grid-row:3}
  #customize .mobile-preview-copy{display:none}
  #customize:not([data-step="face"]) .controls>.mobile-builder-nav,
  #customize .controls>.mobile-builder-nav>.mobile-selector-toggle{display:none}
