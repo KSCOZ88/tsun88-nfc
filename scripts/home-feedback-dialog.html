@@ -4,7 +4,6 @@
       <h2 id="feedback-heading" tabindex="-1" autofocus data-feedback-label="heading"></h2>
       <button type="button" id="feedback-close"><span aria-hidden="true">×</span></button>
     </header>
-    <p class="feedback-intro" data-feedback-label="intro"></p>
     <form id="feedback-form">
       <label for="feedback-name" data-feedback-label="name"></label>
       <input id="feedback-name" maxlength="30" autocomplete="off">
@@ -14,10 +13,6 @@
           <span data-feedback-label="pick"></span>
         </button>
         <input type="file" id="feedback-file" accept="image/*" hidden>
-        <div id="feedback-selected" hidden>
-          <img id="feedback-thumbnail" alt="">
-          <button type="button" id="feedback-remove" data-feedback-label="remove"></button>
-        </div>
       </div>
       <label for="feedback-text" data-feedback-label="note"></label>
       <textarea id="feedback-text" rows="2" maxlength="280"></textarea>
@@ -25,9 +20,9 @@
       <div class="feedback-submit"><small data-feedback-label="preview"></small><button type="submit" data-feedback-label="post"></button></div>
     </form>
     <p id="feedback-status" role="status"></p>
-    <section id="feedback-list" hidden aria-labelledby="feedback-list-heading">
-      <h3 id="feedback-list-heading" data-feedback-label="notes"></h3>
+    <details id="feedback-list" hidden>
+      <summary data-feedback-label="notes"></summary>
       <ul id="feedback-items"></ul>
-    </section>
+    </details>
   </div>
 </dialog>

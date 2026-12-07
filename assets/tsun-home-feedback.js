@@ -10,29 +10,27 @@
   const note = form.querySelector('#feedback-text');
   const fileInput = form.querySelector('#feedback-file');
   const pick = form.querySelector('#feedback-pick');
-  const selected = form.querySelector('#feedback-selected');
-  const thumbnail = form.querySelector('#feedback-thumbnail');
-  const remove = form.querySelector('#feedback-remove');
   const submit = form.querySelector('[type=submit]');
   const error = dialog.querySelector('#feedback-error');
   const status = dialog.querySelector('#feedback-status');
   const close = dialog.querySelector('#feedback-close');
   const items = dialog.querySelector('#feedback-items');
+  const history = dialog.querySelector('#feedback-list');
   const labels = {
     en: { like: 'Like', liked: 'Liked', open: 'Photo or note', heading: 'Share a photo or note',
-      intro: 'Show us your pet, tell us your favourite colour, or do both.',
+      prompt: 'We’d love to hear what you think. Your feedback means a lot to us.',
       name: 'Pet’s name (optional)', note: 'Your note', post: 'Add to preview', notes: 'Your posts',
       preview: 'Preview · Only visible in this browser.', close: 'Close',
-      pick: 'Add a pet photo', change: 'Choose another photo', remove: 'Remove photo',
+      pick: 'Upload a photo', selected: 'One photo selected',
       image: 'Pet photo', reading: 'Preparing photo…',
       added: 'Thanks for sharing!', empty: 'Add a photo or write a note first.',
       invalid: 'We couldn’t open this photo. Try a JPG, PNG or WebP.',
       full: 'This browser couldn’t save your post. Your draft is still here.' },
     zh: { like: '喜歡', liked: '已喜歡', open: '相片或留言', heading: '分享相片或留言',
-      intro: '最鍾意邊款配色？可以留句話，亦可以分享一張毛孩相。',
+      prompt: '留下你的意見吧，每一句對我們都很重要喔。',
       name: '寵物名字（選填）', note: '你的留言', post: '加入預覽', notes: '我的分享',
       preview: '預覽版 · 僅在此瀏覽器顯示。', close: '關閉',
-      pick: '加入毛孩相片', change: '換一張相片', remove: '移除相片', image: '毛孩相片',
+      pick: '上傳相片', selected: '已選擇一張相片', image: '毛孩相片',
       reading: '正在處理相片…', added: '多謝你分享！', empty: '請先加入相片或寫下留言。',
       invalid: '未能開啟這張相片，請試用 JPG、PNG 或 WebP。',
       full: '瀏覽器暫時無法儲存，你的相片和留言仍在表格內。' }
@@ -73,21 +71,23 @@
     document.querySelectorAll('[data-feedback-label]').forEach(element => {
       let key = element.dataset.feedbackLabel;
       if (key === 'like' && liked) key = 'liked';
-      if (key === 'pick' && photo) key = 'change';
+      if (key === 'pick' && photo) key = 'selected';
       element.textContent = copy[key];
     });
     like.setAttribute('aria-pressed', String(liked));
     close.setAttribute('aria-label', copy.close);
     pick.disabled = reading;
     submit.disabled = reading;
-    selected.hidden = !photo;
-    if (photo && thumbnail.getAttribute('src') !== photo) thumbnail.src = photo;
-    if (!photo) thumbnail.removeAttribute('src');
-    thumbnail.alt = copy.image;
+    note.placeholder = copy.prompt;
     error.textContent = copy[errorKey] || '';
     status.textContent = reading ? copy.reading : copy[statusKey] || '';
   }
   function renderEntries() {
+    history.hidden = !entries.length;
+    if (!history.open) {
+      items.replaceChildren();
+      return;
+    }
     const rows = entries.map(entry => {
       const row = document.createElement('li');
       if (entry.name) {
@@ -110,8 +110,8 @@
       return row;
     });
     items.replaceChildren(...rows);
-    document.querySelector('#feedback-list').hidden = !rows.length;
   }
+  history.addEventListener('toggle', renderEntries);
   async function preparePhoto(file) {
     const source = URL.createObjectURL(file);
     try {
@@ -136,22 +136,15 @@
     const file = fileInput.files[0];
     if (!file) return;
     reading = true;
-    remove.disabled = true;
     errorKey = statusKey = '';
     renderControls();
     try { photo = await preparePhoto(file); }
     catch { errorKey = 'invalid'; }
     finally {
       reading = false;
-      remove.disabled = false;
       fileInput.value = '';
       renderControls();
     }
-  });
-  remove.addEventListener('click', () => {
-    photo = errorKey = statusKey = '';
-    renderControls();
-    pick.focus();
   });
   like.addEventListener('click', () => {
     liked = !liked;
@@ -160,6 +153,7 @@
   });
   open.addEventListener('click', () => {
     statusKey = '';
+    history.open = false;
     restore();
     renderControls();
     renderEntries();
@@ -191,6 +185,7 @@
     try { localStorage.setItem(postPrefix + crypto.randomUUID(), JSON.stringify(entry)); }
     catch { errorKey = 'full'; renderControls(); return; }
     entries.unshift(entry);
+    history.open = false;
     form.reset();
     photo = '';
     statusKey = 'added';
