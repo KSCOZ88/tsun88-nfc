@@ -8,8 +8,20 @@
     <form id="feedback-form">
       <label for="feedback-name" data-feedback-label="name"></label>
       <input id="feedback-name" maxlength="30" autocomplete="off">
+      <div class="feedback-photo-field">
+        <button id="feedback-pick" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.4-2h7.2L17 7h2.5A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.4"/></svg>
+          <span data-feedback-label="pick"></span>
+        </button>
+        <input type="file" id="feedback-file" accept="image/*" hidden>
+        <div id="feedback-selected" hidden>
+          <img id="feedback-thumbnail" alt="">
+          <button type="button" id="feedback-remove" data-feedback-label="remove"></button>
+        </div>
+      </div>
       <label for="feedback-text" data-feedback-label="note"></label>
-      <textarea id="feedback-text" rows="3" maxlength="280" required></textarea>
+      <textarea id="feedback-text" rows="2" maxlength="280"></textarea>
+      <p id="feedback-error" role="alert"></p>
       <div class="feedback-submit"><small data-feedback-label="preview"></small><button type="submit" data-feedback-label="post"></button></div>
     </form>
     <p id="feedback-status" role="status"></p>

@@ -44,13 +44,28 @@ html[lang=en] #tsunEnterGate #tsunEnterTitle {
 .feedback-intro { margin: 7px 0 19px; font-size: 16px; line-height: 1.45; color: #4b6470; }
 #feedback-form { display: grid; gap: 7px; }
 #feedback-form label { font-size: 14px; font-weight: 750; color: #294b59; }
-#feedback-form :is(input, textarea) {
+#feedback-form :is(input:not([type=file]), textarea) {
   display: block; width: 100%; box-sizing: border-box; padding: 10px 12px;
   border: 1px solid #b8cbd2; border-radius: 12px; color: #203f4d; background: #fcfdfe;
   font: inherit; font-size: 16px; line-height: 1.45;
 }
 #feedback-name { margin-bottom: 7px; }
 #feedback-text { min-height: 83px; resize: vertical; }
+.feedback-photo-field { margin: 0 0 6px; }
+#feedback-pick {
+  width: 100%; min-height: 48px; padding: 8px 14px; display: flex; align-items: center;
+  justify-content: center; gap: 9px; background: #f3f9fb; color: #285268;
+  border: 1px dashed #9abad0; border-radius: 12px; font: inherit; font-size: 15px;
+  font-weight: 700; cursor: pointer;
+}
+#feedback-pick svg { width: 22px; height: 22px; }
+#feedback-selected:not([hidden]) { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+#feedback-thumbnail { width: 72px; height: 72px; object-fit: contain; background: #f3f7f8; border-radius: 9px; }
+#feedback-remove { min-height: 44px; background: none; border: 0; font: inherit; font-size: 14px; color: #546874; text-decoration: underline; cursor: pointer; }
+#feedback-error { color: #9a3546; font-size: 14px; margin: 0; }
+#feedback-error:empty { display: none; }
+#feedback-form button:disabled { opacity: .55; cursor: wait; }
+#feedback-items img { display: block; max-width: 100%; max-height: 245px; border-radius: 10px; margin: 6px 0; object-fit: contain; }
 .feedback-submit { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-top: 7px; }
 .feedback-submit small { color: #516b77; font-size: 13px; line-height: 1.4; max-width: 19ch; }
 .feedback-submit button {
