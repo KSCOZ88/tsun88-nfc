@@ -11,7 +11,7 @@ async function sendGmail(mail,eventId){
   });
   try{
     const result=await transport.sendMail({
-      from:{name:'尊八八 TSUN88',address:GMAIL_ADDRESS},
+      from:{name:'8TSUN8',address:GMAIL_ADDRESS},
       to:mail.to,replyTo:GMAIL_ADDRESS,subject:mail.subject,html:mail.html,text:mail.text,
       // Stable Message-ID is useful for tracing. SMTP has no idempotency API;
       // the trusted order backend must persist delivery IDs before retrying.
