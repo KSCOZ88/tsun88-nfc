@@ -10,6 +10,12 @@ function bindBuilderEntry(builder){
 
   function updateKeyboard(){
     const active=document.activeElement;
+    const entryStep=['name','decor-back'].includes(builder.dataset.step);
+    if(!entryStep){
+      builder.toggleAttribute('data-entry-keyboard',false);
+      if(height()>restingHeight)restingHeight=height();
+      return;
+    }
     const editing=builder.contains(active)&&active.matches(fields);
     const wasOpen=builder.hasAttribute('data-entry-keyboard');
     const open=mobile.matches&&(editing||wasOpen)&&restingHeight-height()>90;
@@ -22,6 +28,11 @@ function bindBuilderEntry(builder){
       restingHeight=Math.max(restingHeight,height());
     }
     updateKeyboard();
+  });
+  builder.addEventListener('focusout',event=>{
+    if(event.target.matches(fields)&&!event.relatedTarget?.matches(fields)){
+      builder.toggleAttribute('data-entry-keyboard',false);
+    }
   });
   builder.addEventListener('keydown',event=>{
     const field=event.target;
@@ -41,8 +52,8 @@ function bindBuilderEntry(builder){
     const anchor=mobile.matches&&builder.matches('.active[data-step="decor-back"]')?charms:controls;
     if(preview.nextElementSibling!==anchor)anchor.before(preview);
   }
-  new MutationObserver(placePreview).observe(builder,{attributes:true,attributeFilter:['data-step','class']});
-  mobile.addEventListener('change',placePreview);
+  new MutationObserver(()=>{placePreview();updateKeyboard();}).observe(builder,{attributes:true,attributeFilter:['data-step','class']});
+  mobile.addEventListener('change',()=>{placePreview();updateKeyboard();});
   placePreview();
 
   // Keep the existing mobile header behaviour while the contact form is read.

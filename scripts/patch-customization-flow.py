@@ -214,7 +214,8 @@ replace(
    margin-inline:calc(-12px - 1px);
    margin-bottom:12px;
  }
- #customize.active[data-entry-keyboard] .controls>.action-row{visibility:hidden;pointer-events:none}
+ #customize.active:is([data-step="name"],[data-step="decor-back"])[data-entry-keyboard] .controls>.action-row{visibility:hidden;pointer-events:none}
+ #customize.active:is([data-step="face"],[data-step="base"]) .controls>.action-row{visibility:visible;pointer-events:auto}
  body:has(#customize.active[data-step="name"][data-entry-keyboard]) .topbar,
  body:has(#customize.active[data-step="decor-back"]:not([data-past-contact])) .topbar{position:static!important}
  body:has(#customize.active[data-step="decor-back"]) #tsunMusicBtn{

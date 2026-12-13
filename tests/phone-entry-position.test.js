@@ -113,3 +113,22 @@ test('the original board stays directly before the first charm controls on mobil
   p.mobile(false);assert.equal(p.preview.nextElementSibling,p.controls);
   p.mobile(true);assert.equal(p.preview.nextElementSibling,p.charms);
 });
+
+test('leaving the name field for portraits clears a stale keyboard state even without viewport recovery',()=>{
+  const p=makePage(),name=p.field('firstName');
+  p.step('name');p.focus(name);p.resize(460);
+  assert.ok(p.attributes.has('data-entry-keyboard'));
+  p.step('face');
+  assert.ok(!p.attributes.has('data-entry-keyboard'));
+  p.resize(480);
+  assert.ok(!p.attributes.has('data-entry-keyboard'));
+  p.step('base');
+  assert.ok(!p.attributes.has('data-entry-keyboard'));
+});
+test('leaving a text input restores the action bar even if the viewport is still short',()=>{
+  const p=makePage(),phone=p.field('ownerPhone');
+  p.focus(phone);p.resize(460);
+  assert.ok(p.attributes.has('data-entry-keyboard'));
+  phone.blur();p.fire('focusout',phone);
+  assert.ok(!p.attributes.has('data-entry-keyboard'));
+});
