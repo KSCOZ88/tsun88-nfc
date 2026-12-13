@@ -245,6 +245,10 @@ def build_homepage(page):
     if not start_button:
         raise SystemExit("Homepage customization button is missing")
     page = replace_once(page, start_button[0], start_button[0] + "\n" + feedback)
+    # On a direct link, lay out the NFC books before measuring the card's position.
+    # Ordinary homepage visits still load the books on demand.
+    page = replace_once(page, "updateWaveButton();open();",
+                        "updateWaveButton();open();\n  if (tsunHomeEntry.hash === '#tsunCustomPetTagInfo') ensureProfileLibrary();")
     # The gate is hidden for the designer, payment flow and merchant tools.
     announcement = '<div class="ts-journey-announcement" id="tsunJourneyAnnouncement"'
     page = replace_once(page, announcement, CHAT_BUTTON + "\n  " + announcement)
