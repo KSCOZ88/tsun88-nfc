@@ -76,3 +76,26 @@
  .ts-policy-card h2{font-size:18px}
 }
 @media print{.ts-policy-language,.ts-policy-announcement{display:none}}
+
+.ts-policy-contact-grid [data-support-number] {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .025em;
+}
+.ts-contact-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ts-contact-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 7px 18px;
+  border-radius: 24px;
+  color: #234e62;
+  background: #dff2fb;
+  font-size: 15px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.ts-contact-actions [data-support-chat] { background: #087b51; color: white; }
+.ts-contact-actions a:hover { background: #cdebf8; }
+.ts-contact-actions [data-support-chat]:hover { background: #056842; color: white; }

@@ -3,7 +3,7 @@ from html import escape, unescape
 import json
 from pathlib import Path
 import re
-from whatsapp_support import CONTACT_LINK, PHONE_LINK
+from whatsapp_support import CHAT_URL, CONTACT_LINK, DISPLAY_NUMBER, CHAT_NUMBER, PHONE_LINK
 
 page = Path("index.html")
 source = page.read_text()
@@ -108,8 +108,8 @@ replace(
 # The opening CTA starts the name step even before the demo books load.
 def start_button(button_id):
     return (f'<button id="{button_id}" class="ts-tag-start" type="button" translate="no">'
-            '<span class="ts-start-en">Personalise your pet tag</span>'
-            '<span class="ts-start-zh" lang="zh-Hant">自訂寵物名牌</span>'
+            '<span class="ts-start-en">Start designing</span>'
+            '<span class="ts-start-zh" lang="zh-Hant">開始設計</span>'
             ' <span aria-hidden="true">→</span></button>')
 
 
@@ -124,6 +124,19 @@ def bilingual(english, traditional):
             f'<span class="ts-start-zh" lang="zh-Hant">{traditional}</span>')
 
 
+# Keep policy links in the footer, away from the carousel controls.
+intro_links = re.search(r'    <nav class="ts-policy-links ts-journey-policies".*?</nav>\n', source, re.S)
+assert intro_links
+replace(intro_links[0], "")
+replace("3D PRINTED · MADE FOR YOUR PET</p>", 'MADE JUST FOR YOUR PET</p>')
+replace('      <p class="ts-journey-eyebrow">EVERY LITTLE FRIEND HAS A STORY</p>\n', '')
+replace('<p class="ts-book-hint">点一下书本或旁边的空白，就会向下打开它的 NFC 档案。手机轻点即可。</p>',
+        '<p class="ts-book-hint" translate="no">' +
+        bilingual('Tap a book to preview the profile.', '輕觸書本，預覽檔案。') + '</p>')
+replace("const files=new Set(['shipping.html','returns.html','privacy.html','terms.html','contact.html']);",
+        "const files=new Set(['shipping.html','returns.html','privacy.html','terms.html','contact.html','audio-credits.html']);")
+
+
 def policy_link(path, english, traditional):
     return f'<a data-policy-link href="/{path}.html">{bilingual(english, traditional)}</a>'
 
@@ -134,50 +147,38 @@ def question(english, traditional, answer, translation):
 
 
 questions = [
-    ("How does the NFC tag work?",
-     "NFC 狗牌如何使用？",
-     "Simply tap the tag with a smartphone to open your pet’s digital profile. No app is required.",
-     "用手機輕觸狗牌即可開啟寵物數位檔案，無需下載任何應用程式。"),
+    ("Which phones can read the tag, and how?",
+     "哪些手機可以讀取狗牌？如何使用？",
+     "Most NFC-enabled smartphones can read the tag. Hold the phone near the tag and tap the notification to open the pet profile. No app is needed.",
+     "大部分支援 NFC 的智能手機都可以讀取狗牌。將手機靠近狗牌，再輕觸彈出的通知，即可開啟寵物檔案，無需下載應用程式。"),
     ("How accurate is the shared location?",
      "分享的位置準確嗎？",
      "The finder can choose to share their phone’s approximate location with you. Accuracy depends on their phone and surroundings. The tag does not provide real-time GPS tracking.",
      "位置由拾獲者自願分享，準確度視乎其手機及周圍環境而定。名牌不提供即時 GPS 追蹤功能。"),
-    ("Which phones are compatible?",
-     "哪些手機可以使用？",
-     "Most smartphones with NFC functionality currently on the market are compatible.<br>Just tap the tag with your phone — no app download is needed.",
-     "目前市場上大部分具備 NFC 功能的智慧型手機都可以使用。<br>只需用手機輕觸狗牌即可開啟檔案，無需下載任何應用程式。"),
     ("Can I update the contact information later?",
      "之後可以更新聯絡資訊嗎？",
      "Yes. Contact us to update your details.<br>We also offer an update package for just +HK$10, which covers free profile updates for up to 2 years.",
      "可以。請聯絡我們協助更新資料。<br>我們也提供更新套餐，只需加 HK$10，即可在兩年內免費更新檔案內容。"),
-    ("What is the size of the tag?",
-     "狗牌的尺寸是多少？",
-     "The tag measures 38 × 50 mm.",
-     "尺寸為 38 × 50 毫米。"),
-    ("Is this size too big for small dogs?",
-     "這個尺寸對小型犬來說會不會太大？",
-     "No. In fact, we recommend this size especially for small dogs.<br>If a small dog goes missing, a larger and more brightly coloured tag is much easier for people to notice and read from a distance. Based on our research and feedback, 38 × 50 mm is the most effective size for dogs of all breeds — it balances visibility and everyday comfort.",
-     "不會。事實上，我們特別推薦小型犬使用這個尺寸。<br>如果小型犬走失，較大且顏色鮮豔的狗牌更容易被路人從遠處注意到並看清楚資訊。根據我們的調查與客戶回饋，38 × 50 毫米是適合各種體型犬隻最有效的尺寸，兼顧可見性與日常配戴舒適度。"),
-    ("What material is it made of?",
-     "材質是什麼？",
-     "It is made from durable 3D-printed resin with an embedded NFC chip. The surface is smooth and water-resistant for daily use.",
-     "採用耐用的 3D 打印樹脂製成，內嵌 NFC 晶片。表面光滑並具備防潑水特性，適合日常使用。"),
+    ("How big is the tag? Will it suit a small dog?",
+     "狗牌有多大？適合小型犬嗎？",
+     "The tag measures 38 × 50 mm. For a small dog, try holding a piece of paper that size against their collar or harness to see how it fits.",
+     "狗牌尺寸為 38 × 50 毫米。小型犬也可以佩戴，建議先剪一張同樣大小的紙，放在項圈或胸背帶上比一比。"),
+    ("What is the tag made of? Can it get wet?",
+     "狗牌用甚麼材質？可以沾水嗎？",
+     "The tag is made of 3D-printed resin with an embedded NFC chip. It can handle splashes and light rain. Please remove it before swimming or prolonged contact with water.",
+     "狗牌以 3D 打印樹脂製成，內嵌 NFC 晶片，可防日常潑水和小雨。游泳或長時間接觸水前，請先取下狗牌。"),
     ("How long does production and shipping take?",
      "生產與配送需要多久？",
      "After payment and order details are confirmed, production takes about 1–3 days. Hong Kong delivery takes another 1–3 days after dispatch. Please allow about one week in total.",
      "確認付款及訂單資料後，製作約需 1–3 天。寄出後，香港配送另需約 1–3 天，整體預計約一星期。"),
-    ("Is the tag waterproof?",
-     "狗牌防水嗎？",
-     "The tag is water-resistant and suitable for daily outdoor activities and light rain. We recommend removing it for swimming or prolonged water exposure.",
-     "狗牌具備防潑水設計，適合日常戶外活動及輕微雨水。建議游泳或長時間接觸水時取下。"),
     ("What if I need to change the design after ordering?",
      "下單後可以修改設計嗎？",
      "Please contact us as soon as possible. Once production begins, changes may no longer be possible.",
      "請盡快與我們聯絡。一旦開始生產，可能無法再進行修改。"),
     ("Can I request a custom design?",
      "可以私人訂製嗎？",
-     "If your dog’s breed isn’t listed or you have another request, please get in touch early. You’ll find our email and WhatsApp under “Contact us” below.",
-     "如果找不到你家狗狗的犬種，或有其他訂製需求，請盡早與我們聯絡。電郵和 WhatsApp 都在下方的「聯絡我們」。"),
+     "If your dog’s breed isn’t listed or you have a special request, please contact us by email or WhatsApp before ordering.",
+     "如果找不到你家狗狗的犬種，或有其他訂製需求，請在下單前透過電郵或 WhatsApp 聯絡我們。"),
 ]
 story = [
     ("We love dogs deeply.", "我們很愛狗。"),
@@ -194,24 +195,39 @@ old_footer = re.search(r'<footer class="footer ts-policy-footer">.*?</footer>', 
 assert old_footer
 credits = re.search(r'<details class="tsun-sound-credits">.*?</details>', old_footer[0], re.S)
 assert credits
-footer = (
-    '<footer class="ts-home-help"><div class="ts-help-grid" translate="no"><details>'
-    '<summary><h2>' + bilingual('About Us', '關於 8TSUN8') + '</h2></summary>'
-    + ''.join('<p>' + bilingual(*pair) + '</p>' for pair in story)
-    + '</details><details><summary><h2>' + bilingual('Frequently Asked Questions', '常見問題') + '</h2></summary>'
-    + ''.join(question(*item) for item in questions)
-    + '</details><details class="ts-help-contact"><summary><h2>'
+faq = (
+    '<details><summary><h2>' + bilingual('Frequently Asked Questions', '常見問題') + '</h2></summary>'
+    + ''.join(question(*item) for item in questions) + '</details>'
+)
+about = (
+    '<details><summary><h2>' + bilingual('About Us', '關於 8TSUN8') + '</h2></summary>'
+    + ''.join('<p>' + bilingual(*pair) + '</p>' for pair in story) + '</details>'
+)
+contact = (
+    '<details class="ts-help-contact"><summary><h2>'
     + bilingual('Contact us', '聯絡我們') + '</h2></summary><p>'
     + bilingual('Email', '電郵') + ' <a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a></p><p>'
-    + f'WhatsApp {CONTACT_LINK}</p></details></div>'
-    + '<nav class="ts-help-legal" translate="no">'
-    + policy_link('shipping', 'Shipping', '配送政策')
-    + policy_link('returns', 'Refunds & cancellations', '退款與取消')
-    + policy_link('privacy', 'Privacy', '私隱政策')
-    + policy_link('terms', 'Terms', '服務條款') + '</nav>'
-    + credits[0]
-    + '<p class="ts-help-brand" translate="no">8TSUN8</p></footer>'
+    + f'WhatsApp {CONTACT_LINK}</p><p>'
+    + policy_link('contact', 'Order and returns help', '訂單及售後查詢') + '</p></details>'
 )
+
+
+def help_footer(contact_page=False):
+    # The contact page already displays all support channels.
+    panels = faq if contact_page else about + faq + contact
+    return (
+        '<footer class="ts-home-help"><div class="ts-help-grid" translate="no">'
+        + panels + '</div><nav class="ts-help-legal" translate="no">'
+        + policy_link('shipping', 'Shipping', '配送政策')
+        + policy_link('returns', 'Refunds & cancellations', '退款與取消')
+        + policy_link('privacy', 'Privacy', '私隱政策')
+        + policy_link('terms', 'Terms', '服務條款')
+        + policy_link('audio-credits', 'Audio credits', '音效來源') + '</nav>'
+        + '<p class="ts-help-brand" translate="no">8TSUN8</p></footer>'
+    )
+
+
+footer = help_footer()
 replace(old_footer[0], footer)
 replace(splash.group(), footer)
 # Use the same source key in the mobile toggle and both locale dictionaries.
@@ -337,11 +353,10 @@ footer.ts-home-help{background:#eff5f5;color:#23414c;border-top:1px solid #d2e1e
 .ts-home-help a{color:#245969;text-underline-offset:3px;font-size:14px}
 .ts-help-legal{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid #cbdcdf;margin-top:12px;padding-top:8px}
 .ts-help-legal a{font-size:12px;padding:4px 0}
-.ts-home-help>.tsun-sound-credits{max-width:1100px;margin:0 auto;border:0}
-.ts-home-help>.tsun-sound-credits>summary{margin:0;font-size:12px}
+.ts-help-grid>details:only-child{grid-column:1/-1}
 .ts-home-help .ts-help-brand{max-width:1100px;margin:8px auto 0;font-size:12px}
 .ts-home-help :is(a,summary):focus-visible{outline:2px solid #32788a;outline-offset:3px}
-@media(max-width:760px){footer.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:0}.ts-help-legal{gap:4px 10px}}
+@media(max-width:760px){footer.ts-home-help{padding:24px 18px max(18px,env(safe-area-inset-bottom))}.ts-help-grid{grid-template-columns:1fr;gap:0}.ts-help-legal{gap:4px 10px;padding-right:54px}}
 html:not(:lang(zh)) .ts-start-zh,html:lang(zh) .ts-start-en{display:none}
 </style></head>""")
 
@@ -483,44 +498,43 @@ page.write_text(source)
 # Standalone customer pages use the same markup and language styles as the shop.
 help_css = source[source.index('.ts-help-contact{'):source.index('</style>', source.index('.ts-help-contact{'))]
 
-# Public profiles select their language with the HTML lang attribute, without the shop's translator.
+# Keep the original source links, licences and attribution notes together.
 locale_data = json.loads(re.search(r'<script type="application/json" id="tsun-locale-data">(.*?)</script>', source, re.S)[1])
+credit_body = credits[0].split('</summary>', 1)[1].removesuffix('</details>')
 
 
-def profile_credit_text(match):
+def credit_text(match, lang):
     raw = match[0]
     key = unescape(raw.strip())
     if key == '：':
-        return bilingual(': ', '：')
-    if key not in locale_data['en']:
-        return raw
-    english = 'Audio credits' if key == '声音素材与署名' else locale_data['en'][key]
-    return raw.replace(raw.strip(), bilingual(escape(english), escape(locale_data['zh'].get(key, key))))
+        return ': ' if lang == 'en' else '：'
+    translated = locale_data[lang].get(key)
+    return raw if not translated else raw.replace(raw.strip(), escape(translated))
 
 
-profile_credits = re.sub(r'(?<=>)[^<>]+(?=<)', profile_credit_text, credits[0])
-profile_footer = footer.replace(credits[0], profile_credits)
+audio = Path('scripts/audio-credits.html').read_text(encoding='utf-8')
+for lang in ('en', 'zh'):
+    body = re.sub(r'(?<=>)[^<>]+(?=<)', lambda m: credit_text(m, lang), credit_body)
+    audio = audio.replace('<!-- credits-' + lang + ' -->', body)
+Path('audio-credits.html').write_text(audio, encoding='utf-8')
+
 for slug in ('shipping', 'returns', 'contact', 'privacy', 'terms', 'lucky88'):
     path = Path(slug + '.html')
     document = path.read_text()
     if slug == 'lucky88':
         # An embedded profile belongs to a host page that already has its own footer.
-        document = document.replace('</body>', profile_footer + '<script>if (window.self !== window.top) document.currentScript.previousElementSibling.hidden = true;</script></body>')
+        document = document.replace('</body>', footer + '<script>if (window.self !== window.top) document.currentScript.previousElementSibling.hidden = true;</script></body>')
     else:
-        document, count = re.subn(r'<footer>.*?</footer>', lambda _: footer, document, flags=re.S)
+        document, count = re.subn(r'<footer>.*?</footer>', lambda _: help_footer(contact_page=True) if slug == 'contact' else footer, document, flags=re.S)
         assert count == 1
-        # Sync the two customer service links only. Pet profile numbers are separate.
-        document, count = re.subn(r'<a data-support-phone href="tel:[^"]+">[^<]+</a>', PHONE_LINK, document)
+        # Sync only shop contact details, never pet profile numbers.
+        if slug == 'contact':
+            document = re.sub(r'(<strong data-support-number>)[^<]+', lambda m: m[1] + DISPLAY_NUMBER, document)
+            document = re.sub(r'data-support-chat href="[^"]+"', f'data-support-chat href="{CHAT_URL}"', document)
+            document, count = re.subn(r'data-support-phone href="[^"]+"', f'data-support-phone href="tel:+{CHAT_NUMBER}"', document)
+        else:
+            document, count = re.subn(r'<a data-support-phone href="tel:[^"]+">[^<]+</a>', PHONE_LINK, document)
         assert count == 2, f"Expected English and Chinese support phones in {path}"
     if slug == 'shipping':
         document = document.replace('These are separate stages.', 'Please allow about one week in total.').replace('製作與配送時間須分開計算。', '整體預計約一星期。')
-    if slug == 'contact':
-        for heading in ('Customer service phone', '客服電話'):
-            title = f'<h2>{heading}</h2>'
-            assert document.count(title) == 1
-            document = document.replace(title, f'<h2>WhatsApp</h2><p>{CONTACT_LINK}</p>' + title)
-        for column, heading in enumerate(('About 8TSUN8', '關於 8TSUN8')):
-            document, count = re.subn(f'(<h2>{heading}</h2>)<p>.*?</p>(?=</section>)',
-                lambda m: m[1] + ''.join('<p>' + pair[column] + '</p>' for pair in story), document, flags=re.S)
-            assert count == 1
     path.write_text(document.replace('</head>', '<style>' + help_css + '</style></head>'))

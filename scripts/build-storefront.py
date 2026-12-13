@@ -255,8 +255,6 @@ def build_homepage(page):
     paypal_panel = '<div class="payment-panel" id="paypalPaymentPanel"'
     chat_setup = Path("scripts/checkout-whatsapp.js").read_text(encoding="utf-8")
     page = replace_once(page, paypal_panel, PAYMENT_HELP + "\n<script>\n" + chat_setup + "</script>\n  " + paypal_panel)
-    page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
-                        '<span class="ts-start-en">Personalize your pet tag</span>')
     page = replace_once(page, "</head>", (
         ('<meta name="robots" content="noindex,nofollow">\n' if preview else '') +
         CHAT_STYLE + '\n' +

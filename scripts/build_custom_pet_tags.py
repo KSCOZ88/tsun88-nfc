@@ -31,11 +31,6 @@ COPY = {
         "frontCaption": "Front",
         "backCaption": "Back",
         "galleryNote": "Lucky in green and blue · Design preview",
-        "featuresHeading": "Make it theirs",
-        "features": [
-            ("Portrait and colours", "Choose a breed portrait and coat colour, then find a tag colour combination that suits your dog."),
-            ("Name and phone number", "Add your dog’s name and your contact number. Choose the style of each of the six included charms on the back."),
-        ],
         "nfcHeading": "NFC pet profile",
         "nfcFlow": "Tap the tag with an NFC-enabled phone → Open the profile → Contact the owner",
         "demoButton": "Try Lucky’s NFC profile",
@@ -46,7 +41,7 @@ COPY = {
         "demoContactHelp": "On a pet’s own profile, this button calls the owner.",
         "shipping": "Shipping",
         "shippingHeading": "Made to order, shipped to you",
-        "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details. Hong Kong standard shipping is free. Overseas shipping and transit times vary by destination.",
+        "shippingCopy": "Allow about 1–3 days for production once we confirm your payment and details. Overseas shipping and transit times vary by destination.",
         "returns": "Returns & cancellations",
         "returnsCopy": "You can request a cancellation before production starts. If your order arrives damaged or differs from the design you confirmed, contact us and we’ll help.",
         "contact": "Contact us",
@@ -71,11 +66,6 @@ COPY = {
         "frontCaption": "正面",
         "backCaption": "背面",
         "galleryNote": "Lucky 綠藍款 · 設計預覽",
-        "featuresHeading": "配搭出牠的專屬狗牌",
-        "features": [
-            ("頭像與配色", "挑選犬種頭像和毛色，再配搭適合牠的狗牌顏色。"),
-            ("名字與電話", "加上狗狗的名字和你的聯絡電話，背面已包括六個配飾，每個位置都可更換款式。"),
-        ],
         "nfcHeading": "NFC 寵物檔案",
         "nfcFlow": "用支援 NFC 的手機輕觸狗牌 → 開啟檔案 → 聯絡主人",
         "demoButton": "試看 Lucky 的 NFC 檔案",
@@ -86,7 +76,7 @@ COPY = {
         "demoContactHelp": "在寵物的正式檔案中，按這個按鈕就能致電主人。",
         "shipping": "配送政策",
         "shippingHeading": "按單製作，按地址配送",
-        "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作。香港標準配送免費，其他目的地的運費與送達時間因地區而異。",
+        "shippingCopy": "付款及所需資料確認後，預計約 1–3 天製作。其他目的地的運費與送達時間因地區而異。",
         "returns": "退款、退換與取消",
         "returnsCopy": "開始製作前可以申請取消。若收到的狗牌有損壞，或與你確認的設計不符，請聯絡我們處理。",
         "contact": "聯絡我們",
@@ -149,10 +139,6 @@ def build_page(locale, copy, preview):
     alternate_locale = next(item for item in URLS if item != locale)
     alternate_label = "English" if locale == "zh-Hant-HK" else "中文"
     alternate_og_locale = COPY[alternate_locale]["ogLocale"]
-    features = "\n".join(
-        f'<article class="feature"><h3>{escape(heading)}</h3><p>{escape(body)}</p></article>'
-        for heading, body in copy["features"]
-    )
     robots = '<meta name="robots" content="noindex, nofollow">' if preview else ""
     schema = json.dumps(product_schema(url, copy), ensure_ascii=False).replace("<", "\\u003c")
     language_query = f"lang={c['policyLocale']}"
@@ -174,7 +160,7 @@ def build_page(locale, copy, preview):
 <link rel="alternate" hreflang="zh-Hant-HK" href="{ORIGIN}{URLS['zh-Hant-HK']}">
 <link rel="alternate" hreflang="x-default" href="{ORIGIN}{URLS['en-HK']}">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/8tsun8-icon.png">
-<link rel="stylesheet" href="/assets/custom-pet-tags.css">
+<link rel="stylesheet" href="/assets/custom-pet-tags.css?v=nfc">
 {CHAT_STYLE}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="8TSUN8">
@@ -220,32 +206,28 @@ def build_page(locale, copy, preview):
       <p>{c['galleryNote']}</p>
     </div>
   </section>
-  <section class="details" aria-labelledby="features-title">
-    <h2 id="features-title">{c['featuresHeading']}</h2>
-    <div class="features">
-      {features}
-      <article class="feature">
-        <h3>{c['nfcHeading']}</h3>
-        <p>{c['nfcFlow']}</p>
-        <details class="nfc-demo">
-          <summary>{c['demoButton']}</summary>
-          <div class="nfc-demo-profile">
-            <p class="nfc-demo-label">{c['demoLabel']}</p>
-            <img src="{FRONT}" width="560" height="640" loading="lazy" alt="">
-            <h4>Lucky</h4>
-            <p>{c['demoBreed']}</p>
-            <p class="nfc-demo-message">{c['demoMessage']}</p>
-            <button type="button" disabled>{c['demoContact']}</button>
-            <p class="nfc-demo-hint">{c['demoContactHelp']}</p>
-          </div>
-        </details>
-      </article>
-    </div>
+  <div class="details">
+    <section class="feature" aria-labelledby="nfc-title">
+      <h2 id="nfc-title">{c['nfcHeading']}</h2>
+      <p>{c['nfcFlow']}</p>
+      <details class="nfc-demo">
+        <summary>{c['demoButton']}</summary>
+        <div class="nfc-demo-profile">
+          <p class="nfc-demo-label">{c['demoLabel']}</p>
+          <img src="{FRONT}" width="560" height="640" loading="lazy" alt="">
+          <h3>Lucky</h3>
+          <p>{c['demoBreed']}</p>
+          <p class="nfc-demo-message">{c['demoMessage']}</p>
+          <button type="button" disabled>{c['demoContact']}</button>
+          <p class="nfc-demo-hint">{c['demoContactHelp']}</p>
+        </div>
+      </details>
+    </section>
     <div class="info">
-      <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']}</p></article>
-      <article><h3>{c['returns']}</h3><p>{c['returnsCopy']}</p></article>
+      <article><h2>{c['shippingHeading']}</h2><p>{c['shippingCopy']}</p></article>
+      <article><h2>{c['returns']}</h2><p>{c['returnsCopy']}</p></article>
     </div>
-  </section>
+  </div>
 </main>
 <footer class="site-footer">
   <div class="shell">
