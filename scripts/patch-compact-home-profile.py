@@ -3,7 +3,7 @@ from html import escape, unescape
 import json
 from pathlib import Path
 import re
-from whatsapp_support import CONTACT_LINK
+from whatsapp_support import CONTACT_LINK, PHONE_LINK
 
 page = Path("index.html")
 source = page.read_text()
@@ -505,6 +505,9 @@ for slug in ('shipping', 'returns', 'contact', 'privacy', 'terms', 'lucky88'):
     else:
         document, count = re.subn(r'<footer>.*?</footer>', lambda _: footer, document, flags=re.S)
         assert count == 1
+        # Sync the two customer service links only. Pet profile numbers are separate.
+        document, count = re.subn(r'<a data-support-phone href="tel:[^"]+">[^<]+</a>', PHONE_LINK, document)
+        assert count == 2, f"Expected English and Chinese support phones in {path}"
     if slug == 'shipping':
         document = document.replace('These are separate stages.', 'Please allow about one week in total.').replace('製作與配送時間須分開計算。', '整體預計約一星期。')
     if slug == 'contact':

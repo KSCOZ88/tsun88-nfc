@@ -1,9 +1,10 @@
-"""One business chat destination for the shop, independent of pet owners' phones."""
+"""Shared shop contact details, independent of pet owners' phones."""
 
 DISPLAY_NUMBER = "+852 9511 4233"
 CHAT_NUMBER = "".join(c for c in DISPLAY_NUMBER if c.isdigit())
 CHAT_URL = "https://wa.me/" + CHAT_NUMBER
 CHAT_APP_URL = "whatsapp://send?phone=" + CHAT_NUMBER
+PHONE_LINK = f'<a href="tel:+{CHAT_NUMBER}">{DISPLAY_NUMBER}</a>'
 CONTACT_LINK = f'<a href="{CHAT_URL}" rel="noreferrer">{DISPLAY_NUMBER}</a>'
 CHAT_STYLE = '<link rel="stylesheet" href="/assets/whatsapp-support.css">'
 
