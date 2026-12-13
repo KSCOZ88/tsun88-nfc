@@ -29,9 +29,7 @@
   if (language === 'en' || language === 'zh-Hant') {
     window.TsunI18n.setLocale(language);
   }
-  if (query.get('design') === 'pet-tag') {
-    document.getElementById('tsunEnterBtn')?.click();
-  } else if (tsunHomeEntry.hash === '#tsunCustomPetTagInfo') {
+  if (!directTagDesign && tsunHomeEntry.hash === '#tsunCustomPetTagInfo') {
     window.addEventListener('load', () => {
       document.getElementById('tsunCustomPetTagInfo')?.scrollIntoView();
     }, {once: true});

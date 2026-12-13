@@ -245,10 +245,31 @@ def build_homepage(page):
     if not start_button:
         raise SystemExit("Homepage customization button is missing")
     page = replace_once(page, start_button[0], start_button[0] + "\n" + feedback)
-    # On a direct link, lay out the NFC books before measuring the card's position.
-    # Ordinary homepage visits still load the books on demand.
-    page = replace_once(page, "updateWaveButton();open();",
-                        "updateWaveButton();open();\n  if (tsunHomeEntry.hash === '#tsunCustomPetTagInfo') ensureProfileLibrary();")
+    # Route product links before either homepage can paint, even on a slow connection.
+    entry = "const tsunHomeEntry = new URL(location.href);"
+    page = replace_once(page, entry + "</script>", entry + """
+const directTagDesign = tsunHomeEntry.searchParams.get('design') === 'pet-tag';
+if (directTagDesign) document.documentElement.setAttribute('data-design-entry', '');
+</script>
+<style>html[data-design-entry] :is(#tsunEnterGate,#home){display:none!important}html[data-design-entry] #tsunEnterGate ~ .app{visibility:hidden}</style>""")
+    page = replace_once(page, 'tsun-home-metadata.js?v=20261206-custom-pet-tags',
+                        'tsun-home-metadata.js?v=direct-design-1')
+    page = replace_once(page, "if(!MERCHANT_ORDER_MODE&&!PROFILE_PREVIEW_MODE&&!RESUME_AIRWALLEX_ON_STARTUP&&!RESUME_STRIPE_ON_STARTUP&&!paymentCheckoutVisible())go('home');",
+                        """if(!MERCHANT_ORDER_MODE&&!PROFILE_PREVIEW_MODE&&!RESUME_AIRWALLEX_ON_STARTUP&&!RESUME_STRIPE_ON_STARTUP&&!paymentCheckoutVisible()){
+  if (directTagDesign) resetHomeCustomization();
+  go(directTagDesign ? 'name' : 'home');
+}""")
+    page = replace_once(page, "updateWaveButton();open();", """updateWaveButton();
+  if (directTagDesign) {
+    close();
+    const language = tsunHomeEntry.searchParams.get('lang');
+    if (language === 'en' || language === 'zh-Hant') TsunI18n.setLocale(language);
+    TsunI18n.prepare(app);
+    document.documentElement.removeAttribute('data-design-entry');
+  } else {
+    open();
+    if (tsunHomeEntry.hash === '#tsunCustomPetTagInfo') ensureProfileLibrary();
+  }""")
     # The gate is hidden for the designer, payment flow and merchant tools.
     announcement = '<div class="ts-journey-announcement" id="tsunJourneyAnnouncement"'
     page = replace_once(page, announcement, CHAT_BUTTON + "\n  " + announcement)
