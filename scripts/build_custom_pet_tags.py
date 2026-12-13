@@ -27,7 +27,7 @@ COPY = {
         "freeHongKongDelivery": "Free standard delivery in Hong Kong",
         "includedCharms": "Includes six customisable back charms.",
         "imageFront": "Front of the green and blue Lucky dog tag featuring a Chinese Village Dog portrait and the name Lucky",
-        "imageBack": "Back of the green and blue Lucky dog tag with six charms and a sample contact number",
+        "imageBack": "Back of Lucky’s green and blue tag with six charms and sample owner details, SIMON and 1234 5678",
         "frontCaption": "Front",
         "backCaption": "Back",
         "galleryNote": "Lucky in green and blue · Design preview",
@@ -67,7 +67,7 @@ COPY = {
         "freeHongKongDelivery": "香港標準配送免費",
         "includedCharms": "已包括六個可更換款式的背面配飾。",
         "imageFront": "Lucky 綠藍狗牌正面，印有中華田園犬頭像和 Lucky 的名字",
-        "imageBack": "Lucky 綠藍狗牌背面，顯示六個配飾與聯絡電話示例",
+        "imageBack": "Lucky 綠藍狗牌背面，六個配飾配上示例主人姓名 SIMON 及電話 1234 5678",
         "frontCaption": "正面",
         "backCaption": "背面",
         "galleryNote": "Lucky 綠藍款 · 設計預覽",
@@ -243,7 +243,7 @@ def build_page(locale, copy, preview):
     </div>
     <div class="info">
       <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']} <a href="{shipping_url}">{c['shipping']}</a></p></article>
-      <article><h3>{c['returns']}</h3><p>{c['returnsCopy']} <a href="{returns_url}">{c['returns']}</a></p></article>
+      <article><h3>{c['returns']}</h3><p>{c['returnsCopy']}</p></article>
     </div>
   </section>
 </main>
