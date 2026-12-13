@@ -3,6 +3,7 @@ from html import escape, unescape
 import json
 from pathlib import Path
 import re
+from whatsapp_support import CONTACT_LINK
 
 page = Path("index.html")
 source = page.read_text()
@@ -198,7 +199,7 @@ footer = (
     + '</details><details class="ts-help-contact"><summary><h2>'
     + bilingual('Contact us', '聯絡我們') + '</h2></summary><p>'
     + bilingual('Email', '電郵') + ' <a href="mailto:tsunlab888@gmail.com">tsunlab888@gmail.com</a></p><p>'
-    + 'WhatsApp <a href="https://wa.me/85295189171">+852 9518 9171</a></p></details></div>'
+    + f'WhatsApp {CONTACT_LINK}</p></details></div>'
     + '<nav class="ts-help-legal" translate="no">'
     + policy_link('shipping', 'Shipping', '配送政策')
     + policy_link('returns', 'Refunds & cancellations', '退款與取消')
@@ -507,6 +508,10 @@ for slug in ('shipping', 'returns', 'contact', 'privacy', 'terms', 'lucky88'):
     if slug == 'shipping':
         document = document.replace('These are separate stages.', 'Please allow about one week in total.').replace('製作與配送時間須分開計算。', '整體預計約一星期。')
     if slug == 'contact':
+        for heading in ('Customer service phone', '客服電話'):
+            title = f'<h2>{heading}</h2>'
+            assert document.count(title) == 1
+            document = document.replace(title, f'<h2>WhatsApp</h2><p>{CONTACT_LINK}</p>' + title)
         for column, heading in enumerate(('About 8TSUN8', '關於 8TSUN8')):
             document, count = re.subn(f'(<h2>{heading}</h2>)<p>.*?</p>(?=</section>)',
                 lambda m: m[1] + ''.join('<p>' + pair[column] + '</p>' for pair in story), document, flags=re.S)

@@ -3,6 +3,7 @@ from html import escape
 from pathlib import Path
 import json
 import os
+from whatsapp_support import CHAT_BUTTON, CHAT_STYLE
 
 ORIGIN = "https://www.8tsun8.com"
 URLS = {"en-HK": "/custom-pet-tags", "zh-Hant-HK": "/zh-hant/custom-pet-tags"}
@@ -174,6 +175,7 @@ def build_page(locale, copy, preview):
 <link rel="alternate" hreflang="x-default" href="{ORIGIN}{URLS['en-HK']}">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/8tsun8-icon.png">
 <link rel="stylesheet" href="/assets/custom-pet-tags.css">
+{CHAT_STYLE}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="8TSUN8">
 <meta property="og:title" content="{c['title']}">
@@ -255,6 +257,7 @@ def build_page(locale, copy, preview):
     </nav>
   </div>
 </footer>
+{CHAT_BUTTON}
 </body>
 </html>
 """

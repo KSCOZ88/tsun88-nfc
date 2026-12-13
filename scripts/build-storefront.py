@@ -9,6 +9,7 @@ import re
 import shutil
 
 from build_custom_pet_tags import build_product_pages
+from whatsapp_support import CHAT_BUTTON, CHAT_STYLE
 
 output = Path("dist")
 media = output / "assets" / "store-media"
@@ -244,10 +245,14 @@ def build_homepage(page):
     if not start_button:
         raise SystemExit("Homepage customization button is missing")
     page = replace_once(page, start_button[0], start_button[0] + "\n" + feedback)
+    # The gate is hidden for the designer, payment flow and merchant tools.
+    announcement = '<div class="ts-journey-announcement" id="tsunJourneyAnnouncement"'
+    page = replace_once(page, announcement, CHAT_BUTTON + "\n  " + announcement)
     page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
                         '<span class="ts-start-en">Personalize your pet tag</span>')
     page = replace_once(page, "</head>", (
         ('<meta name="robots" content="noindex,nofollow">\n' if preview else '') +
+        CHAT_STYLE + '\n' +
         '<link rel="stylesheet" href="/assets/tsun-home-feedback.css">\n'
         '<script defer src="/assets/feedback-history.js"></script>\n'
         '<script defer src="/assets/tsun-home-feedback.js"></script>\n</head>'

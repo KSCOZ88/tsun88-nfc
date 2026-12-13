@@ -1,0 +1,61 @@
+.ts-whatsapp-chat,
+.ts-whatsapp-chat:visited {
+  position: fixed;
+  z-index: 24;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 19px 0 14px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #087b51;
+  color: #fff;
+  box-shadow: 0 4px 16px #104d392b, 0 1px 3px #104d3924;
+  font: 750 15px/1.2 TsunNunito, system-ui, sans-serif;
+  white-space: nowrap;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ts-whatsapp-chat svg { flex: none; }
+.ts-whatsapp-chat:focus-visible { outline: 3px solid #164559; outline-offset: 4px; }
+@media (hover: hover) { .ts-whatsapp-chat:hover { background: #056842; } }
+.ts-whatsapp-chat:active { background: #065e41; }
+html:lang(zh) .ts-whatsapp-chat .wa-english,
+html:not(:lang(zh)) .ts-whatsapp-chat .wa-chinese { display: none; }
+.ts-whatsapp-chat .wa-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+
+/* Reserve the lower-right corner for chat, including when the carousel is paused. */
+#tsunEnterGate #tsunWaveToggle { right: max(204px, calc(180px + env(safe-area-inset-right))); }
+#tsunEnterGate .ts-journey-policies { max-width: calc(95% - 330px); }
+.site-footer .shell { padding-right: 184px; }
+@media (max-width: 960px) {
+  .ts-whatsapp-chat {
+    width: 48px; height: 48px; min-height: 48px; padding: 0;
+    bottom: max(9px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    background: #08935b;
+  }
+  .ts-whatsapp-chat svg { width: 30px; height: 30px; }
+  .ts-whatsapp-chat > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  #tsunEnterGate #tsunWaveToggle { right: max(66px, calc(54px + env(safe-area-inset-right))); }
+  #tsunEnterGate .ts-journey-policies { max-width: calc(95% - 185px); }
+  .site-footer .shell { padding-right: 60px; }
+}
+@media (max-width: 700px) {
+  #tsunEnterGate .ts-journey-policies {
+    left: 14px; bottom: 14px; gap: 2px 9px;
+    max-width: calc(100% - 186px - env(safe-area-inset-right));
+  }
+}
+@media (max-width: 374px) {
+  #tsunEnterGate .ts-journey-policies { bottom: 9px; gap: 2px 6px; line-height: 1.2; }
+}
+@media print { .ts-whatsapp-chat { display: none; } }
