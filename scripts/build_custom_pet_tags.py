@@ -242,7 +242,7 @@ def build_page(locale, copy, preview):
       </article>
     </div>
     <div class="info">
-      <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']} <a href="{shipping_url}">{c['shipping']}</a></p></article>
+      <article><h3>{c['shippingHeading']}</h3><p>{c['shippingCopy']}</p></article>
       <article><h3>{c['returns']}</h3><p>{c['returnsCopy']}</p></article>
     </div>
   </section>
