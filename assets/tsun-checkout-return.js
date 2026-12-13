@@ -63,7 +63,14 @@ async function restoreReturnedCheckout(orderId,provider){
   }catch{}
  }
  if(!order){
-  showCheckoutReturnNotice(checkoutReturnCopy('Your payment has not been confirmed. Open this order in the browser where you started checkout, or reload to retry.','尚未確認付款。請返回開始付款時使用的瀏覽器開啟此訂單，或重新整理再試。'),true);
+  // Use the storefront translation table so this notice follows language changes too.
+  showCheckoutReturnNotice('尚未確認付款。請返回開始付款時使用的瀏覽器開啟此訂單，或重新整理再試。',true);
+  // The payment panel is hidden when the returning browser has no order.
+  const help=document.getElementById('tsunPaymentHelp')?.cloneNode(true);
+  if(help){
+   help.removeAttribute('id');
+   document.getElementById('checkoutReturnNotice').append(help);
+  }
   window.scrollTo({top:0,behavior:'instant'});
   return null;
  }

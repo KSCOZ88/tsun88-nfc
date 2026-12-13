@@ -9,7 +9,7 @@ import re
 import shutil
 
 from build_custom_pet_tags import build_product_pages
-from whatsapp_support import CHAT_BUTTON, CHAT_STYLE
+from whatsapp_support import CHAT_BUTTON, CHAT_STYLE, PAYMENT_HELP
 
 output = Path("dist")
 media = output / "assets" / "store-media"
@@ -248,6 +248,8 @@ def build_homepage(page):
     # The gate is hidden for the designer, payment flow and merchant tools.
     announcement = '<div class="ts-journey-announcement" id="tsunJourneyAnnouncement"'
     page = replace_once(page, announcement, CHAT_BUTTON + "\n  " + announcement)
+    paypal_panel = '<div class="payment-panel" id="paypalPaymentPanel"'
+    page = replace_once(page, paypal_panel, PAYMENT_HELP + "\n  " + paypal_panel)
     page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
                         '<span class="ts-start-en">Personalize your pet tag</span>')
     page = replace_once(page, "</head>", (
@@ -287,6 +289,26 @@ if preview:
     )
     (output / "contact-preview.html").write_text(
         page.replace("</body>", contact_entry + "</body>"), encoding="utf-8"
+    )
+    # In-memory sample only. The preview host disables live payment sessions.
+    payment_entry = """<script>
+    window.addEventListener('load', async () => {
+      if (!location.hostname.endsWith('.vercel.app')) return;
+      TsunI18n.setLocale(new URLSearchParams(location.search).get('lang')==='en'?'en':'zh-Hant');
+      document.getElementById('tsunEnterBtn').click();
+      currentOrder={id:'TS-PREVIEW',items:[captureTagDesign()],pricingVersion:storefrontShipping.pricingVersion,
+        shippingDestination:'HK',shipName:'Demo',shipPhone:'00000000',shipAddress:'Preview, Hong Kong',shippingStreet:'Preview, Hong Kong'};
+      go('checkout');
+      renderPaymentOrder(currentOrder);
+      await document.fonts.ready;
+      requestAnimationFrame(()=>{
+        const help=document.getElementById('tsunPaymentHelp').getBoundingClientRect();
+        window.scrollTo({top:scrollY+help.bottom-innerHeight*0.76,behavior:'instant'});
+      });
+    }, {once:true});
+    </script>"""
+    (output / "payment-preview.html").write_text(
+        page.replace("</body>", payment_entry + "</body>"), encoding="utf-8"
     )
     (output / "responsive-preview.html").write_text("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">

@@ -57,6 +57,7 @@ function browser(order=draft(),options={}){
   querySelectorAll:()=>[],addEventListener(type,fn){const list=listeners.get('document:'+type)||[];list.push(fn);listeners.set('document:'+type,list);}};
  function add(tag,id,parent=body){const element=new Element(tag);element.id=id;parent.append(element);return element;}
  const checkout=add('section','checkout');checkout.className='active';
+ add('a','tsunPaymentHelp',checkout);
  const paypal=add('div','paypalPaymentPanel',checkout),stripe=add('div','stripePaymentPanel',checkout),airwallex=add('div','airwallexPaymentPanel',checkout);
  add('button','paypalPayBtn',paypal);add('button','stripePayBtn',stripe);add('button','airwallexPayBtn',airwallex);add('button','airwallexRecoverBtn',airwallex);
  const email=add('input','customerEmail',checkout);email.value=order.customerEmail;
@@ -100,6 +101,25 @@ function browser(order=draft(),options={}){
  return {context,document,requests,writes,notices,toasts,screens,redirects,counts,fileCalls,notifyCalls,button,method,continueButton,mailButton,
   async flush(){for(let i=0;i<8;i++)await Promise.resolve();}};
 }
+
+test('checkout help follows an unavailable inline wallet and returns below other payment methods',async()=>{
+ const h=browser(draft(),{choices:true});
+ const help=h.document.getElementById('tsunPaymentHelp');
+ const panel=h.document.getElementById('tsunSpecificPaymentMethods');
+ assert.equal(help.parentNode,panel.children[0]);
+ // No Stripe SDK exists in this mock. Loading a wallet fails without making a payment.
+ h.context.MERCHANT_ORDER_MODE=false;
+ for(const method of ['apple','google','card']){
+  await h.method(method).click();
+  await h.flush();
+  assert.ok(help.parentNode.classList.contains('tsun-wallet-area'));
+  assert.equal(help.closest('#tsunSpecificPaymentMethods'),panel);
+  await h.method('paypal').click();
+  assert.equal(help.parentNode,panel.children[0]);
+ }
+ assert.equal(h.requests.length,0);
+ assert.equal(h.redirects.length,0);
+});
 
 test('PayPal cancel return retires the existing order without capturing or creating a replacement',async()=>{
  const order=draft({paypalOrderId:'PAYPAL_OLD',paypalPaymentToken:'capability'});

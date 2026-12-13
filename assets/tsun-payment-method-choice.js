@@ -55,6 +55,7 @@
   const warning=el('small');warning.id='tsunMethodWarning';warning.setAttribute('role','status');warning.setAttribute('aria-live','polite');
   const continueButton=el('button','tsun-method-continue');continueButton.type='button';
   const foot=el('div','tsun-method-footnote');
+  const paymentHelp=document.getElementById('tsunPaymentHelp');
   const checkStripe=el('button','secondary tsun-method-recover');checkStripe.type='button';checkStripe.hidden=true;
   const checkPaypal=el('button','secondary tsun-method-recover');checkPaypal.type='button';checkPaypal.hidden=true;
   const editEmail=el('button','secondary tsun-method-recover');editEmail.type='button';editEmail.hidden=true;
@@ -439,6 +440,9 @@
     warmedWallet=true;void import('/assets/tsun-express-wallet.mjs?v=3').then(module=>module.preloadWallet()).catch(()=>{});
    }
    if(wallet&&!walletCurrent(wallet))discardWallet();
+   // A card or wallet opens inside the list, often a screen away from the footer.
+   const helpHost=wallet?walletArea:wrap;
+   if(paymentHelp&&paymentHelp.parentNode!==helpHost)helpHost.append(paymentHelp);
    continueButton.hidden=false;
    if(wallet){
     const row=nodes.find(node=>node.choice.id===selected)?.b;

@@ -24,8 +24,8 @@
 .ts-whatsapp-chat:focus-visible { outline: 3px solid #164559; outline-offset: 4px; }
 @media (hover: hover) { .ts-whatsapp-chat:hover { background: #056842; } }
 .ts-whatsapp-chat:active { background: #065e41; }
-html:lang(zh) .ts-whatsapp-chat .wa-english,
-html:not(:lang(zh)) .ts-whatsapp-chat .wa-chinese { display: none; }
+html:lang(zh) :is(.ts-whatsapp-chat, .ts-payment-help) .wa-english,
+html:not(:lang(zh)) :is(.ts-whatsapp-chat, .ts-payment-help) .wa-chinese { display: none; }
 .ts-whatsapp-chat .wa-sr {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
@@ -58,4 +58,35 @@ html:not(:lang(zh)) .ts-whatsapp-chat .wa-chinese { display: none; }
 @media (max-width: 374px) {
   #tsunEnterGate .ts-journey-policies { bottom: 9px; gap: 2px 6px; line-height: 1.2; }
 }
-@media print { .ts-whatsapp-chat { display: none; } }
+
+/* Inline help stays below the active payment controls, clear of bank forms and QR codes. */
+#checkout .ts-payment-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 10px 8px;
+  border: 1px solid #c6e5d7;
+  border-radius: 12px;
+  background: #eef9f3;
+  color: #305344;
+  font: 600 14px/1.4 TsunNunito, system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+}
+#checkout .ts-payment-help .wa-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #076c46;
+  font-weight: 800;
+}
+#checkout .ts-payment-help svg { width: 22px; height: 22px; flex: none; }
+#checkout .ts-payment-help:focus-visible { outline: 3px solid #164559; outline-offset: 3px; }
+#checkout .ts-payment-help:is(:hover, :active) { background: #e0f5e9; border-color: #399774; }
+@media print { .ts-whatsapp-chat, #checkout .ts-payment-help { display: none; } }
