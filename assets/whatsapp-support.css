@@ -24,10 +24,28 @@
 .ts-whatsapp-chat:focus-visible { outline: 3px solid #164559; outline-offset: 4px; }
 @media (hover: hover) { .ts-whatsapp-chat:hover { background: #056842; } }
 .ts-whatsapp-chat:active { background: #065e41; }
-html:lang(zh) :is(.ts-whatsapp-chat, .ts-payment-support) .wa-english,
-html:not(:lang(zh)) :is(.ts-whatsapp-chat, .ts-payment-support) .wa-chinese { display: none; }
+html:lang(zh) :is(.ts-whatsapp-chat, .ts-whatsapp-web, .ts-payment-support) .wa-english,
+html:not(:lang(zh)) :is(.ts-whatsapp-chat, .ts-whatsapp-web, .ts-payment-support) .wa-chinese { display: none; }
 .ts-whatsapp-chat .wa-sr {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.ts-whatsapp-web:not([hidden]) {
+  position: fixed;
+  z-index: 24;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 16px #104d392b;
+  color: #076c46;
+  font: 650 14px/1.4 TsunNunito, system-ui, sans-serif;
+  text-decoration: underline;
 }
 
 /* Reserve the lower-right corner for chat, including when the carousel is paused. */
@@ -102,4 +120,4 @@ html:not(:lang(zh)) :is(.ts-whatsapp-chat, .ts-payment-support) .wa-chinese { di
 #checkout .ts-payment-help svg { width: 22px; height: 22px; flex: none; }
 #checkout .ts-payment-help:focus-visible { outline: 3px solid #164559; outline-offset: 3px; }
 #checkout .ts-payment-help:is(:hover, :active) { background: #e0f5e9; border-color: #399774; }
-@media print { .ts-whatsapp-chat, #checkout .ts-payment-support { display: none; } }
+@media print { .ts-whatsapp-chat, .ts-whatsapp-web:not([hidden]), #checkout .ts-payment-support { display: none; } }

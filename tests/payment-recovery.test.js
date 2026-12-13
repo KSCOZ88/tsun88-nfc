@@ -102,7 +102,7 @@ function browser(order=draft(),options={}){
   async flush(){for(let i=0;i<8;i++)await Promise.resolve();}};
 }
 
-test('iOS payment help uses a native link and only exposes the web fallback on demand',()=>{
+test('iOS home and payment help use the same native link and separate web fallbacks',()=>{
  const source=readFileSync(join(__dirname,'../scripts/checkout-whatsapp.js'),'utf8');
  for(const [userAgent,platform,maxTouchPoints,ios] of [
   ['iPhone','iPhone',5,true],['Macintosh','MacIntel',5,true],
@@ -110,14 +110,30 @@ test('iOS payment help uses a native link and only exposes the web fallback on d
  ]){
   const web='https://wa.me/85295114233',app='whatsapp://send?phone=85295114233';
   const chat={href:web,target:'_blank',dataset:{appLink:app},removeAttribute(name){delete this[name];}};
+  const icon={},events={};
+  const home={href:web,contains:node=>node===icon,after(node){this.fallback=node;}};
+  const alternative={cloneNode(){return {href:web,hidden:true,setAttribute(k,v){this[k]=v;}};}};
+  const links={'#tsunPaymentHelp .ts-payment-help':chat,'#tsunEnterGate .ts-whatsapp-chat':home,
+   '#tsunPaymentHelp .ts-payment-web':alternative};
   let click;
   const checkout={addEventListener(type,callback){assert.equal(type,'click');click=callback;}};
-  vm.runInNewContext(source,{navigator:{userAgent,platform,maxTouchPoints},document:{
-   querySelector:()=>chat,getElementById:id=>id==='checkout'?checkout:null
-  }});
+  const document={querySelector:selector=>links[selector],getElementById:id=>id==='checkout'?checkout:null,
+   addEventListener(type,callback){events[type]=callback;}};
+  vm.runInNewContext(source,{navigator:{userAgent,platform,maxTouchPoints},document});
   assert.equal(chat.href,ios?app:web);
+  assert.equal(home.href,ios?app:web);
   assert.equal(chat.target,ios?undefined:'_blank');
-  if(!ios){assert.equal(click,undefined);continue;}
+  if(!ios){assert.equal(click,undefined);assert.equal(home.fallback,undefined);continue;}
+  assert.equal(home.fallback.href,web);
+  assert.equal(home.fallback.hidden,true);
+  events.click({target:icon});
+  assert.equal(home.fallback.hidden,false);
+  events.click({target:{}});
+  assert.equal(home.fallback.hidden,true);
+  events.click({target:icon});
+  document.hidden=true;
+  events.visibilitychange();
+  assert.equal(home.fallback.hidden,true);
   // The event may originate from a nested icon in the cloned return notice.
   const fallback={hidden:true};
   click({target:{closest:()=>null}});
