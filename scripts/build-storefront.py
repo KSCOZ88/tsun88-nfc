@@ -9,7 +9,7 @@ import re
 import shutil
 
 from build_custom_pet_tags import build_product_pages
-from whatsapp_support import CHAT_BUTTON, CHAT_STYLE, PAYMENT_HELP
+from whatsapp_support import CHAT_APP_URL, CHAT_BUTTON, CHAT_STYLE, PAYMENT_HELP
 
 output = Path("dist")
 media = output / "assets" / "store-media"
@@ -249,7 +249,8 @@ def build_homepage(page):
     announcement = '<div class="ts-journey-announcement" id="tsunJourneyAnnouncement"'
     page = replace_once(page, announcement, CHAT_BUTTON + "\n  " + announcement)
     paypal_panel = '<div class="payment-panel" id="paypalPaymentPanel"'
-    page = replace_once(page, paypal_panel, PAYMENT_HELP + "\n  " + paypal_panel)
+    chat_setup = Path("scripts/checkout-whatsapp.js").read_text(encoding="utf-8")
+    page = replace_once(page, paypal_panel, PAYMENT_HELP + "\n<script>\n" + chat_setup + "</script>\n  " + paypal_panel)
     page = page.replace('<span class="ts-start-en">Personalise your pet tag</span>',
                         '<span class="ts-start-en">Personalize your pet tag</span>')
     page = replace_once(page, "</head>", (
@@ -294,7 +295,7 @@ if preview:
     payment_entry = """<script>
     window.addEventListener('load', async () => {
       if (!location.hostname.endsWith('.vercel.app')) return;
-      TsunI18n.setLocale(new URLSearchParams(location.search).get('lang')==='en'?'en':'zh-Hant');
+      TsunI18n.setLocale(tsunHomeEntry.searchParams.get('lang')==='zh-Hant'?'zh-Hant':'en');
       document.getElementById('tsunEnterBtn').click();
       currentOrder={id:'TS-PREVIEW',items:[captureTagDesign()],pricingVersion:storefrontShipping.pricingVersion,
         shippingDestination:'HK',shipName:'Demo',shipPhone:'00000000',shipAddress:'Preview, Hong Kong',shippingStreet:'Preview, Hong Kong'};
@@ -307,8 +308,11 @@ if preview:
       });
     }, {once:true});
     </script>"""
-    (output / "payment-preview.html").write_text(
-        page.replace("</body>", payment_entry + "</body>"), encoding="utf-8"
+    checkout_preview = page.replace("</body>", payment_entry + "</body>")
+    (output / "payment-preview.html").write_text(checkout_preview, encoding="utf-8")
+    # Compare the standard same-tab iOS Universal Link on a physical phone.
+    (output / "payment-universal-preview.html").write_text(
+        replace_once(checkout_preview, f' data-app-link="{CHAT_APP_URL}"', ''), encoding="utf-8"
     )
     (output / "responsive-preview.html").write_text("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">

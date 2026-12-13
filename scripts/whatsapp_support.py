@@ -1,7 +1,9 @@
 """One business chat destination for the shop, independent of pet owners' phones."""
 
 DISPLAY_NUMBER = "+852 9511 4233"
-CHAT_URL = "https://wa.me/" + "".join(c for c in DISPLAY_NUMBER if c.isdigit())
+CHAT_NUMBER = "".join(c for c in DISPLAY_NUMBER if c.isdigit())
+CHAT_URL = "https://wa.me/" + CHAT_NUMBER
+CHAT_APP_URL = "whatsapp://send?phone=" + CHAT_NUMBER
 CONTACT_LINK = f'<a href="{CHAT_URL}" rel="noreferrer">{DISPLAY_NUMBER}</a>'
 CHAT_STYLE = '<link rel="stylesheet" href="/assets/whatsapp-support.css">'
 
@@ -18,12 +20,18 @@ CHAT_BUTTON = f"""<a class="ts-whatsapp-chat" href="{CHAT_URL}" rel="noreferrer"
   <span class="wa-chinese" lang="zh-Hant">WhatsApp 客服</span>
 </a>"""
 
-# Keep the checkout tab open and never forward its URL or order information.
-PAYMENT_HELP = f"""<a id="tsunPaymentHelp" class="ts-payment-help" href="{CHAT_URL}" target="_blank" rel="noopener noreferrer" translate="no">
+# Move both links together when the selected payment method changes.
+PAYMENT_HELP = f"""<span id="tsunPaymentHelp" class="ts-payment-support" translate="no">
+<a class="ts-payment-help" href="{CHAT_URL}" data-app-link="{CHAT_APP_URL}" target="_blank" rel="noopener noreferrer">
   <span class="wa-english" lang="en">Need help paying?</span>
   <span class="wa-chinese" lang="zh-Hant">付款遇到問題？</span>
   <span class="wa-contact">{CHAT_ICON}
     <span class="wa-english" lang="en">Chat on WhatsApp</span>
     <span class="wa-chinese" lang="zh-Hant">WhatsApp 客服</span>
   </span>
-</a>"""
+</a>
+<a class="ts-payment-web" href="{CHAT_URL}" target="_blank" rel="noopener noreferrer" hidden>
+  <span class="wa-english" lang="en">App didn’t open? Try the web link</span>
+  <span class="wa-chinese" lang="zh-Hant">App 沒有開啟？改用網頁連結</span>
+</a>
+</span>"""

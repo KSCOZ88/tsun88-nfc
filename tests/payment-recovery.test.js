@@ -57,7 +57,7 @@ function browser(order=draft(),options={}){
   querySelectorAll:()=>[],addEventListener(type,fn){const list=listeners.get('document:'+type)||[];list.push(fn);listeners.set('document:'+type,list);}};
  function add(tag,id,parent=body){const element=new Element(tag);element.id=id;parent.append(element);return element;}
  const checkout=add('section','checkout');checkout.className='active';
- add('a','tsunPaymentHelp',checkout);
+ add('span','tsunPaymentHelp',checkout);
  const paypal=add('div','paypalPaymentPanel',checkout),stripe=add('div','stripePaymentPanel',checkout),airwallex=add('div','airwallexPaymentPanel',checkout);
  add('button','paypalPayBtn',paypal);add('button','stripePayBtn',stripe);add('button','airwallexPayBtn',airwallex);add('button','airwallexRecoverBtn',airwallex);
  const email=add('input','customerEmail',checkout);email.value=order.customerEmail;
@@ -101,6 +101,31 @@ function browser(order=draft(),options={}){
  return {context,document,requests,writes,notices,toasts,screens,redirects,counts,fileCalls,notifyCalls,button,method,continueButton,mailButton,
   async flush(){for(let i=0;i<8;i++)await Promise.resolve();}};
 }
+
+test('iOS payment help uses a native link and only exposes the web fallback on demand',()=>{
+ const source=readFileSync(join(__dirname,'../scripts/checkout-whatsapp.js'),'utf8');
+ for(const [userAgent,platform,maxTouchPoints,ios] of [
+  ['iPhone','iPhone',5,true],['Macintosh','MacIntel',5,true],
+  ['Macintosh','MacIntel',0,false],['Android','Linux',5,false]
+ ]){
+  const web='https://wa.me/85295114233',app='whatsapp://send?phone=85295114233';
+  const chat={href:web,target:'_blank',dataset:{appLink:app},removeAttribute(name){delete this[name];}};
+  let click;
+  const checkout={addEventListener(type,callback){assert.equal(type,'click');click=callback;}};
+  vm.runInNewContext(source,{navigator:{userAgent,platform,maxTouchPoints},document:{
+   querySelector:()=>chat,getElementById:id=>id==='checkout'?checkout:null
+  }});
+  assert.equal(chat.href,ios?app:web);
+  assert.equal(chat.target,ios?undefined:'_blank');
+  if(!ios){assert.equal(click,undefined);continue;}
+  // The event may originate from a nested icon in the cloned return notice.
+  const fallback={hidden:true};
+  click({target:{closest:()=>null}});
+  assert.equal(fallback.hidden,true);
+  click({target:{closest:()=>({parentElement:{querySelector:()=>fallback}})}});
+  assert.equal(fallback.hidden,false);
+ }
+});
 
 test('checkout help follows an unavailable inline wallet and returns below other payment methods',async()=>{
  const h=browser(draft(),{choices:true});
