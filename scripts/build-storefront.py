@@ -81,6 +81,34 @@ def install_breed_voices(html):
         raise SystemExit("Each breed needs distinct non-silent PCM")
     data = json.dumps(voices, ensure_ascii=False, separators=(",", ":"))
     html = html[:start] + data + html[start + length:]
+    # Keep bilingual disclosures in the preview, outside exported tag artwork.
+    kinds = {key: v["kind"] for key, v in voices.items()}
+    html = replace_once(html, 'function renderVisibleBoard(el,side){', """
+const barkKinds = """ + json.dumps(kinds) + """;
+function renderVisibleBoard(el,side){
+  if(el?.id==='builderPreview'){
+    const note=document.getElementById('barkNotice');
+    const key=state.selectedBreedKey;
+    const kind=side==='front' && portraitChosen && barkKinds[key];
+    if(note){
+      const simulated=kind==='stylized', family=kind==='family-recording';
+      note.hidden=!(simulated||family);
+      const collie=key==='rough-collie';
+      note.firstElementChild.textContent=simulated?'Simulated bark':collie?'Collie recording':'Schnauzer recording';
+      note.lastElementChild.textContent=simulated?'模擬叫聲':collie?'柯利犬錄音':'雪納瑞錄音';
+    }
+  }""")
+    html = replace_once(html, '<div class="stage-box"><div id="decorScene"',
+        '<span id="barkNotice" role="status" hidden><span lang="en"></span><span lang="zh-Hant"></span></span>'
+        '<div class="stage-box"><div id="decorScene"')
+    html = replace_once(html, "</head>", """<style>
+#barkNotice{display:block;color:#365f70;font-size:13px;font-weight:700;margin:6px 0}
+#barkNotice[hidden],html:lang(en) #barkNotice [lang="zh-Hant"],html:lang(zh) #barkNotice [lang="en"]{display:none}
+@media(max-width:760px){
+ #barkNotice{grid-column:2;grid-row:2;align-self:center;font-size:12px;margin:0}
+ #customize.mobile-preview-expanded #barkNotice{grid-column:1/3;grid-row:3;text-align:center}
+}
+</style></head>""")
     html = replace_once(html, "const voice=voices[name]||voices.Labo;", "const voice=voices[name];")
     html = replace_once(html, "state.selectedBreedKey||'native-medium',start", "state.selectedBreedKey,start")
     return replace_once(html,
