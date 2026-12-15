@@ -439,3 +439,111 @@ if preview:
 <iframe id="store" title="8TSUN8 mobile preview" src="/"></iframe>
 <script>document.getElementById('width').addEventListener('change',event=>{document.getElementById('store').style.width=event.target.value+'px';});</script>
 </body></html>""", encoding="utf-8")
+
+if preview:
+    tour = r"""<style>
+.lt-en,html[lang=en] .lt-zh{display:none!important}html[lang=en] .lt-en{display:inline!important}
+.lt-row{display:flex;justify-content:center;gap:clamp(6px,3vw,26px);margin:13px auto 6px;pointer-events:auto}
+.lt-row button,#lt-demo button{font:inherit;color:inherit;background:none;padding:0;border:0;cursor:pointer}
+.lt-row button{font-size:clamp(10px,2.85vw,13px);font-weight:650;min-width:50px}
+.lt-row svg,#lt-demo svg{display:block;width:24px;height:24px;margin:0 auto 5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lt-row svg{box-sizing:content-box;padding:7px;border-radius:14px;background:#dcf3ed;color:#176756}
+.lt-row button:nth-child(2) svg{background:#ffedda;color:#9b522e}.lt-row button:nth-child(3) svg{background:#dcedff;color:#21577e}.lt-row button:last-child svg{background:#ffe2ec;color:#ad4969}
+#lt-demo{padding:48px 14px 24px;color:#203f4d;text-align:center;max-width:960px;margin:auto;scroll-margin-top:70px}
+#lt-demo h2{font-size:clamp(23px,4vw,36px);letter-spacing:-.035em;margin:8px auto 18px;line-height:1.24}
+#lt-demo small{font-size:10px;letter-spacing:2px;font-weight:750;color:#40736e}
+.lt-show{background:radial-gradient(circle at 50% 38%,#fff9dc 0 18%,transparent 18.2%),linear-gradient(145deg,#dff4f2,#ddedf9);border-radius:28px;padding:22px 6px 18px;position:relative}
+.lt-phone{width:194px;height:248px;background:white;border:5px solid #234353;border-radius:27px;box-shadow:0 13px 24px #29527625;margin:auto;padding:10px;position:relative;overflow:hidden}
+.lt-phone:before{content:'';display:block;width:48px;height:5px;border-radius:6px;background:#234353;margin:0 auto 8px}
+#lt-demo .lt-phone svg{width:60px;height:60px;margin:6px auto}
+#lt-demo .lt-chip{display:block;font-size:12px;background:#224859;color:white;padding:9px 2px;border-radius:20px;margin:6px auto;font-weight:650}
+#lt-demo .lt-chip.loc{background:#d3f3e6;color:#155f52}
+.lt-screen{font-size:13px;line-height:1.45}.lt-screen strong{font-size:18px;display:block}
+.lt-map{height:100px;border-radius:15px;background:linear-gradient(33deg,transparent 45%,white 46% 50%,transparent 51%),linear-gradient(112deg,#c5e8d4 30%,white 31% 35%,#f5ebcf 36% 70%,#addbed 71%);padding:12px;color:#d14b54}
+.lt-step{margin:19px auto 4px;font-weight:750;font-size:16px}.lt-note{font-size:13px;line-height:1.5;margin:0 auto;max-width:440px;min-height:40px}
+#lt-demo .lt-pause{position:absolute;right:11px;top:13px;background:#ffffffd9;border-radius:50%;width:38px;height:38px;font-size:15px}
+#lt-demo .lt-dots button{padding:10px 3px} .lt-dots button:before{content:'';display:block;border-radius:5px;background:#b0cdda;height:5px;width:25px}.lt-dots button[aria-current=true]:before{background:#24495a}
+.lt-mails{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto}
+.lt-mails article{padding:20px;text-align:left;background:#f1f7fb;border-radius:20px;font-size:14px;line-height:1.55}
+.lt-mails article+article{background:#eaf7f0}.lt-mails b{display:block;margin:9px auto 4px;font-size:17px}
+#lt-demo .lt-mails svg{display:inline-block;vertical-align:middle;margin:0 7px 0 0}
+.lt-fine{font-size:12px;color:#536e79;line-height:1.6;max-width:590px;margin:15px auto}
+@media(max-width:640px){.lt-mails{grid-template-columns:1fr}.lt-row{margin-top:9px}.lt-row svg{width:20px;height:20px;padding:6px}}
+@media(max-width:700px),(pointer:coarse) and (max-height:550px){
+#confirm #tagFinale{min-height:0!important;height:var(--lt-height,calc(100dvh - 152px))!important;overflow:hidden}
+#confirm #tagFinale .finale-heading{top:5%}
+#confirm #tagFinale .finale-bottom{bottom:3%}
+#confirm #tagFinale.is-open .finale-stage{inset:0!important}
+#confirm #tagFinale.is-open .finale-object{top:var(--lt-center,53%)!important;left:50%!important;width:var(--lt-size,36cqw)!important;margin-left:calc(var(--lt-size,36cqw)*-.5)!important;margin-top:calc(var(--lt-size,36cqw)*-.57)!important}
+#confirm #tagFinale .finale-facts{inset:28% 12px 21%}
+#confirm #tagFinale:not(.is-open) .finale-stage{inset:20% 0 14%}
+#confirm #tagFinale:not(.is-open) .finale-object{top:50%}
+#confirm #tagFinale .finale-face-label{text-shadow:0 1px 4px #173944;font-size:clamp(9px,2.7vw,12px)}
+#confirm #tagFinale.lt-short .finale-heading>span,#confirm #tagFinale.lt-short .finale-heading p,#confirm #tagFinale.lt-short .finale-bottom p{display:none}
+#confirm #tagFinale.lt-short .finale-heading h2{margin:0;font-size:24px}
+#confirm #tagFinale.lt-short .finale-facts{inset:19% 6px 18%}
+}
+@keyframes lt-rise{from{opacity:.25;transform:translateY(9px)}}@keyframes lt-tap{from{transform:translateY(22px) rotate(-10deg)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){.lt-screen{animation:lt-rise .32s ease-out}.lt-tap{animation:lt-tap 1s ease-out}}
+</style>
+<script>
+(()=>{
+const q=s=>document.querySelector(s),bi=(z,e)=>'<span class="lt-zh">'+z+'</span><span class="lt-en">'+e+'</span>';
+const tag=q('#tagFinale'),review=q('#confirm');
+function fit(){
+ if(!tag?.offsetWidth)return;
+ const box=tag.getBoundingClientRect(),v=window.visualViewport,bar=q('#confirm .review-next-actions'),bottom=bar&&getComputedStyle(bar).position==='fixed'?bar.getBoundingClientRect().top:innerHeight;
+ const height=Math.max(325,Math.floor(Math.min(bottom,(v?.height||innerHeight)+(v?.offsetTop||0))-Math.max(0,box.top)-6));
+ tag.style.setProperty('--lt-height',height+'px');tag.classList.toggle('lt-short',height<465);
+ const head=tag.querySelector('.finale-heading').getBoundingClientRect().bottom-box.top+10;
+ const foot=Math.min(height-78,tag.querySelector('.finale-bottom').getBoundingClientRect().top-box.top-14);
+ const size=Math.max(82,Math.min(185,box.width*.37,(foot-head-29)/1.14));
+ const center=Math.max(head+size*.57,Math.min(height*.52,foot-size*.57-28));
+ tag.style.setProperty('--lt-size',size+'px');tag.style.setProperty('--lt-center',center+'px');
+}
+let raf;function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(fit)}
+for(const el of [tag,review])if(el)new MutationObserver(schedule).observe(el,{attributes:true,attributeFilter:['class']});
+window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});document.fonts.ready.then(schedule);
+const paths=['M5 2h10v20H5z M9 19h2 M18 7q4 5 0 10 M21 4q6 8 0 16','M4 3h16v18H4z M9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M7 18q5-8 10 0','M6 2l4 5-3 3q2 5 7 7l3-3 5 4-2 4Q5 21 2 5z','M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13 M9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0','M2 5h20v14H2z M2 5l10 8L22 5'];
+const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>';
+const dog='<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="39" fill="#fff1d0" stroke="none"/><path fill="#df964b" d="M14 39L9 9 32 20Q40 17 48 20L71 9 66 39Q72 69 40 70Q8 69 14 39Z"/><ellipse cx="40" cy="53" rx="18" ry="13" fill="#fff8e5" stroke="none"/><path d="M26 37v3M54 37v3M35 47h10l-5 5Z" stroke-width="4"/><path d="M40 52q-3 7-9 4M40 52q3 7 9 4"/></svg>';
+const labels=[bi('NFC 輕碰','NFC tap'),bi('寵物檔案','Pet profile'),bi('一鍵致電','Call owner'),bi('分享位置','Share location')];
+const row=document.createElement('div');row.className='lt-row';row.translate=false;row.innerHTML=labels.map((l,i)=>'<button type="button">'+icon(i)+l+'</button>').join('');
+const desc=q('.ts-journey-description');if(desc){desc.translate=false;desc.innerHTML=bi('手機輕碰狗牌，給牠多一個回家的辦法。','One tap. One more way home.');desc.after(row)}else q('#tsunEnterBtn')?.before(row);
+const demo=document.createElement('section');demo.id='lt-demo';demo.translate=false;
+const call='<span class="lt-chip">'+bi('致電主人','Call owner')+'</span>',loc='<span class="lt-chip loc">'+bi('分享位置給主人','Share location')+'</span>';
+const map='<div class="lt-map">'+icon(3)+'</div>';
+const steps=[
+['<div class="lt-tap">'+dog+'<strong>LUCKY</strong>'+icon(0)+'</div>8TSUN8 · NFC',bi('用手機輕碰狗牌','Tap the tag'),bi('將支援 NFC 的手機靠近狗牌背面。','Hold an NFC-enabled phone near the back of the tag.')],
+[icon(0)+'<strong>8TSUN8</strong><br>www.8tsun8.com<span class="lt-chip">'+bi('開啟連結','Open link')+'</span>',bi('點一下手機通知','Open the notification'),bi('點開連結，即可查看 Lucky 的檔案。','Follow the link to see Lucky’s profile.')],
+[dog+'<strong>Lucky</strong>'+bi('中華田園犬','Chinese Village Dog')+'<br><br>'+icon(4),bi('認識 Lucky','Meet Lucky'),bi('檔案開啟後，主人會收到第一封電郵。','Opening the profile sends the owner an email.')],
+[dog+'<strong>Lucky</strong>'+call+loc,bi('一鍵致電主人','Call the owner'),bi('直接打電話，或選擇分享所在位置。','Call directly or choose to share your location.')],
+[map+loc+bi('允許分享手機位置','Allow location access'),bi('自願分享大概位置','Choose to share a location'),bi('拾獲者同意後，才會分享手機的大概位置。','The finder’s approximate phone location is shared only with permission.')],
+['<strong>8TSUN8</strong>'+bi('收到位置通知','Location received')+map+'14:32 · ± 35 m',bi('主人收到地圖連結','The owner gets a map link'),bi('第二封電郵附有時間及估計誤差。','The second email includes the time and estimated accuracy.')]];
+demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了 Lucky…','If someone finds Lucky…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了 Lucky 的檔案','Someone viewed Lucky’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
+q('.ts-journey-opening').after(demo);
+let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
+const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
+function draw(n){i=n;clearTimeout(timer);q('.lt-phone').innerHTML='<div class="lt-screen">'+steps[i][0]+'</div>';q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2];dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%6),2000)}
+pause.onclick=()=>{paused=!paused;draw(i)};dots.forEach((b,j)=>b.onclick=()=>{paused=true;draw(j)});
+[...row.children].forEach((b,j)=>b.onclick=()=>{demo.scrollIntoView({block:'start'});draw([0,2,3,4][j])});
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.25}).observe(q('.lt-show'));document.addEventListener('visibilitychange',()=>draw(i));draw(0);
+})();
+</script>"""
+    trial = page.replace("</body>",tour+"</body>")
+    (output / "index.html").write_text(trial, encoding="utf-8")
+    sample = """<script>
+window.addEventListener('load',()=>{
+ TsunI18n.setLocale('zh-Hant');
+ document.getElementById('tsunEnterBtn').click();
+ Object.assign(state,{petName:'Lucky',ownerName:'Simon',ownerPhone:'12345678'});
+ go('confirm');
+ function expand(){
+ const card=document.getElementById('tagFinale');
+ if(!card.classList.contains('is-open'))document.getElementById('finaleStage').click();
+ }
+ setTimeout(expand,450);
+ setTimeout(expand,4900);
+},{once:true});
+</script>"""
+    (output / "tag-preview.html").write_text(trial.replace("</body>",sample+"</body>"),encoding="utf-8")
