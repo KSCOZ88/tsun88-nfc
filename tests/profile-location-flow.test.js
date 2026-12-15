@@ -83,7 +83,7 @@ test('denied, unavailable and timeout are distinct, actionable, and never send c
     assert.equal(app.locationRequests().length,0);
     assert.equal(app.saved().shared,undefined);
     if(scenario.code===3) assert.equal(helpOf(app),undefined);
-    else {assert.equal(helpOf(app).open,false);assert.equal(helpOf(app).hidden,false);}
+    else {assert.notEqual(helpOf(app).tagName,'details');assert.equal(helpOf(app).hidden,false);}
     app.button.onclick();
     assert.equal(app.geo.length,2,'a visitor can retry after changing browser permissions');
     if(helpOf(app)) assert.equal(helpOf(app).hidden,true,'settings help gets out of the way while retrying');
@@ -283,41 +283,42 @@ test('a visible share action cannot send a location when the owner is unavailabl
   assert.equal(app.saved().shared,undefined);
 });
 
-test('iPhone Chrome failure keeps one short sentence and a collapsed setting hint in both languages',async()=>{
+test('iPhone Chrome failure immediately shows short authorization steps in both languages',async()=>{
   for(const language of ['en','zh-Hant']) {
     const app=setup({language,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 CriOS/143.0.7499.101 Mobile/15E148 Safari/604.1'});
     await tick();app.button.onclick();app.geo[0].error({code:1});
-    const help=helpOf(app),nodes=descendants(help),hint=nodes.find(node=>node.tagName==='div');
+    const help=helpOf(app),nodes=descendants(help),hint=help;
     assert.equal(help.dataset.device,'ios-chrome');
-    assert.equal(help.open,false,'help must not expand on an error');
+    assert.notEqual(help.tagName,'details','authorization steps must not require another tap to reveal');
     assert.equal(help.hidden,false);
-    assert.equal(nodes.find(node=>node.tagName==='summary').textContent,language==='en'?'How to enable location':'如何開啟定位');
     assert.match(hint.textContent,/Chrome/);
     assert.match(hint.textContent,language==='en'?/Location Services: On/:/定位服務：開啟/);
     assert.match(hint.textContent,language==='en'?/While Using the App/:/使用 App 期間/);
-    assert.ok(hint.textContent.length<(language==='en'?160:80),'the expanded hint stays compact');
+    assert.match(hint.textContent,/Safari/);
+    assert.ok(hint.textContent.length<(language==='en'?160:80),'the visible authorization steps stay compact');
     assert.ok(hint.textContent.split('\n').length<=2);
     assert.ok(app.status.textContent.length<65,'the failure stays one short sentence');
-    assert.equal(nodes.filter(node=>['button','input','a','ol'].includes(node.tagName)).length,0,'no secondary buttons, copy fields, links, or long step list');
+    assert.equal(nodes.filter(node=>['details','summary','button','input','a','ol'].includes(node.tagName)).length,0,'instructions are visible without a toggle or secondary controls');
     assert.equal(app.locationRequests().length,0);
     assert.doesNotMatch(source,/App-prefs:|prefs:root|app-settings:|intent:\/\//i);
   }
 });
 
-test('other devices receive at most two compact setting paths that are initially collapsed',async()=>{
+test('other devices immediately show at most two compact authorization paths',async()=>{
   const cases=[
     {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/18.7 Mobile/15E148 Safari/604.1',device:'ios-safari',expected:/Safari → Page Menu → Website Settings → Location/},
     {userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/18.7 Safari/605.1.15',platform:'MacIntel',maxTouchPoints:5,device:'ios-safari',expected:/Safari/},
-    {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36',device:'android-chrome',expected:/Chrome → Settings → Site settings → Location/},
+    {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36',device:'android-chrome',expected:/Chrome → Site settings → Location → 8tsun8.com/},
     {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.65',device:'ios-other',expected:/Open this page in Safari/},
     {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0.65',device:'android-other',expected:/Open this page in Chrome/},
     {userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36',device:'desktop',expected:/Browser site settings → Location/}
   ];
   for(const scenario of cases) for(const language of ['en','zh-Hant']) {
     const app=setup({...scenario,language});await tick();app.button.onclick();app.geo[0].error({code:2});
-    const help=helpOf(app),hint=help.children.find(node=>node.tagName==='div');
+    const help=helpOf(app),hint=help;
     assert.equal(help.dataset.device,scenario.device);
-    assert.equal(help.open,false);
+    assert.equal(help.hidden,false);
+    assert.notEqual(help.tagName,'details');
     if(language==='en') assert.match(hint.textContent,scenario.expected);
     assert.ok(hint.textContent.length<(language==='en'?160:80));
     assert.ok(hint.textContent.split('\n').length<=2);
@@ -327,9 +328,9 @@ test('other devices receive at most two compact setting paths that are initially
   }
 });
 
-test('the primary retry remains synchronous, re-collapses help on failure and hides it after delivery',async()=>{
+test('the primary retry remains synchronous, shows instructions on failure and hides them after delivery',async()=>{
   const app=setup();await tick();app.button.onclick();app.geo[0].error({code:1});
-  const help=helpOf(app);help.open=true;
+  const help=helpOf(app);
   app.button.onclick();
   assert.equal(app.geo.length,2,'primary retry must call getCurrentPosition before returning');
   assert.equal(help.hidden,true);
@@ -337,7 +338,7 @@ test('the primary retry remains synchronous, re-collapses help on failure and hi
   assert.equal(app.geo.length,2,'an additional click during lookup cannot start another request');
   app.geo[1].error({code:1});
   assert.equal(helpOf(app),help,'repeat failures reuse one help entry');
-  assert.equal(help.hidden,false);assert.equal(help.open,false);
+  assert.equal(help.hidden,false);assert.notEqual(help.tagName,'details');
   app.button.onclick();app.geo[2].success(allowedPosition());await tick();
   assert.equal(app.panel.dataset.locationState,'sent');
   assert.equal(help.hidden,true);

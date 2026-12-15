@@ -32,7 +32,7 @@
       if(permissionHelp) permissionHelp.hidden=!['denied','unavailable'].includes(state);
     }
     function showLocationHelp() {
-      if(permissionHelp) {permissionHelp.hidden=false;permissionHelp.open=false;return;}
+      if(permissionHelp) {permissionHelp.hidden=false;return;}
       const ua=navigator.userAgent||'';
       const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
       const android=/Android/.test(ua);
@@ -41,21 +41,18 @@
       const iosSafari=ios&&!embedded&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)&&/Safari/.test(ua);
       const chrome=!ios&&!embedded&&/Chrome\//.test(ua)&&!/Edg|OPR|SamsungBrowser/.test(ua);
       const hint=iosChrome
-        ?label('Settings → Privacy & Security → Location Services: On → Chrome → While Using the App.','設定 → 私隱與保安 → 定位服務：開啟 → Chrome → 使用 App 期間。')
+        ?label('Settings → Privacy & Security → Location Services: On → Chrome → While Using the App.\nStill blocked? Open this page in Safari.','設定 → 私隱與保安 → 定位服務：開啟 → Chrome → 使用 App 期間。\n仍無提示？請在 Safari 開啟此頁重試。')
         :iosSafari?label('Settings → Privacy & Security → Location Services: On; Safari Websites: While Using the App.\nSafari → Page Menu → Website Settings → Location: Allow.','設定 → 私隱與保安 → 定位服務：開啟；Safari 網站：使用 App 期間。\nSafari 頁面選單 → 網站設定 → 位置：允許。')
         :ios?label('Open this page in Safari and allow location.','請在 Safari 開啟此頁，並允許定位。')
-        :android&&chrome?label('Android Settings → Location: On; Apps → Chrome → Permissions → Location: Allow.\nChrome → Settings → Site settings → Location: Allow.','手機設定 → 位置：開啟；Chrome App 權限 → 位置：允許。\nChrome 設定 → 網站設定 → 位置：允許。')
+        :android&&chrome?label('Android Settings → Location: On; Apps → Chrome → Permissions → Location: Allow.\nChrome → Site settings → Location → 8tsun8.com: Allow.','手機設定 → 位置：開啟；Chrome App 權限 → 位置：允許。\nChrome 網站設定 → 位置 → 8tsun8.com：允許。')
         :android?label('Open this page in Chrome and allow location.','請在 Chrome 開啟此頁，並允許定位。')
         :label('Browser site settings → Location → Allow.','瀏覽器網站設定 → 位置：允許。');
-      permissionHelp=document.createElement('details');
+      permissionHelp=document.createElement('p');
       permissionHelp.id='share-scan-location-help';
-      permissionHelp.open=false;
       permissionHelp.dataset.device=ios?(iosChrome?'ios-chrome':iosSafari?'ios-safari':'ios-other'):android?(chrome?'android-chrome':'android-other'):'desktop';
-      const heading=document.createElement('summary'),content=document.createElement('div');
-      heading.textContent=label('How to enable location','如何開啟定位');
-      content.textContent=hint;
-      content.setAttribute('style','white-space:pre-line');
-      permissionHelp.append(heading,content);panel.append(permissionHelp);
+      permissionHelp.textContent=hint;
+      permissionHelp.setAttribute('style','margin:8px 0 0;font-size:14px;line-height:1.5;text-align:left;white-space:pre-line;overflow-wrap:anywhere');
+      panel.append(permissionHelp);
     }
     show('idle',label('If your browser asks for location access, choose Allow. Your location will then be emailed to the owner.','如瀏覽器詢問定位權限，請選擇「允許」。成功定位後，位置會以電郵傳送給主人。'));
     samples.querySelector('summary').textContent=label('Preview the owner’s emails','查看主人收到的郵件樣式');
