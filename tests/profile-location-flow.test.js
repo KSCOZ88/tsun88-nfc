@@ -28,7 +28,6 @@ function setup(options={}) {
   const storage=new Map(),requests=[],geo=[],events={};
   if(options.saved) storage.set('tsun.profile.scan.'+slug,JSON.stringify(options.saved));
   const navigator={userAgent:options.userAgent||'',platform:options.platform||'',maxTouchPoints:options.maxTouchPoints||0};
-  if(options.clipboard) navigator.clipboard=options.clipboard;
   if(!options.unsupported) navigator.geolocation={getCurrentPosition(success,error,config){
     geo.push({success,error,config});
     if(options.geolocationThrow) throw options.geolocationThrow;
@@ -53,7 +52,10 @@ function setup(options={}) {
 }
 
 test('opening a profile sends only an open notice; clicking requests location synchronously',async()=>{
-  const app=setup();await tick();
+  const app=setup();
+  assert.equal(app.panel.hidden,false,'the share action is visible before the opening notice resolves');
+  assert.equal(typeof app.button.onclick,'function');
+  await tick();
   assert.equal(app.geo.length,0);
   assert.equal(app.requests.length,1);
   assert.equal(app.requests[0].body.kind,'open');
@@ -70,8 +72,8 @@ test('opening a profile sends only an open notice; clicking requests location sy
 });
 
 test('denied, unavailable and timeout are distinct, actionable, and never send coordinates',async()=>{
-  const cases=[{code:1,state:'denied',text:/下方步驟開啟定位/},
-    {code:2,state:'unavailable',text:/定位服務及網絡/},{code:3,state:'timeout',text:/定位逾時/}];
+  const cases=[{code:1,state:'denied',text:/允許定位後重試/},
+    {code:2,state:'unavailable',text:/開啟定位服務後重試/},{code:3,state:'timeout',text:/定位逾時/}];
   for(const scenario of cases){
     const app=setup({language:'zh-Hant'});await tick();
     app.button.onclick();app.geo[0].error({code:scenario.code});await tick();
@@ -80,11 +82,11 @@ test('denied, unavailable and timeout are distinct, actionable, and never send c
     assert.equal(app.button.disabled,false);
     assert.equal(app.locationRequests().length,0);
     assert.equal(app.saved().shared,undefined);
-    assert.equal(helpOf(app).open,true);
-    assert.equal(helpOf(app).hidden,false);
+    if(scenario.code===3) assert.equal(helpOf(app),undefined);
+    else {assert.equal(helpOf(app).open,false);assert.equal(helpOf(app).hidden,false);}
     app.button.onclick();
     assert.equal(app.geo.length,2,'a visitor can retry after changing browser permissions');
-    assert.equal(helpOf(app).hidden,true,'settings help gets out of the way while retrying');
+    if(helpOf(app)) assert.equal(helpOf(app).hidden,true,'settings help gets out of the way while retrying');
   }
 });
 
@@ -95,8 +97,8 @@ test('unsupported or insecure browsers explain the limitation without attempting
     assert.equal(app.geo.length,0);
     assert.equal(app.locationRequests().length,0);
     assert.equal(app.button.disabled,false);
-    assert.match(app.status.textContent,/browser|Safari/);
-    assert.equal(helpOf(app).open,true);
+    assert.match(app.status.textContent,/Safari|HTTPS/);
+    assert.equal(helpOf(app),undefined);
   }
 });
 
@@ -240,87 +242,104 @@ test('invalid browser coordinates and synchronous security errors cannot send a 
   assert.equal(blocked.locationRequests().length,0);
 });
 
-test('iPhone Chrome denial explains the actual iOS controls in both languages without fake settings links',async()=>{
+test('a pending opening notice does not delay the share button or its native permission request',async()=>{
+  let resolveOpen;
+  const app=setup({fetch:body=>body.kind==='open'?new Promise(resolve=>{resolveOpen=resolve;}):response({available:true,delivered:true})});
+  assert.equal(app.panel.hidden,false);
+  assert.equal(app.panel.dataset.locationState,'idle');
+  assert.equal(app.geo.length,0,'opening the page must not request location');
+  app.button.onclick();
+  assert.equal(app.geo.length,1,'native request starts in the click, even while the open notice is pending');
+  app.geo[0].success(allowedPosition());await tick();
+  assert.equal(app.panel.dataset.locationState,'sending');
+  assert.equal(app.locationRequests().length,0,'owner availability is still checked before location delivery');
+  resolveOpen(response({available:true}));await tick();
+  assert.equal(app.panel.dataset.locationState,'sent');
+  assert.equal(app.locationRequests().length,1);
+});
+
+test('a failed opening notice leaves the action visible and retryable without claiming location delivery',async()=>{
+  const app=setup({fetch:()=>{throw new Error('offline');}});
+  assert.equal(app.panel.hidden,false);
+  await tick();
+  assert.equal(app.panel.hidden,false);
+  app.button.onclick();
+  assert.equal(app.geo.length,1);
+  app.geo[0].success(allowedPosition());await tick();
+  assert.equal(app.panel.dataset.locationState,'send-error');
+  assert.equal(app.button.disabled,false);
+  assert.equal(app.locationRequests().length,0);
+  assert.equal(app.saved().shared,undefined);
+  assert.equal(app.saved().submitted,undefined);
+});
+
+test('a visible share action cannot send a location when the owner is unavailable',async()=>{
+  const app=setup({fetch:()=>response({available:false})});
+  assert.equal(app.panel.hidden,false);await tick();
+  app.button.onclick();assert.equal(app.geo.length,1);
+  app.geo[0].success(allowedPosition());await tick();
+  assert.equal(app.panel.dataset.locationState,'send-error');
+  assert.equal(app.locationRequests().length,0);
+  assert.equal(app.saved().shared,undefined);
+});
+
+test('iPhone Chrome failure keeps one short sentence and a collapsed setting hint in both languages',async()=>{
   for(const language of ['en','zh-Hant']) {
     const app=setup({language,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 CriOS/143.0.7499.101 Mobile/15E148 Safari/604.1'});
     await tick();app.button.onclick();app.geo[0].error({code:1});
-    const help=helpOf(app),text=textOf(help),links=descendants(help).filter(node=>node.tagName==='a');
+    const help=helpOf(app),nodes=descendants(help),hint=nodes.find(node=>node.tagName==='div');
     assert.equal(help.dataset.device,'ios-chrome');
-    assert.equal(help.open,true);
-    assert.match(text,/Chrome/);
-    assert.match(text,language==='en'?/Privacy & Security → Location Services/:/定位服務/);
-    assert.match(text,language==='en'?/While Using the App/:/使用 App 期間/);
-    assert.match(text,language==='en'?/cannot open iPhone Settings/:/不能直接打開 iPhone/);
-    assert.match(text,language==='en'?/no website permission control/:/沒有可調整的網站定位選項/);
-    assert.match(text,/Safari/);
-    assert.equal(links.length,1);
-    assert.match(links[0].href,/^https:\/\/support\.google\.com\/chrome\/answer\/142065\?co=GENIE.Platform%3DiOS/);
-    assert.equal(links[0].rel,'noopener noreferrer');
+    assert.equal(help.open,false,'help must not expand on an error');
+    assert.equal(help.hidden,false);
+    assert.equal(nodes.find(node=>node.tagName==='summary').textContent,language==='en'?'How to enable location':'如何開啟定位');
+    assert.match(hint.textContent,/Chrome/);
+    assert.match(hint.textContent,language==='en'?/Location Services: On/:/定位服務：開啟/);
+    assert.match(hint.textContent,language==='en'?/While Using the App/:/使用 App 期間/);
+    assert.ok(hint.textContent.length<(language==='en'?160:80),'the expanded hint stays compact');
+    assert.ok(hint.textContent.split('\n').length<=2);
+    assert.ok(app.status.textContent.length<65,'the failure stays one short sentence');
+    assert.equal(nodes.filter(node=>['button','input','a','ol'].includes(node.tagName)).length,0,'no secondary buttons, copy fields, links, or long step list');
     assert.equal(app.locationRequests().length,0);
     assert.doesNotMatch(source,/App-prefs:|prefs:root|app-settings:|intent:\/\//i);
   }
 });
 
-test('Safari, desktop-style iPad, Android Chrome and in-app browsers receive matching permission steps',async()=>{
+test('other devices receive at most two compact setting paths that are initially collapsed',async()=>{
   const cases=[
-    {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/18.7 Mobile/15E148 Safari/604.1',device:'ios-safari',expected:/Safari Websites.*Website Settings → Location/s},
-    {userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/18.7 Safari/605.1.15',platform:'MacIntel',maxTouchPoints:5,device:'ios-safari',expected:/iPhone \/ iPad/},
-    {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36',device:'android-chrome',expected:/Chrome.*Site settings → Location/s},
-    {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.65',device:'ios-other',expected:/inside another app.*open Safari/s},
-    {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0.65',device:'android-other',expected:/inside another app.*open it in Chrome/s},
-    {userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36',device:'desktop',expected:/computer’s Privacy \/ Location settings/}
+    {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/18.7 Mobile/15E148 Safari/604.1',device:'ios-safari',expected:/Safari → Page Menu → Website Settings → Location/},
+    {userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/18.7 Safari/605.1.15',platform:'MacIntel',maxTouchPoints:5,device:'ios-safari',expected:/Safari/},
+    {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36',device:'android-chrome',expected:/Chrome → Settings → Site settings → Location/},
+    {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.65',device:'ios-other',expected:/Open this page in Safari/},
+    {userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0.65',device:'android-other',expected:/Open this page in Chrome/},
+    {userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36',device:'desktop',expected:/Browser site settings → Location/}
   ];
-  for(const scenario of cases) {
-    const app=setup(scenario);await tick();app.button.onclick();app.geo[0].error({code:2});
-    const help=helpOf(app);
+  for(const scenario of cases) for(const language of ['en','zh-Hant']) {
+    const app=setup({...scenario,language});await tick();app.button.onclick();app.geo[0].error({code:2});
+    const help=helpOf(app),hint=help.children.find(node=>node.tagName==='div');
     assert.equal(help.dataset.device,scenario.device);
-    assert.match(textOf(help),scenario.expected);
+    assert.equal(help.open,false);
+    if(language==='en') assert.match(hint.textContent,scenario.expected);
+    assert.ok(hint.textContent.length<(language==='en'?160:80));
+    assert.ok(hint.textContent.split('\n').length<=2);
+    if(scenario.device==='ios-safari') assert.match(hint.textContent,language==='en'?/Location Services: On; Safari Websites: While Using the App/:/定位服務：開啟；Safari 網站：使用 App 期間/);
+    if(scenario.device==='android-chrome') assert.match(hint.textContent,language==='en'?/Android Settings → Location: On; Apps → Chrome → Permissions → Location: Allow/:/手機設定 → 位置：開啟；Chrome App 權限 → 位置：允許/);
     assert.equal(app.locationRequests().length,0);
   }
 });
 
-test('settings-help retry still requests native location in the same click and disappears after delivery',async()=>{
+test('the primary retry remains synchronous, re-collapses help on failure and hides it after delivery',async()=>{
   const app=setup();await tick();app.button.onclick();app.geo[0].error({code:1});
-  const help=helpOf(app),retry=descendants(help).find(node=>node.tagName==='button'&&/I enabled location/.test(node.textContent));
-  retry.onclick();
-  assert.equal(app.geo.length,2,'help retry must call getCurrentPosition before returning');
+  const help=helpOf(app);help.open=true;
+  app.button.onclick();
+  assert.equal(app.geo.length,2,'primary retry must call getCurrentPosition before returning');
   assert.equal(help.hidden,true);
-  retry.onclick();
+  app.button.onclick();
   assert.equal(app.geo.length,2,'an additional click during lookup cannot start another request');
   app.geo[1].error({code:1});
-  assert.equal(helpOf(app),help,'repeat failures reuse one help panel');
-  assert.equal(help.hidden,false);
-  retry.onclick();app.geo[2].success(allowedPosition());await tick();
+  assert.equal(helpOf(app),help,'repeat failures reuse one help entry');
+  assert.equal(help.hidden,false);assert.equal(help.open,false);
+  app.button.onclick();app.geo[2].success(allowedPosition());await tick();
   assert.equal(app.panel.dataset.locationState,'sent');
   assert.equal(help.hidden,true);
   assert.equal(app.locationRequests().length,1);
-});
-
-test('copy profile link preserves the complete URL and never requests or shares location',async()=>{
-  const href='https://www.8tsun8.com/p/lulu-'+slug+'?lang=zh-Hant&source=tag%20scan&v=2#emergency';
-  const copied=[];
-  const app=setup({href,clipboard:{writeText:async value=>{copied.push(value);}},unsupported:true});
-  await tick();app.button.onclick();
-  const nodes=descendants(helpOf(app)),copy=nodes.find(node=>node.tagName==='button'&&/Copy profile link/.test(node.textContent));
-  await copy.onclick();
-  assert.deepEqual(copied,[href]);
-  assert.match(nodes.find(node=>node.id==='share-scan-copy-status').textContent,/Link copied/);
-  assert.equal(app.geo.length,0);
-  assert.equal(app.locationRequests().length,0);
-});
-
-test('clipboard unavailable or blocked reveals a selectable full profile URL instead of claiming success',async()=>{
-  for(const clipboard of [undefined,{writeText:async()=>{throw new Error('denied');}}]) {
-    const app=setup({clipboard,unsupported:true});await tick();app.button.onclick();
-    const nodes=descendants(helpOf(app)),copy=nodes.find(node=>node.tagName==='button'&&/Copy profile link/.test(node.textContent)),input=nodes.find(node=>node.tagName==='input');
-    await copy.onclick();
-    assert.equal(input.hidden,false);
-    assert.equal(input.readOnly,true);
-    assert.equal(input.value,app.context.location.href);
-    assert.equal(input.focused,true);
-    assert.equal(input.selected,true);
-    assert.match(nodes.find(node=>node.id==='share-scan-copy-status').textContent,/Copy the selected link/);
-    assert.equal(app.geo.length,0);
-    assert.equal(app.locationRequests().length,0);
-  }
 });
