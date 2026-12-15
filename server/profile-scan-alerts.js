@@ -77,6 +77,10 @@ async function handler(req,res) {
     const [row] = await sql`select tsun_scan.record(${visit},${slug},${kind},${owner.email},${JSON.stringify(mail)}::jsonb) as ok`;
     if (!row.ok) return res.status(429).json({error:'try_later'});
     const capture = preview;
+    // A location email follows its visit notification. If that earlier delivery
+    // failed, an explicit location retry can recover it without waiting for cron.
+    // deliver() still observes the existing lease and retry backoff.
+    if (kind==='location') await deliver(sql,visit,slug,'open',capture);
     const result = await deliver(sql,visit,slug,kind,capture);
     const [receipt] = await sql`select delivered from tsun_scan.events where visit=${visit} and slug=${slug} and kind=${kind}`;
     return res.status(receipt?.delivered?200:202).json({available:true,delivered:!!receipt?.delivered,capture,sample:result?.sample});
