@@ -59,6 +59,20 @@
   const heading=el('h3','tsun-method-title');const subtitle=el('p','tsun-method-subtitle');
   const buttons=el('div');buttons.id='tsunMethodButtons';buttons.setAttribute('role','radiogroup');
   const warning=el('small');warning.id='tsunMethodWarning';warning.setAttribute('role','status');warning.setAttribute('aria-live','polite');
+  const deliveryHint=el('div','tsun-delivery-hint');
+  deliveryHint.setAttribute('role','status');
+  deliveryHint.style.cssText='color:#78430b;font-size:15px;line-height:1.5;text-align:center;margin:12px 0 6px;font-weight:600';
+  function needsDelivery(order){
+   return Boolean(order&&order.paymentStatus!=='paid'&&!preview()&&typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
+  }
+  function showDelivery(){
+   const section=document.getElementById('checkoutShipment');
+   if(!section||section.hidden)return;
+   section.tabIndex=-1;
+   section.focus({preventScroll:true});
+   section.style.scrollMarginTop='105px';
+   section.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
   const continueButton=el('button','tsun-method-continue');continueButton.type='button';
   const foot=el('div','tsun-method-footnote');
   const paymentHelp=document.getElementById('tsunPaymentHelp');
@@ -87,7 +101,7 @@
   const changeMethod=el('button','secondary tsun-method-recover');
   changeMethod.type='button';
   changeMethod.addEventListener('click',()=>switchPayment('card'));
-  wrap.append(heading,subtitle,buttons,warning,continueButton,foot);
+  wrap.append(heading,subtitle,buttons,warning,deliveryHint,continueButton,foot);
   wrap.insertBefore(qrBox,continueButton);
   wrap.insertBefore(changeMethod,foot);
   wrap.insertBefore(checkStripe,foot);
@@ -515,7 +529,12 @@
     continueButton.hidden=!canRetry;
     if(canRetry)continueButton.textContent=msg('重試 '+choice.en,'Retry '+choice.en);
    }else if(isWallet(selected)&&!preview())continueButton.textContent=msg('使用 '+choice.en,'Pay with '+choice.en);
-   continueButton.disabled=Boolean(busy)||(typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
+   const pendingDelivery=needsDelivery(order)&&!busy;
+   if(pendingDelivery)continueButton.hidden=false;
+   deliveryHint.hidden=!pendingDelivery;
+   deliveryHint.textContent=pendingDelivery?msg('配送資料尚未確認，請先確認後再付款。','Please confirm your delivery details before paying.'):'';
+   if(pendingDelivery)continueButton.textContent=msg('返回確認配送資料 ↑','Review delivery details ↑');
+   continueButton.disabled=Boolean(busy)||(!pendingDelivery&&typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
    nodes.forEach(({choice,b,name,detail})=>{
      name.textContent=zh()?choice.zh:choice.en;detail.textContent=zh()?choice.subZh:choice.subEn;
      b.setAttribute('aria-checked',String(selected===choice.id));
@@ -657,6 +676,7 @@
    qrTimer=setTimeout(()=>checkQr(order),10000);
   }
   continueButton.addEventListener('click',async()=>{
+   if(needsDelivery(checkoutOrder())){showDelivery();return;}
    const choice=available.find(x=>x.id===selected);
    if(preview()){
      warning.textContent=msg('這是 Preview 測試版，已停用真實付款。正式上線前需完成測試。','This is a Preview build. Live payments are disabled to protect customers.');
