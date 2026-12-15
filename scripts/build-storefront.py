@@ -122,7 +122,7 @@ def build_homepage(page):
         if not update:
             continue
         profile.update({key: update[key] for key in ("key", "color")})
-        portrait = Path("scripts/refreshed-portraits") / update["file"]
+        portrait = Path("scripts") / update.get("directory", "refreshed-portraits") / update["file"]
         portrait_key = hashlib.sha256(portrait.read_bytes()).hexdigest()[:24]
         placement = layouts["portraits"].get(portrait_key)
         if not placement:

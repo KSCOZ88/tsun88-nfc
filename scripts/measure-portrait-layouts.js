@@ -39,6 +39,8 @@ async function measurePortraitLayouts(){
       poses.push(index);
     }
     portraits[key]={poses:indices.map(id=>id.split(',').map(Number)),masks:poses};
+    const sourceBounds=portraitSourceBounds(img);
+    if(sourceBounds)portraits[key].sourceBounds=[...sourceBounds];
     if(minHeightRatio!==.98)portraits[key].minHeightRatio=minHeightRatio;
     if(widthRatio!==1)portraits[key].widthRatio=widthRatio;
   }

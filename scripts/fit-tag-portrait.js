@@ -36,6 +36,7 @@ function fitPortraitThumbnail(img){
     left:(.5-width*(first+last+1)/1024)*100+'%',
     top:(.5-height*(rows[0].y+rows.at(-1).y)/2)*100+'%'
   });
+  applyPortraitSourceClip(img,aspect);
 }
 const portraitThumbnailResize=new ResizeObserver(entries=>{
   for(const {target} of entries){

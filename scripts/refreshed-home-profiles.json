@@ -28,5 +28,115 @@
       -1.493632,
       -3.669138
     ]
+  },
+  "pink5": {
+    "key": "cavalier",
+    "color": "布伦海姆色",
+    "file": "cavalier-blenheim.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.858258,
+      1.005771,
+      0
+    ]
+  },
+  "yellow1": {
+    "key": "bichon-frise",
+    "color": "纯白色",
+    "file": "bichon-white.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.991766,
+      0.774817,
+      0
+    ]
+  },
+  "orange1": {
+    "key": "pomeranian",
+    "color": "黄色",
+    "file": "pomeranian-yellow.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.920458,
+      0,
+      -3.056207
+    ]
+  },
+  "red1": {
+    "key": "pug",
+    "color": "浅黄褐色",
+    "file": "pug-fawn.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.958115,
+      0,
+      -0.748527
+    ]
+  },
+  "green2": {
+    "key": "chihuahua",
+    "color": "鹿色",
+    "file": "chihuahua-fawn.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.811673,
+      1.268239,
+      -0.63412
+    ]
+  },
+  "red3": {
+    "key": "jack-russell",
+    "color": "白棕",
+    "file": "jack-russell-white-brown.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.813873,
+      -0.635839,
+      -1.271677
+    ]
+  },
+  "grey5": {
+    "key": "akita",
+    "color": "赤色",
+    "file": "akita-red.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.814611,
+      0,
+      -1.909244
+    ]
+  },
+  "pink6": {
+    "key": "pomeranian",
+    "color": "白色",
+    "file": "pomeranian-white.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.917862,
+      0,
+      -2.689049
+    ]
+  },
+  "white6": {
+    "key": "pug",
+    "color": "黑色",
+    "file": "pug-black.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.909191,
+      0,
+      -0.887882
+    ]
+  },
+  "yellow6": {
+    "key": "chihuahua",
+    "color": "黑白",
+    "file": "chihuahua-black-white.webp",
+    "directory": "portrait-batch-two",
+    "profileFit": [
+      0.813337,
+      -0.476565,
+      0
+    ]
   }
 }

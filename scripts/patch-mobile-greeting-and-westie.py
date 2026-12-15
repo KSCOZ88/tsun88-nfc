@@ -23,6 +23,13 @@ def section(start, end):
     return source[first:source.index(end, first)]
 
 
+def replace_in_section(start, end, before, after):
+    part = section(start, end)
+    if part.count(before) != 1:
+        raise SystemExit(f"Unexpected portrait drawing anchor in {start}: {before[:100]}")
+    replace(part, part.replace(before, after, 1))
+
+
 replace(
     section("function decorColourOptions(", "function sideDecorColour("),
     """const CHARM_COLOURS=['#f5ca24','#e886b4'];
@@ -86,12 +93,72 @@ for match in re.finditer(r"data:image/(?:webp|jpeg|png);base64,([a-zA-Z0-9+/=]+)
 replace(section("const portraitClearanceSizes=", "function mobilePortraitRows("),
         "const mobilePortraitRowCache=new Map();\n")
 replace("function mobilePortraitRows(img){", "function mobilePortraitRows(img){\n  if(!img.complete||!img.naturalWidth)return [];")
+replace_in_section(
+    "function mobilePortraitRows(", "function portraitObjectOffset(",
+    "let rows=mobilePortraitRowCache.get(img.src);if(rows)return rows;",
+    "const cacheKey=portraitBoundsCacheKey(img.src);let rows=mobilePortraitRowCache.get(cacheKey);if(rows)return rows;",
+)
+replace_in_section(
+    "function mobilePortraitRows(", "function portraitObjectOffset(",
+    "ctx.drawImage(img,0,0,size,size);",
+    "drawPortraitSource(ctx,img,0,0,size,size);",
+)
+replace_in_section(
+    "function mobilePortraitRows(", "function portraitObjectOffset(",
+    "mobilePortraitRowCache.set(img.src,rows);",
+    "mobilePortraitRowCache.set(cacheKey,rows);",
+)
 layout_script = Path("scripts/apply-portrait-layout.js").read_text(encoding="utf-8")
 layout_script = layout_script.replace("__MEASURED_TAG_LAYOUTS__", data.strip())
 layout_script = layout_script.replace("__STANDALONE_ASSET_KEYS__", json.dumps(inline_keys))
 replace(section("function portraitObjectOffset(", "portraitMobileMedia.addEventListener("), layout_script + "\n")
 replace("Object.assign(current.canvas.style,{left:(r.left-b.left)",
         "Object.assign(current.canvas.style,{objectFit:current.img.style.objectFit,left:(r.left-b.left)")
+# The same reviewed source bounds are applied to canvas exports, not only CSS.
+# No source file is altered, and portraits without metadata keep the old draw.
+replace_in_section(
+    "async function captureEmailBoard(", "async function prepareEmailPreviews(",
+    "ctx.drawImage(img,r.left-bounds.left+(r.width-width)/2,r.top-bounds.top+(r.height-height)/2,width,height);",
+    "drawPortraitSource(ctx,img,r.left-bounds.left+(r.width-width)/2,r.top-bounds.top+(r.height-height)/2,width,height);",
+)
+replace_in_section(
+    "async function dogPortraitBlob(", "function productionDecorSvg(",
+    "sctx.drawImage(img,0,0,w,h);", "drawPortraitSource(sctx,img,0,0,w,h);",
+)
+replace_in_section(
+    'function mouthShape(', 'function refresh(){\n    refreshFrame=0;',
+    "ctx.drawImage(item.img,0,0,canvas.width,canvas.height);",
+    "drawPortraitSource(ctx,item.img,0,0,canvas.width,canvas.height);",
+)
+
+# Keep circular NFC fits and demo book portraits in the same original canvas
+# coordinates. Blob URLs used by the demo reader retain their catalogue key.
+nfc_start, nfc_end = "function fitNfcCircularPortrait(", "function renderNfcSelectedPortrait("
+replace_in_section(
+    nfc_start, nfc_end,
+    "image.classList.add('nfc-contained-avatar');",
+    "image.classList.add('nfc-contained-avatar');\n  applyPortraitSourceClip(image,1);\n  const fitKey=portraitBoundsCacheKey(src);",
+)
+for before, after in (
+    ("image.nfcPortraitFitSource===src", "image.nfcPortraitFitSource===fitKey"),
+    ("image.nfcPortraitFitSource=src;", "image.nfcPortraitFitSource=fitKey;"),
+    ("nfcPortraitFitCache.has(src)", "nfcPortraitFitCache.has(fitKey)"),
+    ("nfcPortraitFitCache.set(src,", "nfcPortraitFitCache.set(fitKey,"),
+    ("nfcPortraitFitCache.get(src)", "nfcPortraitFitCache.get(fitKey)"),
+    ("image.nfcPortraitFitSource!==src", "image.nfcPortraitFitSource!==fitKey"),
+    ("ctx.drawImage(sample,0,0,canvas.width,canvas.height);", "drawPortraitSource(ctx,sample,0,0,canvas.width,canvas.height);"),
+):
+    replace_in_section(nfc_start, nfc_end, before, after)
+replace_in_section(
+    "function sharedPortrait(", "window.addEventListener('pagehide',event=>{if(!event.persisted)portraitURLs",
+    "portraitCache.set(source,url);return url;",
+    "registerPortraitSourceAlias(url,source);portraitCache.set(source,url);return url;",
+)
+replace_in_section(
+    "function fitPortrait(image,fit){", "const entries=keys.map(",
+    "image.style.objectFit='contain';",
+    "image.style.objectFit='contain';\n      applyPortraitSourceClip(image,1);",
+)
 replace("async function dogPortraitBlob(){",
         "async function dogPortraitBlob(){\n  const baseSrc=currentBaseVariant().front,charms=state.decorItems.front.map(({x,y})=>({x:Number(x),y:Number(y)}));")
 replace(

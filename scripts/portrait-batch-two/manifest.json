@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "batch": 2,
+  "portraits": {
+    "akita-red": {
+      "file": "akita-red.webp",
+      "sourceFilename": "秋田犬-赤色@4x.webp",
+      "breed": "akita",
+      "colour": "赤色",
+      "sha256": "bfb7c3effd1a55a5f3590409c25fea6288e79ae229febc0fb1d0c43c7fa61619",
+      "replaceConstants": [
+        "ALT_AKITA_1"
+      ]
+    },
+    "akita-grey": {
+      "file": "akita-grey.webp",
+      "sourceFilename": "秋田犬-灰色@4x.webp",
+      "breed": "akita",
+      "colour": "灰色",
+      "sha256": "8f7988633c192ac00b67ef37fd14ed12f29b842eb2c7a52941785aeb33651b0f",
+      "replaceConstants": [
+        "ALT_AKITA_3"
+      ]
+    },
+    "akita-white": {
+      "file": "akita-white.webp",
+      "sourceFilename": "秋田犬-白色@4x.webp",
+      "breed": "akita",
+      "colour": "白色",
+      "sha256": "7d94e654461ef11021056608fc95ef030e9d2004bb582db0333b3caee5bcfda5",
+      "replaceConstants": [
+        "ALT_AKITA_2"
+      ]
+    },
+    "pug-fawn": {
+      "file": "pug-fawn.webp",
+      "sourceFilename": "巴哥犬-浅黄@4x.webp",
+      "breed": "pug",
+      "colour": "浅黄褐色",
+      "sha256": "1ce92218d51e2e83069d6bddbeb69541acdfe145aab9f2dd16a87835b871f97d",
+      "replaceConstants": [
+        "NEW_PUG_FAWN"
+      ]
+    },
+    "pug-black": {
+      "file": "pug-black.webp",
+      "sourceFilename": "巴哥犬-黑@4x.webp",
+      "breed": "pug",
+      "colour": "黑色",
+      "sha256": "05b06f575369a4cceef5e58b168c2bd5c3c023f74668c0c272c6dec467a4db31",
+      "replaceConstants": [
+        "NEW_PUG_BLACK"
+      ]
+    },
+    "bichon-white": {
+      "file": "bichon-white.webp",
+      "sourceFilename": "比熊-白@4x.webp",
+      "breed": "bichon-frise",
+      "colour": "纯白色",
+      "sha256": "480c7f140e3fae4ba644a1eda7f02571f52c8030f08132476a653c1505700e87",
+      "replaceConstants": [
+        "BICHON_LOCAL",
+        "FACE_BICHON",
+        "BICHON_WHITE"
+      ]
+    },
+    "bichon-grey": {
+      "file": "bichon-grey.webp",
+      "sourceFilename": "比熊-灰@4x.webp",
+      "breed": "bichon-frise",
+      "colour": "灰色",
+      "sha256": "02c43cbe474fde9132c7dfa138ae2cd68b2e1f4d4420cb54e86902ef5dd24600",
+      "replaceConstants": []
+    },
+    "bichon-black-white": {
+      "file": "bichon-black-white.webp",
+      "sourceFilename": "比熊-黑白@4x.webp",
+      "breed": "bichon-frise",
+      "colour": "黑白",
+      "sha256": "db5e0669839f9da1b94bd73b33eae6f28898e503de5d62e558f4b48092aec7e9",
+      "replaceConstants": []
+    },
+    "bichon-grey-white": {
+      "file": "bichon-grey-white.webp",
+      "sourceFilename": "比熊-灰白@4x.webp",
+      "breed": "bichon-frise",
+      "colour": "灰白",
+      "sha256": "d3d9d6cb108fc132d75b38d468e2febcc313d5926ab61ca21045bebd34e82897",
+      "replaceConstants": []
+    },
+    "bichon-champagne": {
+      "file": "bichon-champagne.webp",
+      "sourceFilename": "比熊-香槟@4x.webp",
+      "breed": "bichon-frise",
+      "colour": "香槟色",
+      "sha256": "89dc516c09d435d1063a7d1cc44269f1af4af41a8770d18e043063a37139bef3",
+      "replaceConstants": []
+    },
+    "pomeranian-yellow": {
+      "file": "pomeranian-yellow.webp",
+      "sourceFilename": "博美-黄@4x.webp",
+      "breed": "pomeranian",
+      "colour": "黄色",
+      "sha256": "6e1193c2061f4ffe5cfe158f1e24aea4995f8c9dda5ff25994a43c509927e1d4",
+      "replaceConstants": [
+        "POM_ORANGE",
+        "POM_ORANGE_PATCH",
+        "POM_ORANGE_FIX11",
+        "FACE_POM_GOLD"
+      ]
+    },
+    "pomeranian-white": {
+      "file": "pomeranian-white.webp",
+      "sourceFilename": "博美-白@4x.webp",
+      "breed": "pomeranian",
+      "colour": "白色",
+      "sha256": "52f14df07ee08a459badc4769e23ce02855846d9efac76d8e8d955d43e32a086",
+      "replaceConstants": [
+        "POM_WHITE",
+        "POM_WHITE_PATCH",
+        "POM_WHITE_FIX11",
+        "FACE_POM_WHITE"
+      ]
+    },
+    "cavalier-blenheim": {
+      "file": "cavalier-blenheim.webp",
+      "sourceFilename": "查理王小猎犬-布伦海姆色@4x.webp",
+      "breed": "cavalier",
+      "colour": "布伦海姆色",
+      "sha256": "075874e61f9363a169ea82027ac7205c12915207e8df5289c04cd6ab3c99b6e6",
+      "replaceConstants": [
+        "CAVALIER_LOCAL"
+      ]
+    },
+    "cavalier-ruby": {
+      "file": "cavalier-ruby.webp",
+      "sourceFilename": "查理王小猎犬-红宝石色@4x.webp",
+      "breed": "cavalier",
+      "colour": "红宝石色",
+      "sha256": "6d452b4b3f9ebb94c65dc0e4625bf751a26de9332e9bc620cb2d185003bb656a",
+      "replaceConstants": []
+    },
+    "chihuahua-fawn": {
+      "file": "chihuahua-fawn.webp",
+      "sourceFilename": "吉娃娃-鹿色@4x.webp",
+      "breed": "chihuahua",
+      "colour": "鹿色",
+      "sha256": "c8a7ca96adfd9e4d1cdf04332fed9e2233a2c5eefe3b363501ab78f2dbae524d",
+      "replaceConstants": [
+        "NEW_CHI_YELLOW",
+        "CHIHUAHUA_LOCAL"
+      ]
+    },
+    "chihuahua-black-white": {
+      "file": "chihuahua-black-white.webp",
+      "sourceFilename": "吉娃娃-黑白@4x.webp",
+      "breed": "chihuahua",
+      "colour": "黑白",
+      "sha256": "2773502271447d6c8e9d795ed9e472d313e525857552cbbe391c861f445fb938",
+      "replaceConstants": [
+        "NEW_CHI_BLACKWHITE"
+      ]
+    },
+    "chihuahua-black-tan": {
+      "file": "chihuahua-black-tan.webp",
+      "sourceFilename": "吉娃娃-黑褐色@4x.webp",
+      "breed": "chihuahua",
+      "colour": "黑褐色",
+      "sha256": "abfd85746f51db16928d0eea91df608f985c15d2b72b627e8cca66d321a1c00b",
+      "replaceConstants": [
+        "NEW_CHI_TAN"
+      ]
+    },
+    "chihuahua-gold": {
+      "file": "chihuahua-gold.webp",
+      "sourceFilename": "吉娃娃-金色@4x.webp",
+      "breed": "chihuahua",
+      "colour": "金色",
+      "sha256": "77a6d2b88ac6b78d9f59f0ec51d364e3ffbcc116efcbb120409c353bce061eaa",
+      "replaceConstants": []
+    },
+    "chihuahua-chocolate-tan": {
+      "file": "chihuahua-chocolate-tan.webp",
+      "sourceFilename": "吉娃娃-巧克力褐色@4x.webp",
+      "breed": "chihuahua",
+      "colour": "巧克力褐色",
+      "sha256": "97207b2bde723b730876f8a05d5bc4a8ad4b6799d2ce7136f25180a9d362c3ba",
+      "replaceConstants": []
+    },
+    "jack-russell-white-brown": {
+      "file": "jack-russell-white-brown.webp",
+      "sourceFilename": "杰克罗素梗@4x.webp",
+      "breed": "jack-russell",
+      "colour": "白棕",
+      "sha256": "d350e467520f2d94f8cf0e0847716c0b3d265317f5d3e3bb56a1fc390ff3b43c",
+      "replaceConstants": [
+        "JACK_RUSSELL_NEW"
+      ]
+    }
+  },
+  "selectableColours": {
+    "akita": [
+      "赤色",
+      "灰色",
+      "白色"
+    ],
+    "pug": [
+      "浅黄褐色",
+      "黑色"
+    ],
+    "bichon-frise": [
+      "纯白色",
+      "灰色",
+      "黑白",
+      "灰白",
+      "香槟色"
+    ],
+    "pomeranian": [
+      "黄色",
+      "白色"
+    ],
+    "cavalier": [
+      "布伦海姆色",
+      "黑棕白",
+      "红宝石色"
+    ],
+    "chihuahua": [
+      "鹿色",
+      "黑白",
+      "黑褐色",
+      "金色",
+      "巧克力褐色"
+    ],
+    "jack-russell": [
+      "白棕"
+    ]
+  },
+  "legacyColourAliases": {
+    "akita": {
+      "赤（红）": "赤色",
+      "黑白": "灰色",
+      "白": "白色"
+    },
+    "pomeranian": {
+      "橘黄": "黄色"
+    },
+    "cavalier": {
+      "红白": "布伦海姆色"
+    },
+    "chihuahua": {
+      "黄": "鹿色",
+      "铁包金": "黑褐色"
+    }
+  },
+  "preservedColours": {
+    "cavalier": {
+      "黑棕白": "CAVALIER_BLACKTANWHITE_AVATAR"
+    }
+  }
+}
