@@ -714,10 +714,15 @@ function present(n){
  get('.lb-title').textContent=en?'🚨 I’m lost — please help!':'🚨 緊急求助：我走丟了！';
  get('.lb-sub').textContent=en?'Call my owner or share your approximate location.':'請致電我的主人，或分享你的大概位置。';
  get('.lb-btn').remove();const phone=document.createElement('button'),share=document.createElement('button');
- phone.textContent=en?'Call owner':'致電主人';share.textContent=en?'Share my location with the owner':'分享我的位置給主人';get('.lost-banner').append(phone,share);
+ phone.textContent=en?'⚠️ I found Lucky · Call the owner':'⚠️ 我找到了 Lucky，致電主人';share.textContent=en?'Share my location with the owner':'分享位置給主人';get('.lost-banner').append(phone,share);
  phone.onclick=()=>{paused=true;clearTimeout(timer);pause.textContent='▶';phone.textContent=en?'Demo only · No call placed':'示範模式 · 不會撥出電話'};
  share.onclick=()=>{paused=true;draw(4)};
- if(n===4)body.insertAdjacentHTML('beforeend','<div class="tour-shade"><div><b>'+bi('允許 www.8tsun8.com 使用你的位置？','Allow www.8tsun8.com to use your location?')+'</b><p>'+bi('示範畫面，不會取得真實位置。','Demo only. Your location stays private.')+'</p><button data-jump="5">'+bi('允許一次','Allow Once')+'</button><button data-jump="2">'+bi('不允許','Don’t Allow')+'</button></div></div>');
+ if(n===4)body.insertAdjacentHTML('beforeend','<div class="tour-shade"><div><b>'+bi('允許 www.8tsun8.com 使用你的位置？','Allow www.8tsun8.com to use your location?')+'</b><p>'+bi('示範畫面，不會取得真實位置。','Demo only. Your location stays private.')+'</p><button data-jump="5">'+bi('允許一次','Allow Once')+'</button><button data-deny>'+bi('不允許','Don’t Allow')+'</button></div></div>');
+ if(n===4)body.querySelector('[data-deny]').onclick=()=>{paused=true;denied=true;draw(2)};
+ if(denied){
+   share.textContent=en?'Try sharing my location again':'重試分享位置';
+   get('.lb-sub').textContent=en?'Allow location access, then retry.':'請允許定位後重試。';
+ }
  }else if(n===3||n===5){
  const mail=mails[en?0:1][n===3?0:1];
  body.innerHTML='<div class="tour-mail"><div class="tour-head"><span>'+bi('收件箱','Inbox')+'</span><span>'+(n===3?'14:31':'14:32')+'</span></div>'+mail.html+'</div><div class="tour-toast tour-arrive"><b>✉ &nbsp; 8TSUN8 PET TAG</b>'+mail.subject+'</div>';
@@ -729,7 +734,14 @@ demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人�
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
-function draw(n){i=n;clearTimeout(timer);present(i);q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2];dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()}
+let denied=false;
+function draw(n){
+ if(n!==2)denied=false;
+ i=n;clearTimeout(timer);present(i);
+ if(denied){
+   q('.lt-step').innerHTML=bi('尚未分享位置','Location not shared');
+   q('.lt-note').innerHTML=bi('可在設定中允許瀏覽器使用定位後重試，或直接致電主人。','Allow location in browser settings and retry, or call the owner.');
+ }else{q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2]}dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()}
 function scheduleTour(){
  clearTimeout(timer);
  if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500][i]);

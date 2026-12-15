@@ -214,5 +214,7 @@
     else if (visit.submitted) show('unconfirmed',label('The previous location email could not be confirmed. Please call the owner, or reopen the profile after two minutes to share a fresh location.','上次位置電郵的寄送結果尚未確認。請先致電主人，或於兩分鐘後重新開啟檔案，再分享最新位置。'),label('Delivery not confirmed','寄送結果待確認'),true);
     // The share action is ready now; opening-notice delivery must not delay it.
     panel.hidden=false;
+    const help=panel.parentElement?.querySelector('.lb-sub');
+    if(help) help.textContent=label('Call my owner or share your approximate location.','請致電我的主人，或分享你的大概位置。');
   };
 })();
