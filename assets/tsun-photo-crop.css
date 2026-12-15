@@ -1,0 +1,176 @@
+#tsunPhotoCropDialog,
+#tsunPhotoCropDialog * { box-sizing: border-box; }
+#tsunPhotoCropDialog {
+  display: none;
+  width: min(440px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #d2e2dc;
+  border-radius: 22px;
+  background: #fff;
+  color: #24493e;
+  box-shadow: 0 20px 70px rgba(13, 42, 32, .25);
+  font: 15px/1.45 'TsunNunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  text-align: center;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#tsunPhotoCropDialog[open] { display: flex; flex-direction: column; }
+#tsunPhotoCropDialog::backdrop { background: rgba(15, 35, 28, .58); }
+#tsunPhotoCropDialog .tsun-photo-crop-scroll {
+  min-height: 0;
+  padding: 22px 24px 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+#tsunPhotoCropDialog h2 {
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: 23px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+#tsunPhotoCropDialog p { margin: 0; }
+#tsunPhotoCropHelp {
+  margin: 0 auto 16px !important;
+  max-width: 340px;
+  color: #526b62;
+  font-size: 14px;
+}
+#tsunPhotoCropViewport {
+  position: relative;
+  display: block;
+  width: min(100%, 320px);
+  width: min(100%, 320px, max(160px, calc(100dvh - 315px)));
+  aspect-ratio: 1;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #e8efeb;
+  box-shadow: 0 0 0 1px #b5c8bf;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#tsunPhotoCropViewport.is-dragging { cursor: grabbing; }
+#tsunPhotoCropViewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: 0;
+  pointer-events: none;
+}
+#tsunPhotoCropDialog .tsun-photo-crop-mask {
+  position: absolute;
+  inset: 1px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 200px rgba(15, 35, 28, .52);
+  pointer-events: none;
+}
+#tsunPhotoCropDialog .tsun-photo-crop-note {
+  margin: 10px 0 14px;
+  color: #526b62;
+  font-size: 12px;
+}
+#tsunPhotoCropDialog .tsun-photo-crop-zoom-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 3px;
+  text-align: left;
+  font-weight: 700;
+}
+#tsunPhotoCropDialog .tsun-photo-crop-zoom-label label { margin: 0; font: inherit; color: inherit; }
+#tsunPhotoCropDialog output { font-variant-numeric: tabular-nums; font-size: 13px; }
+#tsunPhotoCropDialog .tsun-photo-crop-zoom-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+}
+#tsunPhotoCropDialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 16px;
+  border: 1px solid #b7cdc2;
+  border-radius: 14px;
+  background: #fff;
+  color: #24493e;
+  box-shadow: none;
+  font: inherit;
+  line-height: 1.25;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#tsunPhotoCropDialog .tsun-photo-crop-zoom-controls button {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 500;
+}
+#tsunPhotoCropZoom {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #285e49;
+  cursor: pointer;
+}
+#tsunPhotoCropDialog button[data-photo-crop="reset"] {
+  margin-top: 5px;
+  padding: 8px 20px;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#tsunPhotoCropStatus { min-height: 0; color: #526b62; font-size: 13px; }
+#tsunPhotoCropStatus:empty { display: none; }
+#tsunPhotoCropDialog .tsun-photo-crop-actions {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+  padding: 12px 24px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e1eae5;
+  background: #fff;
+}
+#tsunPhotoCropDialog .tsun-photo-crop-actions button { min-height: 48px; }
+#tsunPhotoCropDialog button[data-photo-crop="apply"] { background: #244d3e; color: #fff; border-color: #244d3e; }
+#tsunPhotoCropDialog button:disabled, #tsunPhotoCropZoom:disabled { opacity: .45; cursor: default; }
+#tsunPhotoCropDialog :is(button, input, [tabindex]):focus-visible { outline: 3px solid #7baf93; outline-offset: 3px; }
+@media (max-width: 380px) {
+  #tsunPhotoCropDialog .tsun-photo-crop-scroll { padding: 18px 16px 8px; }
+  #tsunPhotoCropDialog .tsun-photo-crop-actions { padding-left: 16px; padding-right: 16px; }
+  #tsunPhotoCropDialog h2 { font-size: 21px; }
+}
+@media (max-height: 520px) {
+  #tsunPhotoCropDialog .tsun-photo-crop-scroll { padding-top: 14px; }
+  #tsunPhotoCropHelp { margin-bottom: 10px !important; }
+  #tsunPhotoCropDialog .tsun-photo-crop-note { margin: 8px 0; }
+  #tsunPhotoCropDialog .tsun-photo-crop-actions { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
