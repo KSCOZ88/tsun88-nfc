@@ -25,22 +25,29 @@ checkout_options = '<option value="">選擇國家或地區</option>' + "".join(
 )
 shipping_form = """<section id="checkoutShipment" class="checkout-shipment" hidden aria-labelledby="checkoutShipmentTitle">
   <h3 id="checkoutShipmentTitle">配送資料</h3>
+  <p id="checkoutShippingStatus" role="status" aria-live="polite" tabindex="-1" translate="no"></p>
   <fieldset id="checkoutShipmentFields">
     <div class="field"><label for="checkoutShippingDestination">配送國家或地區</label>
-      <select id="checkoutShippingDestination" autocomplete="shipping country" required>OPTIONS</select></div>
+      <select id="checkoutShippingDestination" autocomplete="shipping country" required aria-describedby="checkoutShippingDestinationError">OPTIONS</select>
+      <p id="checkoutShippingDestinationError" class="checkout-field-error" hidden translate="no"></p></div>
     <div class="field"><label for="checkout-shipName">收件人姓名</label>
-      <input id="checkout-shipName" autocomplete="shipping name" required maxlength="120"></div>
+      <input id="checkout-shipName" autocomplete="shipping name" required maxlength="120" aria-describedby="checkout-shipNameError">
+      <p id="checkout-shipNameError" class="checkout-field-error" hidden translate="no"></p></div>
     <div class="field"><label for="checkout-shipPhone">收件人電話</label>
-      <input id="checkout-shipPhone" type="tel" autocomplete="shipping tel" required maxlength="40"></div>
+      <input id="checkout-shipPhone" type="tel" autocomplete="shipping tel" required maxlength="40" aria-describedby="checkout-shipPhoneError">
+      <p id="checkout-shipPhoneError" class="checkout-field-error" hidden translate="no"></p></div>
     <div class="field"><label for="checkout-shipAddress">完整收貨地址</label>
-      <textarea id="checkout-shipAddress" autocomplete="shipping street-address" rows="2" minlength="8" maxlength="280" required placeholder="街道、門牌、單位"></textarea></div>
+      <textarea id="checkout-shipAddress" autocomplete="shipping street-address" rows="2" minlength="8" maxlength="280" required placeholder="街道、門牌、單位" aria-describedby="checkout-shipAddressError"></textarea>
+      <p id="checkout-shipAddressError" class="checkout-field-error" hidden translate="no"></p></div>
     <div id="checkoutShippingLocality" hidden>
-      <div class="field"><label for="checkout-shippingCity">城市</label><input id="checkout-shippingCity" autocomplete="shipping address-level2" maxlength="100"></div>
-      <div class="field"><label for="checkout-shippingRegion">州／省（如適用）</label><input id="checkout-shippingRegion" autocomplete="shipping address-level1" maxlength="100"></div>
-      <div class="field"><label for="checkout-shippingPostalCode">郵遞區號</label><input id="checkout-shippingPostalCode" autocomplete="shipping postal-code" maxlength="24"></div>
+      <div class="field"><label for="checkout-shippingCity">城市</label><input id="checkout-shippingCity" autocomplete="shipping address-level2" maxlength="100" aria-describedby="checkout-shippingCityError">
+        <p id="checkout-shippingCityError" class="checkout-field-error" hidden translate="no"></p></div>
+      <div class="field"><label for="checkout-shippingRegion">州／省（如適用）</label><input id="checkout-shippingRegion" autocomplete="shipping address-level1" maxlength="100" aria-describedby="checkout-shippingRegionError">
+        <p id="checkout-shippingRegionError" class="checkout-field-error" hidden translate="no"></p></div>
+      <div class="field"><label for="checkout-shippingPostalCode">郵遞區號</label><input id="checkout-shippingPostalCode" autocomplete="shipping postal-code" maxlength="24" aria-describedby="checkout-shippingPostalCodeError">
+        <p id="checkout-shippingPostalCodeError" class="checkout-field-error" hidden translate="no"></p></div>
     </div>
   </fieldset>
-  <p id="checkoutShippingStatus" role="status" translate="no"></p>
   <button type="button" class="secondary" id="checkoutConfirmShipping">確認配送資料</button>
   <button type="button" class="secondary" id="checkoutEditShipping" hidden>修改配送資料</button>
 </section>""".replace("OPTIONS", checkout_options)
@@ -124,7 +131,7 @@ if 'function openPaymentSuccess()' in source:
   const copy=document.querySelector('#paymentSuccessModal .payment-success-card p');
   if(copy&&ready)copy.textContent=paymentRecoveryCopy('已收到付款及配送資料。','Payment and delivery details received.');""")
 
-replace('/assets/tsun-payment-method-choice.js?v=5','/assets/tsun-payment-method-choice.js?v=8')
+replace('/assets/tsun-payment-method-choice.js?v=5','/assets/tsun-payment-method-choice.js?v=9')
 translations = {
  "尚未確認付款。請返回開始付款時使用的瀏覽器開啟此訂單，或重新整理再試。": "Your payment has not been confirmed. Open this order in the browser where you started checkout, or reload to retry.",
  "配送資料": "Delivery details", "配送國家或地區": "Delivery country or region",
@@ -146,11 +153,19 @@ head = """<style>
 .checkout-shipment{padding:16px;margin-bottom:16px;border:1px solid #d4e4e9;border-radius:14px;background:#f5fafb}
 .checkout-shipment h3{margin:0 0 12px}
 #checkoutShipmentFields{min-width:0;border:0;padding:0;margin:0}
-#checkoutShipmentFields select,#checkoutShipmentFields input,#checkoutShipmentFields textarea{width:100%;font-size:16px}
+#checkoutShipmentFields .field{min-width:0;scroll-margin-top:120px}
+#checkoutShipmentFields select,#checkoutShipmentFields input,#checkoutShipmentFields textarea{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+#checkoutShipmentFields select{min-height:44px;padding:10px 12px;border:1px solid #91a8b2;border-radius:10px;background:#fff;color:#203f4d}
+#checkoutShipmentFields .checkout-field-invalid input,#checkoutShipmentFields .checkout-field-invalid textarea,#checkoutShipmentFields .checkout-field-invalid select{border:2px solid #b91c1c!important;background:#fff1f2!important;box-shadow:0 0 0 2px rgba(185,28,28,.12)!important}
+#checkoutShipmentFields [aria-invalid="true"]:focus{outline:3px solid #fda4af;outline-offset:2px}
+#checkoutShipmentFields .checkout-field-error{margin:7px 0 0;color:#a10f20;font-size:14px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+#checkoutShipmentFields .checkout-field-error[hidden],#checkoutShippingLocality[hidden]{display:none!important}
 #checkoutShipmentFields:disabled{opacity:.86}
 #checkoutDesktopAmounts{padding:0 0 8px}
 @media(max-width:760px){#checkoutDesktopAmounts{display:none!important}}
 #checkoutShippingStatus{margin:8px 0;color:#355664;font-size:14px}
+#checkoutShippingStatus.checkout-shipping-error{padding:12px;border:1px solid #ef9a9a;border-left:5px solid #b91c1c;border-radius:8px;background:#fff1f2;color:#991b1b;font-weight:700;line-height:1.5}
+#checkoutShippingStatus.checkout-shipping-confirmed{color:#166534;font-weight:700}
 #checkoutShipment[hidden],#priceShippingLine[hidden],#checkoutShipment button[hidden],#checkoutPricing [hidden]{display:none!important}
 </style>"""
 replace("</head>",'<script type="application/json" id="tsun-shipping-rates">'+json.dumps(rates,ensure_ascii=False)+'</script>'+head+"</head>")

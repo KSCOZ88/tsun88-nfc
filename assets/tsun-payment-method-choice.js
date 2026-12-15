@@ -66,6 +66,10 @@
    return Boolean(order&&order.paymentStatus!=='paid'&&!preview()&&typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
   }
   function showDelivery(){
+   if(typeof reviewCheckoutShipping==='function'){
+    reviewCheckoutShipping();
+    return;
+   }
    const section=document.getElementById('checkoutShipment');
    if(!section||section.hidden)return;
    section.tabIndex=-1;
