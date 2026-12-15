@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "portraits": {
+    "poodle-white": {
+      "file": "poodle-white.webp",
+      "sourceFilename": "贵宾-白@4x.webp",
+      "breed": "poodle",
+      "colour": "白色",
+      "sha256": "b3d45586a58085e83d296c7cfd9250fcb28336578c7daba13513dc74090fd01c",
+      "replaceConstants": [
+        "POODLE_WHITE"
+      ]
+    },
+    "poodle-grey": {
+      "file": "poodle-grey.webp",
+      "sourceFilename": "贵宾-灰@4x.webp",
+      "breed": "poodle",
+      "colour": "灰色",
+      "sha256": "893eb77e08a6c1a7a23e270181d9b2970b798d4f6295dbe0a1fcb101b6978ba8",
+      "replaceConstants": [
+        "POODLE_GRAY_AVATAR"
+      ]
+    },
+    "poodle-champagne": {
+      "file": "poodle-champagne.webp",
+      "sourceFilename": "贵宾-香槟色@4x.webp",
+      "breed": "poodle",
+      "colour": "香槟色",
+      "sha256": "b9b5c80c575a5657ffa58c36b743185d7cfabc3fe5b11f4e048fcf28ddd1375c",
+      "replaceConstants": [
+        "POODLE_CHAMPAGNE_AVATAR"
+      ]
+    },
+    "cocker-black-white": {
+      "file": "cocker-black-white.webp",
+      "sourceFilename": "可卡犬-黑白@4x.webp",
+      "breed": "cocker",
+      "colour": "黑白",
+      "sha256": "2535c8099d999251ca181510aee1e00c6a6bda08ee2bd639774f7294bb99f666",
+      "replaceConstants": [
+        "NEW_COCKER_BLACKWHITE",
+        "COCKER_BLACK_FIX11"
+      ]
+    },
+    "cocker-buff-white": {
+      "file": "cocker-buff-white.webp",
+      "sourceFilename": "可卡犬-巴夫白@4x.webp",
+      "breed": "cocker",
+      "colour": "巴夫白",
+      "sha256": "3b099f58cb307f7c65b2c07ceb1bc64afcfc618a71ed2a1b53c5966043fa3f39",
+      "replaceConstants": [
+        "COCKER_GOLD_FIX11"
+      ]
+    },
+    "cocker-red-white": {
+      "file": "cocker-red-white.webp",
+      "sourceFilename": "可卡犬-红白色@4x.webp",
+      "breed": "cocker",
+      "colour": "红白",
+      "sha256": "293dfddb6e499268ee62b224943b14cf8ca8b4978ca103528abcc45efb38a5f9",
+      "replaceConstants": [
+        "COCKER_RED_FIX11"
+      ]
+    },
+    "cocker-buff": {
+      "file": "cocker-buff.webp",
+      "sourceFilename": "可卡犬-巴夫色@4x.webp",
+      "breed": "cocker",
+      "colour": "巴夫色",
+      "sha256": "8560fa90b30d70cc24a655d24975650dfef30483df3ec00617b55632948040af",
+      "replaceConstants": []
+    },
+    "cocker-tricolour": {
+      "file": "cocker-tricolour.webp",
+      "sourceFilename": "可卡犬-黑白褐@4x.webp",
+      "breed": "cocker",
+      "colour": "黑白褐",
+      "sha256": "434978a9ea9ea7cbe9fabfd71fc553860e1c611966a1b3d500a8689d599cd15e",
+      "replaceConstants": []
+    },
+    "sheltie-sable": {
+      "file": "sheltie-sable.webp",
+      "sourceFilename": "喜乐蒂-貂色@4x.webp",
+      "breed": "sheltie",
+      "colour": "貂色",
+      "sha256": "34918ed150142ce9ccaf6e6c5bf34d188327bb567e7554854c0a75d495f46ef0",
+      "replaceConstants": []
+    },
+    "sheltie-black-white": {
+      "file": "sheltie-black-white.webp",
+      "sourceFilename": "喜乐蒂-黑白色@4x.webp",
+      "breed": "sheltie",
+      "colour": "黑白",
+      "sha256": "c4c4170b84475630571f92356cb4bb8979bba5f1908eea74ecd502012a432f56",
+      "replaceConstants": []
+    },
+    "sheltie-tricolour": {
+      "file": "sheltie-tricolour.webp",
+      "sourceFilename": "喜乐蒂-黑白三色@4x.webp",
+      "breed": "sheltie",
+      "colour": "黑白三色",
+      "sha256": "de5db21739f1b05ceb5ac08e73debc141431564aae609d804c21346ac18541a0",
+      "replaceConstants": []
+    }
+  },
+  "duplicateUploads": {
+    "贵宾-灰@4x(1).webp": "poodle-grey",
+    "贵宾-香槟色@4x(1).webp": "poodle-champagne",
+    "喜乐蒂-黑白色@4x(1).webp": "sheltie-black-white"
+  }
+}

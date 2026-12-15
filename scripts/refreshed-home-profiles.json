@@ -1,0 +1,32 @@
+{
+  "grey6": {
+    "key": "poodle",
+    "color": "香槟色",
+    "file": "poodle-champagne.webp",
+    "profileFit": [
+      0.987353,
+      0.514514,
+      -0.463063
+    ]
+  },
+  "green4": {
+    "key": "cocker",
+    "color": "红白",
+    "file": "cocker-red-white.webp",
+    "profileFit": [
+      0.917636,
+      0.198623,
+      -0.737741
+    ]
+  },
+  "orange6": {
+    "key": "sheltie",
+    "color": "貂色",
+    "file": "sheltie-sable.webp",
+    "profileFit": [
+      0.966964,
+      -1.493632,
+      -3.669138
+    ]
+  }
+}

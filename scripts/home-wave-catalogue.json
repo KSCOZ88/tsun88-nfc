@@ -13,7 +13,7 @@
       "coatTone": "light"
     },
     "mix-blue-white": {
-      "profileBase": "green2",
+      "profileBase": "orange6",
       "primary": "#26a7e1",
       "accent": "#ffffff",
       "coatTone": "warm"
@@ -97,7 +97,7 @@
       "coatTone": "light"
     },
     "green3": {
-      "profileBase": "red3",
+      "profileBase": "green4",
       "primary": "#16ae67",
       "accent": "#ffffff",
       "coatTone": "warm"
@@ -499,13 +499,8 @@
       "#ffffff"
     ],
     "orange6": [
-      "#e83328",
       "#16ae67",
       "#26a7e1",
-      "#f39820",
-      "#f5ca24",
-      "#dcdddd",
-      "#ffffff",
       "#e886b4"
     ],
     "pink1": [
@@ -677,6 +672,11 @@
       "#26a7e1",
       "#f39820",
       "#f5ca24",
+      "#e886b4"
+    ],
+    "green4": [
+      "#16ae67",
+      "#26a7e1",
       "#e886b4"
     ]
   }

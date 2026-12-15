@@ -18,23 +18,37 @@ function portraitContour(rows){
   return shape;
 }
 
-// The breed picker has square thumbnails. Size their ink using the same
-// silhouette as the board, preserving the source aspect ratio.
-document.addEventListener('load',event=>{
-  const img=event.target;
-  if(!(img instanceof HTMLImageElement)||!img.matches('.breed-avatar-preview img'))return;
+// Centre the visible ink in both the breed picker and coat menu. Original
+// uploads may have different canvas padding; their proportions stay intact.
+function fitPortraitThumbnail(img){
   const rows=mobilePortraitRows(img);
   if(!rows.length)return;
   const {first,last}=portraitContour(rows);
   const aspect=img.naturalWidth/img.naturalHeight;
+  const frame=img.parentElement;
+  const frameAspect=frame.clientWidth/frame.clientHeight;
+  if(!Number.isFinite(frameAspect)||frameAspect<=0)return;
   const visibleWidth=(last-first+1)/512,visibleHeight=rows.at(-1).y-rows[0].y+1/512;
-  const width=.9/Math.max(visibleWidth,visibleHeight/aspect),height=width/aspect;
-  img.parentElement.style.position='relative';
+  const width=.9/Math.max(visibleWidth,visibleHeight*frameAspect/aspect),height=width*frameAspect/aspect;
+  frame.style.position='relative';
   Object.assign(img.style,{
     position:'absolute',padding:'0',width:width*100+'%',height:height*100+'%',
     left:(.5-width*(first+last+1)/1024)*100+'%',
     top:(.5-height*(rows[0].y+rows.at(-1).y)/2)*100+'%'
   });
+}
+const portraitThumbnailResize=new ResizeObserver(entries=>{
+  for(const {target} of entries){
+    if(!target.isConnected){portraitThumbnailResize.unobserve(target);continue;}
+    const img=target.querySelector('img');
+    if(img?.complete&&img.naturalWidth)fitPortraitThumbnail(img);
+  }
+});
+document.addEventListener('load',event=>{
+  const img=event.target;
+  if(!(img instanceof HTMLImageElement)||!img.matches('.breed-avatar-preview img,.portrait-thumb img'))return;
+  fitPortraitThumbnail(img);
+  portraitThumbnailResize.observe(img.parentElement);
 },true);
 
 function fitTagPortrait(rows,aspect,band,charms,widthRatio=1,minHeightRatio=.98){

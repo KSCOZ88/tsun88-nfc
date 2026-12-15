@@ -110,6 +110,30 @@ if preview:
         '<meta name="scan-test-profile" content="Lucky"></head>'), encoding="utf-8")
 
 def build_homepage(page):
+    # Keep the showcase and demo profile book on the same refreshed portraits
+    # used by the designer. Size from the shared measured silhouette catalogue.
+    profile_updates = json.loads(Path("scripts/refreshed-home-profiles.json").read_text(encoding="utf-8"))
+    config_start = page.index("  const configs=") + len("  const configs=")
+    profiles, config_length = json.JSONDecoder().raw_decode(page[config_start:])
+    layouts = json.loads(Path("scripts/portrait-layouts.json").read_text(encoding="utf-8"))
+    profile_fits = {}
+    for profile in profiles:
+        update = profile_updates.get(profile["base"])
+        if not update:
+            continue
+        profile.update({key: update[key] for key in ("key", "color")})
+        portrait = Path("scripts/refreshed-portraits") / update["file"]
+        portrait_key = hashlib.sha256(portrait.read_bytes()).hexdigest()[:24]
+        placement = layouts["portraits"].get(portrait_key)
+        if not placement:
+            raise SystemExit(f"Measure the refreshed portrait before building: {portrait.name}")
+        profile["imageBox"] = placement["poses"][placement["masks"][0]]
+        profile_fits[profile["name"]] = update["profileFit"]
+    page = (page[:config_start] + json.dumps(profiles, ensure_ascii=False) + page[config_start + config_length:])
+    fit_start = page.index("const portraitFits=") + len("const portraitFits=")
+    fits, fit_length = json.JSONDecoder().raw_decode(page[fit_start:])
+    fits.update(profile_fits)
+    page = page[:fit_start] + json.dumps(fits, separators=(",", ":")) + page[fit_start + fit_length:]
     feedback = Path("scripts/home-feedback-preview.html").read_text(encoding="utf-8")
     dialog = Path("scripts/home-feedback-dialog.html").read_text(encoding="utf-8")
     wave_renderer = Path("scripts/home-wave-portraits.js").read_text(encoding="utf-8")

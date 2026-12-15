@@ -77,7 +77,7 @@ const portraitGrid = (() => {
     menu.setAttribute('role','group');
     menu.setAttribute('aria-label',TsunI18n.t(breed.name)+' · '+(en()?'Coat colour':'毛色'));
     menu.innerHTML = '<div class="portrait-tone-row">'+breed.colors.map(c =>
-      '<button type="button" data-tone="'+escapeHtml(c)+'" aria-pressed="'+(colourOf(breed)===c)+'"><img draggable="false" alt="" src="'+breedAvatar(breed,c)+'"><span>'+escapeHtml(TsunI18n.t(c))+'</span></button>'
+      '<button type="button" data-tone="'+escapeHtml(c)+'" aria-pressed="'+(colourOf(breed)===c)+'"><span class="portrait-thumb" aria-hidden="true"><img draggable="false" alt="" src="'+breedAvatar(breed,c)+'"></span><span>'+escapeHtml(TsunI18n.t(c))+'</span></button>'
     ).join('')+'</div>';
     document.body.append(menu);
     for (const image of menu.querySelectorAll('img')) image.decode().catch(()=>{});
@@ -202,7 +202,7 @@ const portraitGrid = (() => {
       const name=escapeHtml(TsunI18n.t(b.name)), multi=b.colors.length>1;
       const selected=portraitChosen&&state.selectedBreedKey===b.key;
       const moreLabel=escapeHtml(TsunI18n.t(b.name)+(en()?' · Coat colours':' · 選擇毛色'));
-      return '<div class="portrait-tile" data-portrait-tile="'+b.key+'" translate="no"><button class="portrait-pick" type="button" aria-pressed="'+selected+'"'+(multi?' aria-expanded="false"':'')+'><img alt="" draggable="false" loading="lazy" src="'+breedAvatar(b,colourOf(b))+'"><span>'+name+'</span></button>'+
+      return '<div class="portrait-tile" data-portrait-tile="'+b.key+'" translate="no"><button class="portrait-pick" type="button" aria-pressed="'+selected+'"'+(multi?' aria-expanded="false"':'')+'><span class="portrait-thumb" aria-hidden="true"><img alt="" draggable="false" loading="lazy" src="'+breedAvatar(b,colourOf(b))+'"></span><span>'+name+'</span></button>'+
         (multi?'<button class="portrait-more" type="button" aria-expanded="false" aria-label="'+moreLabel+'">•••</button>':'')+'</div>';
     }).join('') || '<div class="breed-empty">没有找到匹配的犬种，换个关键词试试。</div>';
   }
