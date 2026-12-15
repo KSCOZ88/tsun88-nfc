@@ -458,6 +458,8 @@ def install_nfc_tour(page):
 #tsunEnterGate #tsunProfileStory .ts-profile-heading{padding:0 14px 6px!important}
 #tsunProfileStory .ts-story-bridge{font:400 clamp(16px,2vw,18px)/1.6 system-ui,sans-serif;color:#426371;max-width:29em;margin:8px auto;text-align:center;text-wrap:balance}
 #tsunProfileStory .ts-profile-demo-label{margin:8px auto;color:#5e7580;font-size:13px;line-height:1.5}
+/* The cover already carries the keyboard focus ring in its own 3D plane. */
+#tsunBookRail .ts-profile-book:focus{outline:none!important}
 #tsunEnterGate #tsunReadBook{display:none!important}
 #tsunEnterGate #tsunProfileLibrary{margin-bottom:0;padding-bottom:1px}
 #tsunEnterGate #tsunProfileLibrary .ts-book-hint{margin:10px 0 0;color:#476775;font-size:14px}
