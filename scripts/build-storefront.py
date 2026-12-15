@@ -599,7 +599,33 @@ demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人�
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
-function draw(n){i=n;clearTimeout(timer);present(i);q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2];dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%6),[2700,2900,4800,6500,4300,8500][i])}
+function draw(n){i=n;clearTimeout(timer);present(i);q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2];dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()}
+function scheduleTour(){
+ clearTimeout(timer);
+ if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500][i]);
+}
+const swipePanel=q('.lt-show');
+swipePanel.style.touchAction='pan-y pinch-zoom';
+let tourStart=null;
+swipePanel.addEventListener('touchstart',e=>{
+ if(e.touches.length!==1){tourStart=null;scheduleTour();return}
+ const t=e.touches[0];
+ tourStart={x:t.clientX,y:t.clientY,id:t.identifier};
+ clearTimeout(timer);
+},{passive:true});
+swipePanel.addEventListener('touchcancel',()=>{tourStart=null;scheduleTour()},{passive:true});
+swipePanel.addEventListener('touchend',e=>{
+ const start=tourStart;
+ tourStart=null;
+ if(!start)return;
+ const t=e.changedTouches[0];
+ if(!t||t.identifier!==start.id||e.touches.length){scheduleTour();return}
+ const dx=t.clientX-start.x,dy=t.clientY-start.y;
+ if(Math.abs(dx)<36||Math.abs(dx)<1.5*Math.abs(dy)){scheduleTour();return}
+ if(e.cancelable)e.preventDefault();
+ paused=true;
+ draw((i+(dx<0?1:-1)+steps.length)%steps.length);
+},{passive:false});
 pause.onclick=()=>{paused=!paused;draw(i)};dots.forEach((b,j)=>b.onclick=()=>{paused=true;draw(j)});
 [...row.children].forEach((b,j)=>b.onclick=()=>{demo.scrollIntoView({block:'start'});draw([0,2,2,4][j])});
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.25}).observe(q('.lt-show'));new MutationObserver(()=>draw(i)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.addEventListener('visibilitychange',()=>draw(i));demo.querySelectorAll('.lt-mails article').forEach((box,j)=>{const btn=document.createElement('button');btn.innerHTML=bi('查看電郵範例 ↗','View sample email ↗');btn.style.cssText='display:block;margin-top:12px;text-decoration:underline;font-weight:bold';btn.onclick=()=>{paused=true;draw(j?5:3);demo.scrollIntoView({block:'start'})};box.append(btn)});draw(0);
