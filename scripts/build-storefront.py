@@ -701,7 +701,7 @@ const nfcAlert='<button type="button" class="tour-toast nfc-alert" data-jump="2"
  '<span><b>'+bi('偵測到 NFC 標籤','NFC Tag Detected')+'</b>'+bi('打開「8tsun8.com」連結','Open “8tsun8.com” link')+'</span>'+
  '<span class="nfc-time">'+bi('現在','now')+'</span></button>';
 const steps=[
-[scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。圖為 AI 模擬場景。','Hold the top of your phone near the tag. AI-generated scene.')],
+[scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。','Hold the top of your phone near the tag.')],
 [scene+nfcAlert,bi('點開 NFC 通知','Open the NFC notification'),bi('拾獲者點一下通知，即可查看檔案。','The finder taps the notification to see the pet profile.')],
 ['',bi('拾獲者看到寵物檔案','The finder sees the profile'),bi('可直接致電主人，或選擇分享大概位置。','The finder can call you or share their approximate location.')],
 ['',bi('主人收到第一封電郵','Your first email'),bi('有人開啟了檔案，這封電郵未附位置。','The profile has been opened. No location is included.')],

@@ -4,7 +4,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const nodemailer=require('nodemailer');
 
-test('outgoing mail renders TSUN88 as the sender without changing the Gmail address or recipient',async(t)=>{
+test('outgoing mail renders 8TSUN8 PET TAG as the sender without changing the Gmail address or recipient',async(t)=>{
   // Render the actual MIME message in memory. No SMTP connection is opened.
   const preview=nodemailer.createTransport({streamTransport:true,buffer:true,newline:'unix'});
   const modulePath=require.resolve('../server/gmail-mailer');
@@ -32,7 +32,7 @@ test('outgoing mail renders TSUN88 as the sender without changing the Gmail addr
   assert.equal(result.sent,true);
   assert.deepEqual(rendered.envelope,{from:'tsunlab888@gmail.com',to:['owner@example.test']});
   const header=rendered.message.toString('utf8').split('\n\n')[0];
-  assert.match(header,/^From: TSUN88 <tsunlab888@gmail\.com>$/m);
+  assert.match(header,/^From: 8TSUN8 PET TAG <tsunlab888@gmail\.com>$/m);
   assert.match(header,/^Reply-To: tsunlab888@gmail\.com$/m);
   assert.match(header,/^To: owner@example\.test$/m);
 });
