@@ -7,7 +7,6 @@
   const waveRows = waveCatalogue.rows.map(row => row.map(base => waveIndex.get(base)));
 
   function paintWaveArtwork(slot, item, compact) {
-    // Each file is a complete tag. Mobile opening art arrives in the page
-    // itself, so neither portraits nor fitted lettering wait for a second request.
+    // Mobile and desktop use their original, separately cached tag artwork.
     slot.img.src = (compact && item.opening) || item.src;
   }

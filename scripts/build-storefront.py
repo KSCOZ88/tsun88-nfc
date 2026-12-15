@@ -9,6 +9,8 @@ import re
 import shutil
 
 from paid_storefront import install_paid_order, paid_preview
+from mobile_preferences import install_preferences
+from home_loading import defer_offscreen_media
 from build_custom_pet_tags import build_product_pages
 from whatsapp_support import CHAT_APP_URL, CHAT_BUTTON, CHAT_STYLE, PAYMENT_HELP
 
@@ -280,12 +282,16 @@ def build_homepage(page):
         revision = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
         tile["src"] = "/" + asset.as_posix() + "?v=" + revision
         if key in opening_art:
-            tile["opening"] = "data:image/webp;base64," + opening_art[key]
-    # Desktop requests its larger opening tiles as soon as the head is parsed.
-    first_tiles = dict.fromkeys(key for row in catalogue["rows"] for key in row[:9])
-    preload = [f'<link rel="preload" as="image" href="{catalogue["tiles"][key]["src"]}" '
-               'media="(min-width:761px)">' for key in first_tiles]
-    page = replace_once(page, "<head>", "<head>\n" + "\n".join(preload))
+            tile["opening"] = media_url(opening_art[key], 'webp')
+    # Resolve the mobile viewport before the preload scanner evaluates media
+    # queries. The two belts run in opposite directions, with different offsets.
+    viewport = '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    preload = []
+    for query, field, count in [('max-width:760px', 'opening', 5), ('min-width:761px', 'src', 6)]:
+        for key in rows[0][2:2+count] + rows[1][1:1+count]:
+            url = catalogue["tiles"][key][field]
+            preload.append(f'<link rel="preload" as="image" href="{url}" media="({query})">')
+    page = replace_once(page, viewport, viewport + "\n" + "\n".join(preload))
     wave_renderer = replace_once(wave_renderer, "__WAVE_CATALOGUE__",
                                  json.dumps(catalogue, separators=(",", ":")))
     # The new ready-to-display artwork replaces the legacy 49 thumbnails.
@@ -299,7 +305,7 @@ def build_homepage(page):
     page = replace_once(page, "if(slot.design!==design){",
                         "if(slot.design!==design || slot.compact!==metrics.compact){")
     page = replace_once(page, "const item=configs[design];slot.img.src=waveArtwork[design];",
-                        "const item=waveDesigns[design];paintWaveArtwork(slot,item,metrics.compact);slot.compact=metrics.compact;")
+                        "const item=waveDesigns[design];slot.img.fetchPriority=inView?'auto':'low';paintWaveArtwork(slot,item,metrics.compact);slot.compact=metrics.compact;")
     # The lower belt moves right. Reverse its entry order so the bright
     # opening progresses on both belts and manual dragging still wraps freely.
     page = replace_once(page, "lane?(index*17+13)%configs.length:index",
@@ -563,6 +569,8 @@ def compact_profile(page):
 def install_nfc_tour(page):
     page = compact_profile(page)
     page = install_paid_order(page, replace_once)
+    page = install_preferences(page, replace_once)
+    page = defer_offscreen_media(page, replace_once)
     # Keep the NFC tour, reader and product guide in one visual sequence.
     page = replace_once(page, 'Tap a book to preview the profile.</span>', 'Swipe to explore. Tap to open.</span>')
     page = replace_once(page, '輕觸書本，預覽檔案。</span>', '左右滑動選書，輕按封面打開檔案。</span>')
@@ -861,14 +869,18 @@ function present(n){
  }
  body.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>{paused=true;draw(+btn.dataset.jump)});
 }
-demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds Your Pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
+demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds Your Pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
-let denied=false;
+let denied=false,sceneLoaded=false;
 function draw(n){
  if(n!==2)denied=false;
- i=n;clearTimeout(timer);present(i);
+ i=n;clearTimeout(timer);
+ // Lay out the caption and dots immediately, but insert the photo only
+ // when the tour is in view or the visitor explicitly selects a step.
+ if(visible||n!==0)sceneLoaded=true;
+ if(sceneLoaded)present(i);
  if(denied){
    q('.lt-step').innerHTML=bi('尚未分享位置','Location not shared');
    q('.lt-note').innerHTML=bi('可在設定中允許瀏覽器使用定位後重試，或直接致電主人。','Allow location in browser settings and retry, or call the owner.');
@@ -908,8 +920,12 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.2
     previews = subprocess.check_output(['node','scripts/scan-mail-demo.cjs'], text=True)
     face = re.search(r"""const dog='<img src="([^"]+)" """,tour).group(1)
     tour = tour.replace('__MAILS__',previews.replace('__PET_FACE__',face))
+    # One cacheable file for Lucky's portrait in the photo, profile and emails.
+    tour = data_uri.sub(lambda m: media_url(m[2],suffixes[m[1]]),tour)
     trial = page.replace("tsun-home-feedback.js\"","tsun-home-feedback.js?v=1215live\"").replace("</body>",tour+"</body>")
-    (output / "index.html").write_text(trial, encoding="utf-8")
+    controls = ''.join('<script>\n' + Path('scripts', name).read_text(encoding='utf-8') + '\n</script>'
+                       for name in ('mobile-floating.js', 'mobile-draft.js'))
+    (output / "index.html").write_text(replace_once(trial, '</body>', controls+'</body>'), encoding="utf-8")
     if not preview:
         return
     (output / "order-preview.html").write_text(paid_preview(face), encoding="utf-8")
