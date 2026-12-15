@@ -138,5 +138,93 @@
       -0.476565,
       0
     ]
+  },
+  "grey2": {
+    "key": "mini-schnauzer",
+    "color": "椒盐",
+    "file": "schnauzer-salt-pepper.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.920258,
+      0.539214,
+      -3.055543
+    ]
+  },
+  "orange2": {
+    "key": "westie",
+    "color": "纯白色",
+    "file": "westie-white.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.84577,
+      0.991137,
+      -3.634168
+    ]
+  },
+  "green3": {
+    "key": "shih-tzu",
+    "color": "灰白",
+    "file": "shih-tzu-grey-white.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.88585,
+      0.519053,
+      -0.519053
+    ]
+  },
+  "pink3": {
+    "key": "tu-song",
+    "color": "雪白",
+    "file": "tu-song-white.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.88989,
+      0.347613,
+      -3.649937
+    ]
+  },
+  "white3": {
+    "key": "italian-greyhound",
+    "color": "灰白",
+    "file": "italian-greyhound-grey-white.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.823376,
+      -0.804078,
+      -0.804078
+    ]
+  },
+  "yellow4": {
+    "key": "samoyed",
+    "color": "纯白色",
+    "file": "samoyed-white.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.902963,
+      -0.52908,
+      -1.234519
+    ]
+  },
+  "green7": {
+    "key": "mini-schnauzer",
+    "color": "黑银",
+    "file": "schnauzer-black-silver.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.950431,
+      -1.856311,
+      -1.113786
+    ]
+  },
+  "white7": {
+    "key": "shih-tzu",
+    "color": "黄白",
+    "file": "shih-tzu-yellow-white.webp",
+    "directory": "portrait-batch-three",
+    "profileFit": [
+      0.88995,
+      0.347637,
+      -0.173818
+    ]
   }
 }

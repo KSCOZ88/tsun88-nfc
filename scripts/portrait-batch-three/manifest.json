@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "batch": 3,
+  "portraits": {
+    "italian-greyhound-grey-white": {
+      "file": "italian-greyhound-grey-white.webp",
+      "sourceFilename": "小灵缇-灰白@4x.webp",
+      "breed": "italian-greyhound",
+      "colour": "灰白",
+      "sha256": "eca34dda6b058a48eda9be7d193707c70de7971ff0937484f0e55219df5fb7bf",
+      "replaceConstants": [
+        "NEW_IG_GRAY"
+      ]
+    },
+    "italian-greyhound-dark-grey": {
+      "file": "italian-greyhound-dark-grey.webp",
+      "sourceFilename": "小灵缇-深灰色@4x.webp",
+      "breed": "italian-greyhound",
+      "colour": "深灰色",
+      "sha256": "c710f26e24de2ef064667711cae7b3a6699e60d24efcd7ee4523679a3ca4d8db",
+      "replaceConstants": [
+        "NEW_IG_BLACK"
+      ]
+    },
+    "italian-greyhound-white": {
+      "file": "italian-greyhound-white.webp",
+      "sourceFilename": "小灵缇-白色@4x.webp",
+      "breed": "italian-greyhound",
+      "colour": "纯白色",
+      "sha256": "4e6dd3d6305e9cb854384b3bbb10fd1515096315781df3cf3450f2267d25ef99",
+      "replaceConstants": [
+        "NEW_IG_WHITE"
+      ]
+    },
+    "italian-greyhound-grey": {
+      "file": "italian-greyhound-grey.webp",
+      "sourceFilename": "小灵缇-灰色@4x.webp",
+      "breed": "italian-greyhound",
+      "colour": "灰色",
+      "sha256": "adcece3b6210b1da4b713257dd391acb924153fc51fc59a5ba15fe3e5b183cd5",
+      "replaceConstants": []
+    },
+    "schnauzer-salt-pepper": {
+      "file": "schnauzer-salt-pepper.webp",
+      "sourceFilename": "雪纳瑞-椒盐色@4x.webp",
+      "breed": "mini-schnauzer",
+      "colour": "椒盐",
+      "sha256": "38bbba5df60126591b33620493c5c24f0c8babc338ec682c98849e771be5c06c",
+      "replaceConstants": [
+        "SCHNAUZER_LOCAL"
+      ]
+    },
+    "schnauzer-black-silver": {
+      "file": "schnauzer-black-silver.webp",
+      "sourceFilename": "雪纳瑞-黑银色@4x.webp",
+      "breed": "mini-schnauzer",
+      "colour": "黑银",
+      "sha256": "f8a9cdeb951c65b732c52baa3cab440b3f97da5d35048b01ebca7725c473dcdb",
+      "replaceConstants": [
+        "SCHNAUZER_BLACKSILVER_FIX11"
+      ]
+    },
+    "schnauzer-black": {
+      "file": "schnauzer-black.webp",
+      "sourceFilename": "雪纳瑞-黑色@4x.webp",
+      "breed": "mini-schnauzer",
+      "colour": "纯黑",
+      "sha256": "e4eedf2bcd750b09d323695c51aa3d1b6d5bd1068bbf477dc52792c204eb1107",
+      "replaceConstants": [
+        "SCHNAUZER_BLACK_FIX11"
+      ]
+    },
+    "samoyed-white": {
+      "file": "samoyed-white.webp",
+      "sourceFilename": "萨摩耶@4x.webp",
+      "breed": "samoyed",
+      "colour": "纯白色",
+      "sha256": "6d1f83f21228fc7904e4f9b21fe870546d2399216b43104f6fe652ecf69b12bc",
+      "replaceConstants": [
+        "SAMOYED"
+      ]
+    },
+    "tu-song-white": {
+      "file": "tu-song-white.webp",
+      "sourceFilename": "土松-白_1@4x.webp",
+      "breed": "tu-song",
+      "colour": "雪白",
+      "sha256": "9a0b74c490f8d6f0fbbb653244322ff9ba8621cabfe56fb8563c82d3dd01cadf",
+      "replaceConstants": [
+        "TUSONG_1"
+      ]
+    },
+    "tu-song-white-cream": {
+      "file": "tu-song-white-cream.webp",
+      "sourceFilename": "土松-白@4x.webp",
+      "breed": "tu-song",
+      "colour": "白奶油",
+      "sha256": "6d02824d07a5ab4139135d0760b26bdcbfd77877bdd2c8b515a8a712743ed484",
+      "replaceConstants": [
+        "TUSONG_6"
+      ]
+    },
+    "tu-song-cream-yellow": {
+      "file": "tu-song-cream-yellow.webp",
+      "sourceFilename": "土松-黄@4x.webp",
+      "breed": "tu-song",
+      "colour": "奶油黄",
+      "sha256": "ec14ebc22407ae66ed47d79b672fe314d064dd3b6c995996fbfada09cf8ba2d4",
+      "replaceConstants": [
+        "TUSONG_2"
+      ]
+    },
+    "tu-song-red-brown": {
+      "file": "tu-song-red-brown.webp",
+      "sourceFilename": "土松-红棕@4x.webp",
+      "breed": "tu-song",
+      "colour": "红棕",
+      "sha256": "9110a74515950001bd758efa5c1ba720d3bebf2d669a6b0b12f3d4c1ff547521",
+      "replaceConstants": [
+        "TUSONG_3"
+      ]
+    },
+    "tu-song-black": {
+      "file": "tu-song-black.webp",
+      "sourceFilename": "土松-黑@4x.webp",
+      "breed": "tu-song",
+      "colour": "纯黑",
+      "sha256": "82a89af254dbb486231391681b9bc374d3733028d832cd6ad63cdc8696742d9c",
+      "replaceConstants": [
+        "TUSONG_4"
+      ]
+    },
+    "tu-song-grey-blue": {
+      "file": "tu-song-grey-blue.webp",
+      "sourceFilename": "土松-灰蓝@4x.webp",
+      "breed": "tu-song",
+      "colour": "灰蓝",
+      "sha256": "8f27fba7b47ec76525db3a56a17e8751e53e146aaf2383d89b0988b4d187f411",
+      "replaceConstants": []
+    },
+    "westie-white": {
+      "file": "westie-white.webp",
+      "sourceFilename": "西高地@4x.webp",
+      "breed": "westie",
+      "colour": "纯白色",
+      "sha256": "e11f2493694279cfd8876e590fd405b33ea279d5f3d98783f096f23b5bfb96e4",
+      "replaceConstants": [
+        "WESTIE"
+      ]
+    },
+    "shih-tzu-grey-white": {
+      "file": "shih-tzu-grey-white.webp",
+      "sourceFilename": "西施-灰白@4x.webp",
+      "breed": "shih-tzu",
+      "colour": "灰白",
+      "sha256": "7f2eceee9623ccb06d13a4d3498f4c5b2987d3fe721a5853be08295aa0ff2445",
+      "replaceConstants": [
+        "SHIH_TZU_1",
+        "SHIHTZU_BLACKWHITE"
+      ]
+    },
+    "shih-tzu-yellow-white": {
+      "file": "shih-tzu-yellow-white.webp",
+      "sourceFilename": "西施-黄白@4x.webp",
+      "breed": "shih-tzu",
+      "colour": "黄白",
+      "sha256": "242aedeb0af14035a05849d9db725eda65a10c757287f2eccde953836b194c81",
+      "replaceConstants": [
+        "SHIH_TZU_2",
+        "SHIHTZU_GOLDWHITE"
+      ]
+    }
+  },
+  "selectableColours": {
+    "italian-greyhound": [
+      "灰白",
+      "深灰色",
+      "纯白色",
+      "灰色"
+    ],
+    "mini-schnauzer": [
+      "椒盐",
+      "黑银",
+      "纯黑"
+    ],
+    "samoyed": [
+      "纯白色"
+    ],
+    "tu-song": [
+      "雪白",
+      "奶油黄",
+      "红棕",
+      "纯黑",
+      "浅棕",
+      "白奶油",
+      "灰蓝"
+    ],
+    "westie": [
+      "纯白色"
+    ],
+    "shih-tzu": [
+      "灰白",
+      "黄白"
+    ]
+  },
+  "legacyColourAliases": {
+    "italian-greyhound": {
+      "黑色": "深灰色"
+    },
+    "tu-song": {
+      "土棕": "红棕"
+    },
+    "shih-tzu": {
+      "黑白": "灰白",
+      "金白": "黄白"
+    }
+  },
+  "preservedColours": {
+    "tu-song": {
+      "浅棕": "TUSONG_5"
+    }
+  },
+  "duplicateUploads": {
+    "土松-黑@4x(1).webp": "tu-song-black",
+    "西施-灰白@4x(1).webp": "shih-tzu-grey-white",
+    "西施-黄白@4x(1).webp": "shih-tzu-yellow-white"
+  }
+}
