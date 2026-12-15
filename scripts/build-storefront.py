@@ -442,6 +442,38 @@ if preview:
 
 # Render the approved NFC tour on the storefront. Keep test entry points preview-only.
 def install_nfc_tour(page):
+    # Keep the NFC tour, reader and product guide in one visual sequence.
+    page = replace_once(page, 'Tap a book to preview the profile.</span>', 'Swipe to explore. Tap to open.</span>')
+    page = replace_once(page, '輕觸書本，預覽檔案。</span>', '左右滑動選書，輕按封面打開檔案。</span>')
+    page = replace_once(page, '>Explore custom pet tags</a>', '>Explore our custom pet tags</a>')
+    page = replace_once(page, '<p class="ts-profile-demo-label">', '''<p class="ts-story-bridge" translate="no"><span class="ts-start-en" lang="en">Every 8TSUN8 tag opens a little world of its own.</span><span class="ts-start-zh" lang="zh-Hant">每一枚 8TSUN8 名牌，都藏着一個屬於牠的小世界。</span></p><p class="ts-profile-demo-label">''')
+    paw = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="4" cy="10" rx="2.4" ry="3.4"/><ellipse cx="9" cy="5" rx="2.5" ry="3.5"/><ellipse cx="15" cy="5" rx="2.5" ry="3.5"/><ellipse cx="20" cy="10" rx="2.4" ry="3.4"/><path d="M5 18Q12 4 19 18Q21 24 14 21Q12 20 10 21Q3 24 5 18"/></svg>'
+    trail = '<div class="ts-paw-path" aria-hidden="true">' + paw * 3 + '</div>'
+    for marker in ('<header class="ts-profile-heading">','<div class="ts-tag-feature">'):
+        page = replace_once(page, marker, trail + marker)
+    page = replace_once(page, '</head>', """<style>
+#tsunEnterGate #lt-demo{padding-bottom:0}
+#tsunEnterGate #lt-demo .lt-fine{margin-bottom:0}
+#tsunEnterGate #tsunProfileStory{padding-top:0;background:linear-gradient(#fbfcfd 0%,#f5fbfd 60%,#edf8fd 100%);margin:0;scroll-margin-top:74px}
+#tsunEnterGate #tsunProfileStory .ts-profile-heading{padding:0 14px 6px!important}
+#tsunProfileStory .ts-story-bridge{font:400 clamp(16px,2vw,18px)/1.6 system-ui,sans-serif;color:#426371;max-width:29em;margin:8px auto;text-align:center;text-wrap:balance}
+#tsunProfileStory .ts-profile-demo-label{margin:8px auto;color:#5e7580;font-size:13px;line-height:1.5}
+#tsunEnterGate #tsunReadBook{display:none!important}
+#tsunEnterGate #tsunProfileLibrary{margin-bottom:0;padding-bottom:1px}
+#tsunEnterGate #tsunProfileLibrary .ts-book-hint{margin:10px 0 0;color:#476775;font-size:14px}
+#tsunEnterGate #tsunCustomPetTagInfo{background:linear-gradient(#edf8fd,#def2fc 70%,#eaf7fc);padding-top:0}
+#tsunCustomPetTagInfo .ts-tag-feature{background:none;border-radius:0;padding-top:0}
+#tsunEnterGate #lt-demo h2,#tsunEnterGate #tsunProfileStory #tsunProfileHeading,#tsunEnterGate #tsunCustomPetTagHeading{font:750 clamp(23px,6vw,36px)/1.3 system-ui,sans-serif!important;letter-spacing:-.025em!important;color:#193e4b!important;text-wrap:balance}
+#tsunCustomPetTagInfo .ts-tag-description a{background:transparent;color:#174c64;font-size:15px;font-weight:650;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;min-height:44px;max-width:100%;padding:6px 0;gap:7px;border-radius:0}
+#tsunCustomPetTagInfo .ts-tag-description a:hover{color:#06705a}
+#tsunCustomPetTagInfo .ts-tag-description a::after{background:none;content:'→';line-height:1}
+#tsunCustomPetTagInfo .ts-tag-description p{margin-bottom:8px}
+.ts-paw-path{height:86px;display:flex;align-items:center;justify-content:center;gap:7px;color:#599cae;pointer-events:none}
+.ts-paw-path svg:nth-child(1){transform:translateY(-20px) rotate(134deg);opacity:.28}
+.ts-paw-path svg:nth-child(2){transform:translateY(4px) rotate(165deg);opacity:.43}
+.ts-paw-path svg:nth-child(3){transform:translateY(21px) rotate(138deg);opacity:.58}
+#tsunCustomPetTagInfo .ts-paw-path{transform:scaleX(-1)}
+</style></head>""")
     # Keep the original profile renderer and all 49 entries within a native modal.
     reader_begin = page.index('    function openSelectedProfile(index=selected){')
     reader_end = page.index('    // Covers, the space beneath', reader_begin)
