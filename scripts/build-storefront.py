@@ -442,6 +442,8 @@ if preview:
 
 # Render the approved NFC tour on the storefront. Keep test entry points preview-only.
 def compact_profile(page):
+    page = replace_once(page, '<p>看好正反面后，下一步填写宠物资料和上传照片。</p>',
+        '<p translate="no"><span class="lt-zh">下一步可直接預覽 NFC 檔案。照片及補充資料均為選填。</span><span class="lt-en">Preview your NFC profile next. Photos and extra details are optional.</span></p>')
     # Reuse the store's actual inputs and bindings in both order modes.
     start = page.index('<div class="section-title">', page.index('<section id="petProfile"'))
     end = page.index('<div class="field" id="nfcTagSelectField"',start)
@@ -819,7 +821,7 @@ const nfcAlert='<button type="button" class="tour-toast nfc-alert" data-jump="2"
  '<span class="nfc-time">'+bi('現在','now')+'</span></button>';
 const steps=[
 [scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。','Hold the top of your phone near the tag.')],
-[scene+nfcAlert,bi('點開 NFC 通知','Open the NFC notification'),bi('拾獲者點一下通知，即可查看檔案。','The finder taps the notification to see the pet profile.')],
+[scene+nfcAlert,bi('點開 NFC 通知','Open the NFC notification'),bi('點開通知即可查看檔案，留空的項目不會顯示。','Tap to view the profile. Blank fields stay hidden.')],
 ['',bi('拾獲者看到寵物檔案','The finder sees the profile'),bi('可直接致電主人，或選擇分享大概位置。','The finder can call you or share their approximate location.')],
 ['',bi('主人收到第一封電郵','Your first email'),bi('有人開啟了檔案，這封電郵未附位置。','The profile has been opened. No location is included.')],
 ['',bi('拾獲者選擇分享位置','The finder chooses to share'),bi('只有在對方同意後，才會分享手機的大概位置。','Sharing the phone’s approximate location requires permission.')],
