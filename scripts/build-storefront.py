@@ -630,9 +630,9 @@ def install_nfc_tour(page):
 #lt-demo .lt-pause{z-index:5;right:8px;top:8px;box-shadow:0 1px 7px #2343}
 .lt-screen{height:calc(100% - 15px);overflow:auto;scrollbar-width:none}.tour-shot .lt-screen{height:100%}
 #lt-demo .tour-toast{position:absolute;left:5%;top:12%;width:90%;padding:13px 15px;background:#fffffff2;box-shadow:0 6px 26px #14263938;border-radius:18px;display:block;text-align:left;line-height:1.4;font-size:13px;color:#173546}
-#lt-demo .nfc-alert{display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:10px 12px;color:#101014;background:rgba(250,250,252,.82);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);font:14px/1.28 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:normal}
+#lt-demo .nfc-alert{display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:10px 12px;color:#101014;background:rgba(250,250,252,.82);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);font:14px/1.28 -apple-system,BlinkMacSystemFont,Arial,"Noto Sans CJK TC",sans-serif;letter-spacing:normal}
 #lt-demo .nfc-alert b{margin:0;font-weight:600}
-#lt-demo .nfc-alert svg{flex:none;width:35px;height:35px;margin:0}
+#lt-demo .nfc-alert svg{flex:none;width:35px;height:35px;margin:0;background:black;border-radius:9px;stroke:none}
 .nfc-time{margin-left:auto;align-self:flex-start;font-size:12px;color:#525257;text-align:right}
 .nfc-browser{display:block;width:24px;height:24px;margin:2px 0 0 auto;border:2px solid white;box-sizing:border-box;border-radius:6px;background:radial-gradient(circle,#2785ee 30%,white 32% 37%,transparent 39%),conic-gradient(from -60deg,#ea4335 120deg,#fbbc04 120deg 240deg,#34a853 240deg);box-shadow:0 0 0 1px #0001}
 #lt-demo .nfc-switch{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#101b24bd;color:white;font-size:12px;padding:9px 14px;border-radius:24px}
@@ -705,7 +705,7 @@ const steps=[
 ['',bi('主人收到第一封電郵','Your first email'),bi('有人開啟了檔案，這封電郵未附位置。','The profile has been opened. No location is included.')],
 ['',bi('拾獲者選擇分享位置','The finder chooses to share'),bi('只有在對方同意後，才會分享手機的大概位置。','Sharing the phone’s approximate location requires permission.')],
 ['',bi('主人收到第二封電郵','Your second email'),bi('內附地圖連結、定位時間與估計誤差。','Includes a map link, the time and estimated accuracy.')]];
-const nfcMark='<svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="9"/><path stroke="white" fill="none" stroke-width="2.3" stroke-linecap="round" d="M10 15q2 3 0 6M14 13q3 5 0 10M18 11q4 7 0 14M22 8q5 10 0 20"/></svg>';
+const nfcMark='<svg aria-hidden="true" viewBox="0 0 36 36"><path stroke="white" fill="none" stroke-width="2.3" stroke-linecap="round" d="M10 15q2 3 0 6M14 13q3 5 0 10M18 11q4 7 0 14M22 8q5 10 0 20"/></svg>';
 let chromeAlert=false;
 function showAlert(){
  const title=chromeAlert?bi('「Chrome」NFC 標籤','“Chrome” NFC Tag'):bi('偵測到 NFC 標籤','NFC Tag Detected');
