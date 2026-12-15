@@ -441,7 +441,124 @@ if preview:
 </body></html>""", encoding="utf-8")
 
 # Render the approved NFC tour on the storefront. Keep test entry points preview-only.
+def compact_profile(page):
+    # Reuse the store's actual inputs and bindings in both order modes.
+    start = page.index('<div class="section-title">', page.index('<section id="petProfile"'))
+    end = page.index('<div class="field" id="nfcTagSelectField"',start)
+    form = page.index('<div class="nfc-profile-box" id="postPaymentNfcForm">')
+    grid = page.index('<div class="nfc-fields">',form)
+    privacy = page.index('<div class="nfc-privacy">',grid)
+    fields = {}
+    for row in page[grid:privacy].splitlines():
+        if '<div class="field' in row:
+            key = re.search('for="nfc(.*?)"',row)[1].removesuffix('Button')
+            fields[key] = row.strip()
+    def take(*names):
+        return '\n'.join(fields.pop(name) for name in names)
+    main = take('Gender','OwnerMessage','BackupPhone')
+    extra = take('BirthDate','Neutered','CoatMarks','Diet','Personality')
+    paid = take('BackupOwnerName','Location','Clinic','ClinicPhone')
+    auto = take('OwnerName','OwnerPhone')
+    breed = take('Breed')
+    if fields:
+        raise ValueError(list(fields))
+    page = page[:form]+f'''<div class="nfc-profile-box" id="postPaymentNfcForm">
+    <div class="nfc-fields quick-main">
+    <div hidden>{auto}</div>
+    <div class="wide" id="quickBreed">{breed}</div>
+    {main}
+    <details class="wide quick-more">
+      <summary translate="no"><span class="lt-zh">更多寵物資料（選填）</span><span class="lt-en">More pet details (optional)</span></summary>
+      <div class="nfc-fields">{extra}</div>
+    </details>
+    <div class="wide nfc-fields quick-paid">{paid}</div>
+    </div>
+    <div class="quick-notice" translate="no"><span class="lt-zh">掃描狗牌的人可查看這些資料。請勿填寫詳細住址或證件號碼。</span><span class="lt-en">Anyone who scans the tag can see these details. Leave out your full address and ID numbers.</span></div>
+    '''+page[page.index('</div>',privacy)+6:]
+    page = page[:start]+'''<div class="section-title" translate="no">
+      <h2><span class="lt-zh">建立牠的 NFC 檔案</span><span class="lt-en">Create your pet’s NFC profile</span></h2>
+      <p class="quick-new"><span class="lt-zh">基本資料已自動填妥，可直接預覽，付款後也能補充。</span><span class="lt-en">The basics are filled in. Preview now or add more after payment.</span></p>
+    </div>
+    '''+page[end:]
+    page = replace_once(page,'<p id="nfcDraftPhone"', '<p id="quickOwner" translate="no"></p><p id="nfcDraftPhone"')
+    page = replace_once(page, "document.getElementById('nfcDraftPhone').textContent=", """document.getElementById('quickOwner').textContent=state.ownerName||'';
+  document.getElementById('nfcDraftPhone').textContent=""")
+    page = replace_once(page, "document.getElementById('nfcContinueBtn').textContent=en?'Next':'下一步';", """document.getElementById('nfcContinueBtn').textContent=en?'Preview NFC profile':'預覽 NFC 檔案';
+  document.getElementById('nfcOwnerMessage').placeholder=en?'I’m shy. Please approach slowly and call my owner.':'牠比較膽小，請慢慢靠近，然後致電給我。';""")
+    page = replace_once(page, "function hydrateNfcInputs(){", """function hydrateNfcInputs(){
+  const panel=document.getElementById('petProfile');
+  panel.classList.toggle('paid-profile',nfcEditingPaidOrder);
+  panel.querySelector('.quick-more').open=nfcEditingPaidOrder;""")
+    page = replace_once(page, "  for(const [id,key]of Object.entries(NFC_FIELD_KEYS)){const el=document.getElementById(id);if(el)el.value=", """  document.getElementById('quickBreed').hidden=!nfcEditingPaidOrder&&!!state.nfcProfile.breed?.trim();
+  for(const [id,key]of Object.entries(NFC_FIELD_KEYS)){const el=document.getElementById(id);if(el)el.value=""")
+    page = replace_once(page, "const field=document.getElementById(missing[0][0]);field.scrollIntoView", """document.getElementById('quickBreed').hidden=false;
+  const field=document.getElementById(missing[0][0]);field.scrollIntoView""")
+    page = replace_once(page,"'返回配送资料':'返回正反面预览'", "'返回配送资料':'返回'")
+    page = replace_once(page, 'for="nfcOwnerMessage">主人留言', 'for="nfcOwnerMessage" translate="no"><span class="lt-zh">主人留言（選填）</span><span class="lt-en">Note for the finder (optional)</span>')
+    page = replace_once(page, 'for="nfcGender">性别','for="nfcGender" translate="no"><span class="lt-zh">性別（選填）</span><span class="lt-en">Sex (optional)</span>')
+    page = page.replace('>Choose from photos</span><span class="nfc-pick-zh">從相簿選擇</span>', '>Change photo (optional)</span><span class="nfc-pick-zh">更換照片（選填）</span>')
+    page = replace_once(page, "ownerMessage:'If you find my dog，Please contact me！'", "ownerMessage:''")
+    page = replace_once(page, "  TsunProfileTheme.apply(content,TsunProfileTheme.forOrder(profileOrder));", """  if(previewOrder){
+    const tags=content.querySelector('.profile-tags');
+    if(!p.gender)tags.firstElementChild.remove();
+    if(!p.neutered)tags.lastElementChild.remove();
+    if(!tags.childElementCount)tags.remove();
+    for(const row of content.querySelectorAll('.profile-row')){
+      const cell=row.querySelector('strong');
+      if(!cell.hasAttribute('translate')&&cell.textContent==='未填写')row.remove();
+    }
+    if(!p.owner_message?.trim()){
+      const label=content.querySelector('.profile-card h4');
+      label.nextElementSibling.remove();label.remove();
+    }
+    for(const card of content.querySelectorAll('.profile-card:not(.profile-help)')){
+      if(!card.querySelector('.profile-row'))card.remove();
+    }
+  }
+  TsunProfileTheme.apply(content,TsunProfileTheme.forOrder(profileOrder));""")
+    return replace_once(page, '</head>', """<style>
+#petProfile:not(.paid-profile) .quick-paid,#petProfile.paid-profile .quick-new,#quickBreed[hidden],#petProfile #nfcDraftMessage{display:none!important}
+#petProfile .quick-main{grid-template-columns:minmax(0,1fr);gap:16px}
+#petProfile .quick-main .field{margin:0;min-width:0}
+#petProfile .quick-main input:not([type=radio]),#petProfile textarea{font-size:16px}
+#petProfile .quick-more{border-top:1px solid #dce9ee}
+#petProfile .quick-more summary{list-style:none;cursor:pointer;color:#245469;padding:16px 0;display:flex;align-items:center;justify-content:space-between;font-weight:650;font-size:15px}
+.quick-more summary::-webkit-details-marker{display:none}
+.quick-more summary:after{content:'+';font-size:21px;line-height:1}
+.quick-more[open] summary:after{content:'−'}
+.quick-notice{font-size:13px;line-height:1.5;color:#506975}
+.quick-more[open],.paid-profile .quick-paid{margin-bottom:10px}
+#petProfile .nfc-draft-preview{padding:0;border:0}
+#petProfile #nfcDraftCard{min-height:0;padding-bottom:14px}
+#nfcDraftCard #quickOwner,#nfcDraftCard #nfcDraftPhone{display:inline-block;margin:4px 5px;font-weight:600}
+#nfcDraftCard #quickOwner:empty{display:none}
+#petProfile #nfcDraftCard h3{margin:10px 0 3px;overflow-wrap:anywhere}
+#petProfile #nfcDraftCard #nfcDraftBreed{margin:3px 8px}
+@media(max-width:760px){
+ #petProfile .section-title{margin:4px auto 14px}
+ #petProfile .section-title h2{font-size:23px;line-height:1.25}
+ #petProfile .section-title p{font-size:14px;line-height:1.5;margin:6px auto}
+ #petProfile #nfcDraftCard .nfc-draft-portrait-area{display:flex;align-items:center;justify-content:center;gap:12px;padding:13px 8px}
+ #petProfile #nfcDraftCard .nfc-draft-photo{margin:0;width:82px;height:82px;flex:none;border-width:0}
+ #petProfile #nfcDraftCard .nfc-portrait-upload{margin:0;max-width:60%}
+ #petProfile .nfc-portrait-choose{padding:7px 12px}
+ #nfcPhotoStatus:empty{display:none!important}
+ #petProfile.active .nfc-draft-actions{padding-left:62px;gap:8px}
+ body.tsun-nfc-draft-open #tsunMusicBtn{bottom:calc(12px + env(safe-area-inset-bottom))!important;left:10px!important}
+ #petProfile .nfc-draft-actions button{padding-inline:10px}
+ #petProfile .nfc-choice{padding:6px 14px;margin:0;min-height:44px}
+ #petProfile .nfc-choice input{width:16px;height:16px;min-height:0;padding:0}
+ #petProfile .quick-main{gap:13px}
+ #petProfile #nfcOwnerMessage{min-height:74px;height:76px;padding:12px;line-height:1.5}
+ #petProfile .nfc-profile-box{padding:15px}
+ #petProfile .nfc-draft-layout{gap:12px}
+ #petProfile #nfcContinueBtn{font-size:15px}
+ #petProfile{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+}
+</style></head>""")
+
 def install_nfc_tour(page):
+    page = compact_profile(page)
     # Keep the NFC tour, reader and product guide in one visual sequence.
     page = replace_once(page, 'Tap a book to preview the profile.</span>', 'Swipe to explore. Tap to open.</span>')
     page = replace_once(page, '輕觸書本，預覽檔案。</span>', '左右滑動選書，輕按封面打開檔案。</span>')
@@ -790,6 +907,22 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.2
     (output / "index.html").write_text(trial, encoding="utf-8")
     if not preview:
         return
+    demo_entry = """<script>
+window.addEventListener('load',()=>{
+ const en=tsunHomeEntry.searchParams.get('lang')==='en';
+ TsunI18n.setLocale(en?'en':'zh-Hant');
+ document.getElementById('tsunEnterBtn').click();
+ Object.assign(state,{petName:'LUCKY',ownerName:'SIMON',ownerPhone:'12345678',ownerCountry:'HK',selectedBreedKey:'native-medium',selectedBreedColor:'红棕',baseVariant:'pink6'});
+ syncNfcBreedFromSelection();
+ openNfcDraft(false);
+ document.addEventListener('click',event=>{
+   if(!event.target.closest('#nfcReviewConfirm'))return;
+   event.preventDefault();event.stopImmediatePropagation();closeNfcReview();
+   toast(TsunI18n.locale==='en'?'Preview complete. No order was placed.':'預覽完成，未建立訂單。');
+ },true);
+},{once:true});
+</script>"""
+    (output / "nfc-preview.html").write_text(trial.replace('</body>',demo_entry+'</body>'),encoding='utf-8')
     sample = """<script>
 window.addEventListener('load',()=>{
  TsunI18n.setLocale('zh-Hant');
