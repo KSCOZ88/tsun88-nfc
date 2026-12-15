@@ -8,23 +8,27 @@ module.exports=(()=>{
   const safeUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch{return '';}};
   const copy={
     'zh-Hant':{
-      titles:{payment_received:'付款成功，專屬狗牌即將啟程',order_completed:'資料已收齊，萌寵檔案來啦',in_production:'你的專屬狗牌正在製作中',shipped:'你的狗牌已經寄出！'},
+      titles:{payment_received:'付款成功',order_completed:'資料已收齊，萌寵檔案來啦',in_production:'你的專屬狗牌正在製作中',shipped:'你的狗牌已經寄出！'},
       intros:{
-        payment_received:n=>`謝謝你為 ${n} 選擇 8TSUN8！我們已收到你的付款。請繼續填寫送貨資料和寵物檔案，資料齊全後便會開始製作。`,
+        payment_received:n=>`謝謝你為 ${n} 選擇 8TSUN8！我們已收到你的付款。`,
         order_completed:n=>`${n} 的訂單資料已經收齊，我們會按照確認的設計安排製作。萌寵檔案也準備好啦，點擊下方連結即可查看。`,
         in_production:n=>`${n} 的專屬狗牌正在用心製作中。每一份小小的守護，都值得我們認真完成。`,
         shipped:n=>`${n} 的狗牌已經寄出，正向你飛奔而來！願它陪伴寶貝安心探索，也多一個回家的方法。`
       },
+      paymentNext:'資料齊全後，系統會自動完成訂單。我們會另發一封確認電郵，附上 NFC 寵物檔案連結。',
+      missingDetails:'如訂單頁提示資料不全，請只補上缺少的項目，毋須再次付款。',
       order:'訂單編號',payment:'付款方式',tag:'狗牌',decor:'裝飾',paid:'實付金額',pet:'寵物',base:'底板',profile:'看看我們的萌寵檔案',profilePending:'完成送貨資料和寵物檔案後，我們會再發送檔案連結。',carrier:'快遞公司',tracking:'追蹤編號',greeting:'如果有任何問題，直接回覆這封電郵即可，我們會盡快為你解答。訂單後續進度也會透過這個電郵通知你。',signoff:'我們會把這份小小的守護認真做好，讓它早日來到你和寶貝身邊。',merchantTitle:'新訂單已付款，資料已收齊',customer:'客戶電郵',shipName:'收件人',phone:'聯絡電話',address:'送貨地址',nfc:'NFC 寵物檔案',production:'請將檔案連結寫入 NFC；生產圖片請查看附件。',subject:'8TSUN8｜'
     },
     en:{
-      titles:{payment_received:'Payment received — your pet tag is on its way',order_completed:'Order details received — your pet profile is ready',in_production:'Your 8TSUN8 pet tag is being made',shipped:'Your 8TSUN8 pet tag has shipped'},
+      titles:{payment_received:'Payment received',order_completed:'Order details received — your pet profile is ready',in_production:'Your 8TSUN8 pet tag is being made',shipped:'Your 8TSUN8 pet tag has shipped'},
       intros:{
-        payment_received:n=>`Thank you for choosing 8TSUN8 for ${n}! Your payment has been received. Please complete the shipping details and pet profile so we can begin production.`,
+        payment_received:n=>`Thank you for choosing 8TSUN8 for ${n}! Your payment has been received.`,
         order_completed:n=>`We have received all the details for ${n}'s order and will make the tag according to your confirmed design. Your pet profile is ready to view below.`,
         in_production:n=>`${n}'s custom pet tag is now being carefully made. Every little detail deserves our attention.`,
         shipped:n=>`${n}'s pet tag is on its way! We hope it helps your best friend explore with confidence and find their way home.`
       },
+      paymentNext:'Once we have all the required details, we’ll complete your order automatically. We’ll send a separate confirmation email with your NFC pet profile link.',
+      missingDetails:'If the order page asks for more details, please add only what’s missing. You don’t need to pay again.',
       order:'Order number',payment:'Payment method',tag:'Pet tag',decor:'Decorations',paid:'Total paid',pet:'Pet',base:'Tag design',profile:'View your pet profile',profilePending:'We will email your pet profile link once the shipping details and pet profile are complete.',carrier:'Carrier',tracking:'Tracking number',greeting:'If you have any questions, simply reply to this email and we will be happy to help. We will also send order updates to this address.',signoff:'We will take good care of every detail and get this little piece of protection to you and your pet soon.',merchantTitle:'New paid order — details received',customer:'Customer email',shipName:'Recipient',phone:'Phone',address:'Shipping address',nfc:'NFC pet profile',production:'Please write the profile link to the NFC tag. Production artwork is attached.',subject:'8TSUN8 | '
     }
   };
@@ -50,6 +54,7 @@ module.exports=(()=>{
     const charmSummary=[charmPrice,includedCharms].filter(Boolean).join(' · ')||'0';
     const name=escape(order.petName||items[0].petName||(lang==='en'?'your pet':'你的寶貝'));
     const url=safeUrl(order.cloudProfile?.publicUrl);
+    const paymentNote=stage==='payment_received'?[t.paymentNext,!delivery && t.missingDetails].filter(Boolean).join(lang==='en'?' ':''):'';
     const designs=previews.map((p,index)=>{
       const img=String(p.src||'');
       if(!new RegExp('^data:image/png;base64,[A-Za-z0-9+/=]+$').test(img)&&!/^cid:[A-Za-z0-9_-]+$/.test(img))return '';
@@ -57,12 +62,14 @@ module.exports=(()=>{
     });
     const pictures=designs.map((html,i)=>i%2===0?'<tr>'+html+(designs[i+1]||'<td></td>')+'</tr>':'').join('');
     const rows=items.map((item,i)=>`<tr><td style="padding:8px 0">${t.pet} ${i+1} · ${escape(item.petName||order.petName||(lang==='en'?'Pet':'寵物'))}</td><td style="text-align:right">${escape(item.baseLabel||order.baseLabel||t.base)}</td></tr>`).join('');
-    const profile=url?`<div style="padding:18px;background:#f0faf4;border-radius:14px;margin:20px 0"><b>${t.profile}</b><p style="word-break:break-all"><a href="${escape(url)}" style="color:#26735a">${escape(url)}</a></p></div>`:`<p style="color:#607c88">${t.profilePending}</p>`;
+    const notice=paymentNote || (!url?t.profilePending:'');
+    const noticeHtml=notice?`<p style="color:#607c88">${notice}</p>`:'';
+    const profile=url?`<div style="padding:18px;background:#f0faf4;border-radius:14px;margin:20px 0"><b>${t.profile}</b><p style="word-break:break-all"><a href="${escape(url)}" style="color:#26735a">${escape(url)}</a></p></div>`:'';
     const shipping=stage==='shipped'?`<p>${t.carrier}: ${escape(order.shippingCarrier)}<br>${t.tracking}: ${escape(order.trackingNumber)}</p>`:'';
     const subject=`${t.subject}${t.titles[stage]} | ${String(order.id||'').replace(/[\\r\\n]/g,'')}`;
     const closing=stage==='shipped'?t.signoff:t.signoff;
-    const html=`<!doctype html><html lang="${lang==='en'?'en':'zh-HK'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5fafc;font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif;color:#244452;line-height:1.8"><div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dcecf2;border-radius:24px;overflow:hidden"><div style="padding:24px 28px;background:#e4f4fc"><b style="font-size:24px;letter-spacing:3px">8TSUN8</b><div>${lang==='en'?'A little more protection for your best friend':'給狗狗多一個回家的辦法'}</div></div><div style="padding:28px"><h1 style="font-size:24px;line-height:1.5">${t.titles[stage]}</h1><p>${t.intros[stage](name)}</p><div style="background:#f7fbfd;padding:16px;border-radius:14px">${t.order}: ${escape(order.id)}<br>${t.payment}: ${escape(order.payMethod||'Stripe')}<br>${t.tag} ${quantity} × HK$${(tagCents/100).toFixed(2)}<br>${t.decor}: ${charmSummary}${postage?'<br>'+postage:''}<br><b>${t.paid}: HK$${total.toFixed(2)}</b></div><table style="width:100%;border-collapse:collapse;margin:16px 0">${rows}</table><table role="presentation" style="width:100%;border-collapse:collapse">${pictures}</table>${profile}${shipping}<p>${closing}</p><p>Best regards,<br><b>8TSUN8</b></p><p style="padding-top:16px;border-top:1px solid #e1edf2;color:#607c88">${t.greeting}</p></div></div></body></html>`;
-    const textBody=[t.titles[stage],t.order+': '+order.id,t.tag+' '+quantity+', '+t.decor+': '+charmSummary+', '+t.paid+': HK$'+total.toFixed(2),postage,url?t.profile+': '+url:t.profilePending,stage==='shipped'?t.carrier+': '+order.shippingCarrier+' '+t.tracking+': '+order.trackingNumber:'',closing,'Best regards, 8TSUN8',t.greeting].filter(Boolean).join('\\n');
+    const html=`<!doctype html><html lang="${lang==='en'?'en':'zh-HK'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5fafc;font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif;color:#244452;line-height:1.8"><div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dcecf2;border-radius:24px;overflow:hidden"><div style="padding:24px 28px;background:#e4f4fc"><b style="font-size:24px;letter-spacing:3px">8TSUN8</b><div>${lang==='en'?'A little more protection for your best friend':'給狗狗多一個回家的辦法'}</div></div><div style="padding:28px"><h1 style="font-size:24px;line-height:1.5">${t.titles[stage]}</h1><p>${t.intros[stage](name)}</p><div style="background:#f7fbfd;padding:16px;border-radius:14px">${t.order}: ${escape(order.id)}<br>${t.payment}: ${escape(order.payMethod||'Stripe')}<br>${t.tag} ${quantity} × HK$${(tagCents/100).toFixed(2)}<br>${t.decor}: ${charmSummary}${postage?'<br>'+postage:''}<br><b>${t.paid}: HK$${total.toFixed(2)}</b></div><table style="width:100%;border-collapse:collapse;margin:16px 0">${rows}</table><table role="presentation" style="width:100%;border-collapse:collapse">${pictures}</table>${noticeHtml}${profile}${shipping}<p>${closing}</p><p>Best regards,<br><b>8TSUN8</b></p><p style="padding-top:16px;border-top:1px solid #e1edf2;color:#607c88">${t.greeting}</p></div></div></body></html>`;
+    const textBody=[t.titles[stage],t.order+': '+order.id,t.tag+' '+quantity+', '+t.decor+': '+charmSummary+', '+t.paid+': HK$'+total.toFixed(2),postage,notice,url?t.profile+': '+url:'',stage==='shipped'?t.carrier+': '+order.shippingCarrier+' '+t.tracking+': '+order.trackingNumber:'',closing,'Best regards, 8TSUN8',t.greeting].filter(Boolean).join('\\n');
     return {subject,html,text:textBody,total};
   }
   function merchantReviewLink(orderId, locale) {

@@ -1,0 +1,20 @@
+<article class="paid-receipt" translate="no" hidden>
+  <div class="pr-symbol" aria-hidden="true">
+    <svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16l7 7L26 9"/></svg>
+  </div>
+  <div role="status" aria-live="polite" aria-atomic="true">
+    <h2 data-receipt-title></h2><p data-receipt-note></p>
+  </div>
+  <div class="pr-order">
+    <img alt="" width="62" height="62">
+    <div><b data-receipt-name></b><small data-receipt-label></small><span data-receipt-id></span></div>
+  </div>
+  <div data-receipt-actions hidden>
+    <a class="pr-primary" target="_blank" rel="noopener noreferrer" data-receipt-view></a>
+    <div class="pr-links">
+      <button type="button" data-receipt-edit></button><button type="button" data-receipt-copy></button>
+    </div>
+  </div>
+  <button type="button" class="pr-primary" data-receipt-retry hidden></button>
+  <button type="button" class="pr-home" data-receipt-home hidden></button>
+</article>

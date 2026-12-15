@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>8TSUN8 · Order preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK",Arial,sans-serif;color:#1d3f50;background:linear-gradient(180deg,#fff,#f5fafb);min-height:100vh}
+header,header div,nav{display:flex;align-items:center}
+header{background:#fff;border-bottom:1px solid #e5eef2;justify-content:space-between;padding:9px max(12px,calc((100% - 850px)/2))}
+header div{font-weight:750;letter-spacing:.09em;font-size:17px;gap:5px}
+header span{font-size:15px;background:#edf7fb;padding:4px;border-radius:50%}
+nav{padding:2px;border:1px solid #dce6ec;border-radius:30px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+nav button{height:40px;padding:0 12px;border-radius:24px;font-size:14px;font-weight:600}
+nav [aria-pressed=true]{background:#e2f3fb}
+main{padding:0 12px 28px;margin:auto;max-width:560px}
+aside{text-align:center;color:#577077;font-size:13px;line-height:1.55;margin:22px auto 0}
+#start{text-align:center;width:min(100%,448px);margin:clamp(12px,4vh,48px) auto 24px;background:#fff;border:1px solid #dce9eb;padding:32px clamp(18px,5vw,32px) 24px;border-radius:28px;box-shadow:0 12px 42px #1d40520c}
+#start img{background:#edf7fb;padding:9px;border-radius:50%;object-fit:contain}
+h1{font-size:25px;margin:14px 0 10px;line-height:1.24}
+#start p{font-size:15px;line-height:1.6;color:#4a6672;margin:0 auto;max-width:31ch}
+#start div{margin:22px auto;display:flex;align-items:center;justify-content:space-between;border-block:1px solid #e5eef2;padding:18px 0;gap:10px}
+#start b{font-size:17px;white-space:nowrap}
+#start span{font-size:15px;text-align:left}
+#pay{background:#c4e5f6;color:#163d51;border-radius:28px;font-size:16px;font-weight:650;padding:16px 10px;width:100%}
+#hint{display:block;font-size:14px;text-align:center;line-height:1.6}
+__CSS__
+</style>
+</head>
+<body>
+<header>
+  <div><span>🐾</span>8TSUN8<span>🐾</span></div>
+  <nav><button id="en" lang="en">EN</button><button id="zh" lang="zh-Hant">中文</button></nav>
+</header>
+<main>
+  <aside></aside>
+  <section id="start">
+    <img src="__FACE__" width="92" height="92" alt="LUCKY">
+    <h1></h1>
+    <p></p>
+    <div><span></span><b>HK$388</b></div>
+    <button id="pay" type="button"></button>
+  </section>
+  __CARD__
+  <output id="hint" aria-live="polite"></output>
+</main>
+<script>
+__LOGIC__
+const q=sel=>document.querySelector(sel);
+const params=new URLSearchParams(location.search);
+let en=params.get('lang')==='en',sample;
+const copy=(zh,english)=>en?english:zh;
+const card=q('.paid-receipt');
+const demoUrl=page=>page+'?lang='+(en?'en':'zh-Hant');
+card.querySelector('img').src=q('#start img').src;
+function language(english){
+  en=english;
+  document.documentElement.lang=en?'en':'zh-Hant';
+  q('#en').setAttribute('aria-pressed',String(en));
+  q('#zh').setAttribute('aria-pressed',String(!en));
+  q('aside').textContent=copy('預覽模式 · 不會扣款、建立正式訂單或發信','Preview only · No charge, real order or email');
+  q('h1').textContent=copy('LUCKY 的專屬狗牌','LUCKY’s custom tag');
+  q('#start p').textContent=copy('寵物檔案和送貨資料已填妥。模擬付款後，看看顧客會見到的畫面。','The pet profile and delivery details are ready. Simulate payment to see what customers will see next.');
+  q('#start span').textContent=copy('NFC 寵物名牌 × 1','NFC pet tag × 1');
+  q('#pay').textContent=copy('模擬付款成功','Simulate successful payment');
+  q('#hint').textContent='';
+  if(sample?.cloudProfile)sample.cloudProfile.publicUrl=demoUrl('scan-preview.html');
+  if(!card.hidden)display(card.dataset.receiptState,sample);
+}
+function display(mode,order){
+  renderPaidReceipt(card,mode,order,copy);
+  if(mode==='done')q('[data-receipt-home]').textContent=copy('再試一次','Replay preview');
+}
+// There are no payment, profile write, mail or storage clients in this page.
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const complete=paidOrderFlow({
+  lock:(_,run)=>run(),lookup:()=>null,ready:()=>true,save:()=>{},show:display,
+  createProfile:async()=>{await wait(850);return {publicUrl:demoUrl('scan-preview.html')};},
+  submit:async()=>{await wait(850);return {ok:true,queued:true};}
+});
+q('#pay').onclick=()=>{
+  q('#start').hidden=true;
+  sample={id:'TS20261216-008888',petName:'LUCKY',payMethod:'Stripe',paymentStatus:'paid',
+    stripeSessionId:'sample',stripeOrderToken:'preview-only'};
+  complete(sample);
+};
+q('[data-receipt-edit]').onclick=()=>{location.href=demoUrl('nfc-preview.html');};
+q('[data-receipt-copy]').onclick=()=>{q('#hint').textContent=copy('預覽不會複製正式檔案連結。','There is no live profile link to copy in this preview.');};
+q('[data-receipt-home]').onclick=()=>{
+  sample=null;card.hidden=true;q('#start').hidden=false;q('#hint').textContent='';q('#pay').focus();
+};
+q('#en').onclick=()=>language(true);
+q('#zh').onclick=()=>language(false);
+language(en);
+</script>
+</body></html>
