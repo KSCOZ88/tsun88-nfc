@@ -55,7 +55,7 @@ store.complete = async (_lease, link) => {fixture.stored = {payment_link_id:link
 const {prepare,verify} = require('../server/airwallex-fps');
 const endpoint = require('../server/airwallex-fps-endpoint');
 
-function mockProvider(type, {url=alipayUrl, rejectMobile, statusAfterRejection, failMobileNetwork} = {}){
+function mockProvider(type, {url=alipayUrl, rejectMobile, statusAfterRejection, failMobileNetwork, confirmationOverrides} = {}){
  const intent = {
   id:intentId, status:'REQUIRES_PAYMENT_METHOD', currency:'HKD', amount:299,
   merchant_order_id:order.id, metadata:{order_binding:binding,checkout_method:'8tsun8_'+type}
@@ -85,7 +85,7 @@ function mockProvider(type, {url=alipayUrl, rejectMobile, statusAfterRejection, 
    }
    intent.status = 'REQUIRES_CUSTOMER_ACTION';
    intent.latest_payment_attempt = {payment_method:{type,[type]:details}};
-   return Response.json({...intent,next_action:details.flow==='mobile_web'?{type:'redirect',method:'GET',url}:qrAction});
+   return Response.json({...intent,next_action:details.flow==='mobile_web'?{type:'redirect',method:'GET',url}:qrAction,...confirmationOverrides});
   }
   assert.ok(path.endsWith('/'+intent.id));
   return Response.json(intent);
@@ -97,16 +97,17 @@ for(const [type, os, url, details] of [
  ['alipaycn','android',alipayUrl,{flow:'mobile_web',os_type:'android'}],
  ['alipayhk','ios',alipayUrl,{flow:'mobile_web',os_type:'ios'}],
  ['wechatpay','ios',wechatUrl,{flow:'mobile_web'}],
+ ['wechatpay','android',wechatUrl,{flow:'mobile_web'}],
 ]){
- test(type+' uses mobile redirect and rechecks the original payment on return',async()=>{
+ test(type+' on '+os+' uses mobile redirect and rechecks the original payment on return',async()=>{
   const provider = mockProvider(type,{url});
-  const first = await prepare(order,type,os);
+  const first = await prepare(order,type,os,'browser');
   assert.equal(first.id,intentId);
   assert.equal(first.redirectUrl,url);
   assert.equal(first.text,undefined);
   const calls=provider.calls.filter(call=>call.path.endsWith('/confirm'));
   assert.deepEqual(calls.map(call=>call.body.payment_method[type]),[details]);
-  assert.deepEqual(await prepare(order,type,os),first);
+  assert.deepEqual(await prepare(order,type,os,'browser'),first);
   assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
   await assert.rejects(verify(intentId,order,type),/not confirmed/);
   provider.intent.status='SUCCEEDED';
@@ -117,11 +118,50 @@ for(const [type, os, url, details] of [
  });
 }
 
-test('desktop wallet and mobile FPS preserve the existing QR method',async()=>{
- for(const [type,os,flow] of [['alipayhk',undefined,'qrcode'],['fps','ios','webqr']]){
+test('desktop wallets and mobile FPS preserve the existing QR method',async()=>{
+ for(const [type,os,flow] of [['alipayhk',undefined,'qrcode'],['wechatpay',undefined,'qrcode'],['fps','ios','webqr']]){
   const provider=mockProvider(type);
-  assert.equal((await prepare(order,type,os)).text,qrAction.qrcode);
+  const first=await prepare(order,type,os,'browser');
+  assert.equal(first.text,qrAction.qrcode);
+  assert.equal(first.redirectUrl,undefined);
   assert.deepEqual(provider.calls.find(call=>call.path.endsWith('/confirm')).body.payment_method[type],{flow});
+  assert.deepEqual(await prepare(order,type,os,'browser'),first);
+  assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
+ }
+});
+
+test('WeChat capability reads reflect deployment flags without contacting the provider',async()=>{
+ const names=['VERCEL_ENV','AIRWALLEX_PAYMENT_LINKS_ENABLED','AIRWALLEX_WECHAT_H5_ENABLED','AIRWALLEX_DIRECT_WECHATPAY_ENABLED'];
+ const before=Object.fromEntries(names.map(name=>[name,process.env[name]]));
+ const originalFetch=global.fetch;
+ let requests=0;
+ global.fetch=async()=>{requests++;throw Error('Capability reads must not contact a provider');};
+ try{
+  for(const [environment,h5,direct,links,enabled,mobileWebEnabled] of [
+   ['production',undefined,undefined,'true',true,false],
+   ['production','false',undefined,'true',true,false],
+   ['production','true',undefined,'true',true,true],
+   ['preview','true',undefined,'true',false,false],
+   ['production','true','false','true',false,false],
+   ['production','true',undefined,'false',false,false]
+  ]){
+   for(const [name,value] of Object.entries({VERCEL_ENV:environment,AIRWALLEX_WECHAT_H5_ENABLED:h5,
+    AIRWALLEX_DIRECT_WECHATPAY_ENABLED:direct,AIRWALLEX_PAYMENT_LINKS_ENABLED:links})){
+    if(value===undefined)delete process.env[name];else process.env[name]=value;
+   }
+   const headers={};
+   const response={setHeader(name,value){headers[name]=value;},status(code){this.code=code;return this;},json(body){this.body=body;}};
+   await endpoint({method:'GET',query:{paymentMethod:'wechatpay'}},response);
+   assert.equal(response.code,200);
+   assert.deepEqual(response.body,{enabled,mobileWebEnabled});
+   assert.equal(headers['Cache-Control'],'private, no-store');
+  }
+  assert.equal(requests,0);
+ }finally{
+  global.fetch=originalFetch;
+  for(const [name,value] of Object.entries(before)){
+   if(value===undefined)delete process.env[name];else process.env[name]=value;
+  }
  }
 });
 
@@ -140,9 +180,9 @@ test('WeChat H5 stays off by default and unapproved mobile shoppers receive QR d
  }finally{process.env.AIRWALLEX_WECHAT_H5_ENABLED=before;}
 });
 
-test('approved WeChat H5 uses an external mobile browser and never the WeChat browser',async()=>{
+test('approved WeChat H5 uses an external mobile browser and keeps embedded app browsers on QR',async()=>{
  const requestIds=[];
- for(const [context,flow] of [['browser','mobile_web'],['wechat','qrcode']]){
+ for(const [context,flow] of [['browser','mobile_web'],['wechat','qrcode'],['webview','qrcode']]){
   const provider=mockProvider('wechatpay',{url:wechatUrl});
   const result=await prepare(order,'wechatpay','android',context);
   const confirms=provider.calls.filter(call=>call.path.endsWith('/confirm'));
@@ -151,6 +191,24 @@ test('approved WeChat H5 uses an external mobile browser and never the WeChat br
   assert.equal(Boolean(result.redirectUrl),context==='browser');
  }
  assert.notEqual(requestIds[0],requestIds[1]);
+ assert.equal(requestIds[1],requestIds[2]);
+});
+
+test('WeChat rejects a mismatched confirmation before returning or storing its H5 or QR action',async()=>{
+ const mismatches=[
+  {id:'int_OTHER_012345'},
+  {currency:'USD'},
+  {amount:298},
+  {merchant_order_id:'TS-OTHER'},
+  {metadata:{order_binding:'wrong',checkout_method:'8tsun8_wechatpay'}},
+  {metadata:{order_binding:binding,checkout_method:'8tsun8_alipayhk'}}
+ ];
+ for(const os of ['ios',undefined])for(const confirmationOverrides of mismatches){
+  const provider=mockProvider('wechatpay',{url:wechatUrl,confirmationOverrides});
+  await assert.rejects(prepare(order,'wechatpay',os,'browser'),/does not match this order/);
+  assert.equal(provider.stored.fps_qr,undefined);
+  assert.equal(provider.calls.filter(call=>call.path.endsWith('/confirm')).length,1);
+ }
 });
 
 test('an interrupted H5 response cannot create another action when approval is later disabled',async()=>{

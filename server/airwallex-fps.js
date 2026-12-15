@@ -79,8 +79,8 @@ async function verify(id,order,type='fps'){
 function mobilePaymentMethod(type,os,paymentContext){
  if(!qrMethods[type]?.mobileMinutes||!['android','ios'].includes(os))return null;
  // H5 needs separate scheme approval. Keep QR available until that capability
- // is explicitly enabled, and never invoke H5 inside the WeChat browser.
- if(type==='wechatpay'&&(process.env.AIRWALLEX_WECHAT_H5_ENABLED!=='true'||paymentContext==='wechat'))return null;
+ // is explicitly enabled, and never invoke H5 inside an embedded app browser.
+ if(type==='wechatpay'&&(process.env.AIRWALLEX_WECHAT_H5_ENABLED!=='true'||['wechat','webview'].includes(paymentContext)))return null;
  return {flow:'mobile_web',...(type==='wechatpay'?{}:{os_type:os})};
 }
 
@@ -192,8 +192,8 @@ async function prepare(order,type='fps',mobileOs,paymentContext){
   return {id,totalCents:s.totalCents,pending:true};
  }
  const confirmation=await confirmPayment(config,id,s,type,previous,mobileOs,paymentContext);
+ confirmBinding(confirmation,id,s,type);
  if(confirmation.status==='SUCCEEDED'){
-  confirmBinding(confirmation,id,s,type);
   await markPaidLock(sql,lockIdentity);
   return {id,paid:true,totalCents:s.totalCents};
  }

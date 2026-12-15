@@ -23,6 +23,12 @@
   return '';
  }
  function inWeChat(){return /MicroMessenger/i.test(navigator.userAgent);}
+ function browserPaymentContext(){
+  if(inWeChat())return 'wechat';
+  const agent=navigator.userAgent;
+  return /\b(?:FBAN|FBAV|FB_IAB|IAB|Instagram)\b/i.test(agent)||(/Android/i.test(agent)&&/;\s*wv\b/i.test(agent))
+   ?'webview':'browser';
+ }
  function checkoutOrder(){return typeof currentOrder==='undefined'?null:currentOrder;}
  function directMethod(order){return order?.airwallexQrMethod||(order?.airwallexFpsStarted?'fps':null);}
  function pendingAirwallex(order){return Boolean((order?.airwallexSessionId||order?.airwallexSessionKind||directMethod(order))&&order.paymentStatus!=='paid');}
@@ -105,9 +111,34 @@
   let qrPhotoSource='';
   let sharingPhoto=false;
   const os=mobileOS();
-  const wechat=inWeChat();
-  let wechatH5=false;
+  const paymentContext=browserPaymentContext();
+  const embeddedBrowser=paymentContext!=='browser';
+  let wechatH5;
+  let wechatCapabilityState='unknown';
+  let wechatCapabilityRequest;
   const qrEndpoint=method=>'/api/airwallex-create-session?channel=fps&paymentMethod='+encodeURIComponent(method);
+  function loadWechatCapability(){
+   if(wechatCapabilityRequest)return wechatCapabilityRequest;
+   if(wechatCapabilityState==='ready')return Promise.resolve(true);
+   wechatCapabilityState='loading';
+   // Selection only reads configuration. Share this request with Continue and
+   // keep a failed lookup distinct from an explicitly disabled capability.
+   wechatCapabilityRequest=Promise.resolve().then(async()=>{
+    try{
+     const response=await fetch(qrEndpoint('wechatpay'),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+     const result=await response.json();
+     if(!response.ok||typeof result.enabled!=='boolean'||typeof result.mobileWebEnabled!=='boolean')throw Error();
+     qrAvailability.set('wechatpay',result.enabled);
+     wechatH5=result.mobileWebEnabled;
+     wechatCapabilityState='ready';
+     return true;
+    }catch{
+     wechatCapabilityState='error';
+     return false;
+    }
+   }).finally(()=>{wechatCapabilityRequest=undefined;refresh();});
+   return wechatCapabilityRequest;
+  }
   function closeSaveDialog(){
    if(saveDialog.open)saveDialog.close();
    saveImage.removeAttribute('src');
@@ -339,7 +370,9 @@
      return;
     }
     if(openingPayment||preparingWallet)return;
-    selected=choice.id;warning.textContent='';refresh();
+    selected=choice.id;warning.textContent='';
+    if(choice.qr==='wechatpay'&&!preview())void loadWechatCapability();
+    refresh();
     if(isInlineStripe(selected)&&!wallet&&emailInput?.value.trim()&&emailInput.checkValidity())void prepareWallet(choice);
    });
   }
@@ -351,7 +384,8 @@
    if(active)selected=available.find(choice=>choice.qr===active)?.id||selected;
    if(!available.some(choice=>choice.id===selected))selected='card';
    const choice=available.find(choice=>choice.id===selected);
-   const mobileWallet=Boolean(os&&choice?.qr&&choice.qr!=='fps'&&(choice.qr!=='wechatpay'||wechatH5&&!wechat));
+   if(choice?.qr==='wechatpay'&&wechatCapabilityState==='unknown'&&!preview())void loadWechatCapability();
+   const mobileWallet=Boolean(os&&choice?.qr&&choice.qr!=='fps'&&(choice.qr!=='wechatpay'||wechatH5===true&&!embeddedBrowser));
    const resumedWallet=Boolean(active&&order.airwallexWalletRedirect);
    heading.textContent=msg('選擇付款方式','Choose a payment method');
    subtitle.textContent=msg('安全加密付款 · Secure checkout','Secure checkout · Choose how to pay');
@@ -380,15 +414,14 @@
     if(mobileWallet&&(resumedWallet||!pending||qrOrder!==order)){
      subtitle.textContent=msg('確認後前往 '+choice.zh+'。付款後會返回此訂單核對。','Continue to '+choice.en+'. We’ll check this order when you return.');
      continueButton.textContent=msg('前往 '+choice.zh,'Continue to '+choice.en);
+     if(choice.qr==='wechatpay'&&resumedWallet&&qrOrder===order&&Date.now()>=qrExpires){
+      subtitle.textContent=msg('付款連結已過期。如已付款，請先查詢付款狀態；否則可重新開啟微信付款。',
+       'This payment link expired. If you paid, check the payment status; otherwise reopen WeChat Pay.');
+      continueButton.textContent=msg('重新開啟微信付款','Reopen WeChat Pay');
+     }
     }
     if(os&&choice.qr==='fps'){
      subtitle.textContent=msg('儲存付款二維碼，再用支援相簿匯入的銀行 App 付款。','Save the FPS code and import it in a supported banking app.');
-    }
-    if(choice.qr==='wechatpay'&&wechat){
-     subtitle.textContent=msg('請在 Safari 或 Chrome 開啟此訂單，或使用另一部手機掃碼付款。','Open this order in Safari or Chrome, or scan the code using another phone.');
-     continueButton.textContent=msg('顯示微信付款二維碼','Show WeChat Pay QR code');
-    }else if(choice.qr==='wechatpay'&&os&&!wechatH5){
-     subtitle.textContent=msg('微信直接跳轉尚未開通。可使用二維碼或選擇其他付款方式。','Direct WeChat checkout is not available yet. Use the QR code or choose another payment method.');
     }
    }else if(pending){
     subtitle.textContent=msg('此訂單已有付款連結。更換付款方式時，系統會先核對並關閉原連結。',
@@ -399,6 +432,22 @@
       :msg('此訂單已有銀聯付款頁。可繼續銀聯付款或更換付款方式。',
        'This order has a UnionPay payment page. Continue with UnionPay or change payment methods.');
     }else if(choice?.qr)continueButton.textContent=msg('顯示付款二維碼','Show '+choice.en+' QR code');
+   }
+   if(choice?.qr==='wechatpay'&&(!pending||active)&&!preview()){
+    if(embeddedBrowser){
+     subtitle.textContent=msg('請在 Safari 或 Chrome 開啟此訂單，或使用另一部手機掃碼付款。','Open this order in Safari or Chrome, or scan the code using another phone.');
+     continueButton.textContent=msg('顯示微信付款二維碼','Show WeChat Pay QR code');
+    }else if(wechatCapabilityState==='loading'){
+     subtitle.textContent=msg('正在核對微信付款方式…','Checking WeChat Pay options…');
+     continueButton.textContent=msg('繼續微信付款','Continue with WeChat Pay');
+    }else if(wechatCapabilityState==='error'){
+     subtitle.textContent=msg('暫時未能核對微信付款方式。請重試或選擇其他付款方式。','We couldn’t check WeChat Pay options. Try again or choose another payment method.');
+     continueButton.textContent=msg('重試微信付款','Retry WeChat Pay');
+    }else if(qrAvailability.get('wechatpay')===false){
+     subtitle.textContent=msg('微信付款暫時無法使用。請稍後重試或選擇其他付款方式。','WeChat Pay is temporarily unavailable. Try again later or choose another payment method.');
+    }else if(os&&wechatH5===false){
+     subtitle.textContent=msg('可使用微信付款二維碼，或選擇其他付款方式。','Use a WeChat Pay QR code or choose another payment method.');
+    }
    }
    if(recover){
     recover.hidden=!pending||!order.airwallexSessionId;
@@ -480,12 +529,15 @@
    if(Date.now()<qrExpires){
     const remaining=Math.max(1,Math.ceil((qrExpires-Date.now())/1000));
     const time=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
-    qrStatus.textContent=msg('等待付款確認 · 二維碼剩餘 '+time,'Waiting for payment · QR code expires in '+time);
+    qrStatus.textContent=order.airwallexWalletRedirect
+     ?msg('等待付款確認 · 付款連結剩餘 '+time,'Waiting for payment · Payment link expires in '+time)
+     :msg('等待付款確認 · 二維碼剩餘 '+time,'Waiting for payment · QR code expires in '+time);
    }
    if(Date.now()>=qrExpires){
     qrImage.hidden=true;
-    qrStatus.textContent=msg('二維碼已過期。可更新二維碼或等待付款確認。',
-      'QR code expired. Show a new code or wait for payment confirmation.');
+    qrStatus.textContent=order.airwallexWalletRedirect
+     ?msg('付款連結已過期。如已付款，請等待確認；否則可重新開啟付款。','Payment link expired. If you paid, wait for confirmation; otherwise reopen payment.')
+     :msg('二維碼已過期。可更新二維碼或等待付款確認。','QR code expired. Show a new code or wait for payment confirmation.');
     refresh();
    }
    try{
@@ -549,6 +601,7 @@
     qrImage.removeAttribute('src');
     clearQrPhoto();
     selected=next;
+    if(next==='wechat'&&!preview())void loadWechatCapability();
     warning.textContent='';
     refresh();
     nodes.find(node=>node.choice.id===next)?.b.scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -568,9 +621,9 @@
    order.airwallexQrMethod=choice.qr;order.airwallexSelectedMethod=choice.id;
    if(choice.qr==='fps')order.airwallexFpsStarted=true;
    updateStoredOrder(order);
-   const response=await fetch(qrEndpoint(choice.qr),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order,mobileOs:os,paymentContext:wechat?'wechat':'browser'})});
+   const response=await fetch(qrEndpoint(choice.qr),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order,mobileOs:os,paymentContext})});
    const result=await response.json().catch(()=>({}));
-   if(!response.ok||!result.id)throw Error(result.error||'QR payment is temporarily unavailable.');
+   if(!response.ok||!result.id)throw Error(result.error||(choice.qr==='wechatpay'?'WeChat Pay is temporarily unavailable.':'QR payment is temporarily unavailable.'));
    if(order!==checkoutOrder())return;
    order.airwallexSessionId=result.id;order.airwallexCheckoutPending=true;
    if(result.redirectUrl)order.airwallexWalletRedirect=true;
@@ -582,7 +635,7 @@
    qrOrder=order;qrExpires=result.expiresAt||Date.now()+60000;
    if(result.redirectUrl){
     if(!/^https:\/\/(?:api\.airwallex\.com|wx\.tenpay\.com)\//i.test(result.redirectUrl))throw Error('Invalid Airwallex payment URL');
-    if(choice.qr==='wechatpay'&&wechat){
+    if(choice.qr==='wechatpay'&&embeddedBrowser){
      warning.textContent=msg('請在 Safari 或 Chrome 開啟此訂單，再繼續微信付款。','Open this order in Safari or Chrome to continue with WeChat Pay.');refresh();return;
     }
     location.assign(result.redirectUrl);
@@ -592,8 +645,10 @@
    if(result.qrImage){
     qrImage.src=result.qrImage;
     prepareQrPhoto(result.qrImage);
-    if(os&&choice.qr!=='fps')warning.textContent=choice.qr==='wechatpay'&&!wechatH5
-     ?msg('微信直接跳轉尚未開通。請使用支援的掃碼方式或選擇其他付款方式。','Direct WeChat checkout is not available yet. Use a supported QR payment option or choose another method.')
+    if(os&&choice.qr!=='fps')warning.textContent=choice.qr==='wechatpay'
+     ?embeddedBrowser
+      ?msg('請在 Safari 或 Chrome 開啟此訂單，或使用另一部手機掃碼付款。','Open this order in Safari or Chrome, or scan the code using another phone.')
+      :msg('請使用下方微信付款二維碼。若付款 App 無法從相簿掃碼，可使用另一部手機或選擇其他付款方式。','Use the WeChat Pay QR code below. If your payment app cannot scan from Photos, use another phone or choose another payment method.')
      :msg('未能直接開啟付款 App。可使用支援的掃碼方式或更換付款方式。','The app could not be opened directly. Use a supported QR payment option or choose another payment method.');
    }
    qrStatus.textContent=msg('等待付款確認…','Waiting for payment confirmation…');
@@ -624,13 +679,17 @@
     openingPayment=true;
     refresh();
     try{
-     if(choice.qr&&!order?.airwallexSessionId&&!qrAvailability.has(choice.qr)){
+     if(choice.qr==='wechatpay'){
+      if(!await loadWechatCapability()){
+       warning.textContent=msg('暫時未能核對微信付款方式。請稍後重試。','We couldn’t check WeChat Pay options. Please try again.');
+       return;
+      }
+     }else if(choice.qr&&!order?.airwallexSessionId&&!qrAvailability.has(choice.qr)){
       try{
        const response=await fetch(qrEndpoint(choice.qr));
        const result=await response.json();
        if(!response.ok||typeof result.enabled!=='boolean')throw Error();
        qrAvailability.set(choice.qr,result.enabled);
-       if(choice.qr==='wechatpay')wechatH5=result.mobileWebEnabled===true;
       }catch{
        warning.textContent=msg('暫時未能開啟掃碼付款。請稍後重試。','QR payment is temporarily unavailable. Please try again.');
        return;
@@ -638,8 +697,9 @@
      }
      const direct=choice.qr&&(directMethod(order)===choice.qr||(qrAvailability.get(choice.qr)&&!order?.airwallexSessionId));
      if(choice.qr&&!direct){
-      warning.textContent=msg('暫時未能開啟掃碼付款。請稍後重試或選擇其他付款方式。',
-       'QR payment is temporarily unavailable. Try again or choose another payment method.');
+      warning.textContent=choice.qr==='wechatpay'
+       ?msg('微信付款暫時無法使用。請稍後重試或選擇其他付款方式。','WeChat Pay is temporarily unavailable. Try again or choose another payment method.')
+       :msg('暫時未能開啟掃碼付款。請稍後重試或選擇其他付款方式。','QR payment is temporarily unavailable. Try again or choose another payment method.');
       return;
      }
      await startAirwallexCheckout(choice.id,direct?order=>openDirectPayment(order,choice):undefined);

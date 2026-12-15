@@ -124,7 +124,7 @@ if 'function openPaymentSuccess()' in source:
   const copy=document.querySelector('#paymentSuccessModal .payment-success-card p');
   if(copy&&ready)copy.textContent=paymentRecoveryCopy('已收到付款及配送資料。','Payment and delivery details received.');""")
 
-replace('/assets/tsun-payment-method-choice.js?v=5','/assets/tsun-payment-method-choice.js?v=7')
+replace('/assets/tsun-payment-method-choice.js?v=5','/assets/tsun-payment-method-choice.js?v=8')
 translations = {
  "尚未確認付款。請返回開始付款時使用的瀏覽器開啟此訂單，或重新整理再試。": "Your payment has not been confirmed. Open this order in the browser where you started checkout, or reload to retry.",
  "配送資料": "Delivery details", "配送國家或地區": "Delivery country or region",

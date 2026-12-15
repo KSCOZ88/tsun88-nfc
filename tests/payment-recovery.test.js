@@ -68,7 +68,7 @@ function browser(order=draft(),options={}){
   dispatchEvent(event){for(const fn of listeners.get('window:'+event.type)||[])fn(event);return true;}};
  const counts={createdNfc:0,receipt:0,airwallex:0};
  const context=vm.createContext({window,document,location,URL,URLSearchParams,console,Map,Date,Promise,Buffer,
-  Event:class{constructor(type){this.type=type;}},crypto:{randomUUID},navigator:{userAgent:'desktop mock',platform:'Linux',maxTouchPoints:0},
+  Event:class{constructor(type){this.type=type;}},crypto:{randomUUID},navigator:{userAgent:'desktop mock',platform:'Linux',maxTouchPoints:0,...options.navigator},
   AbortSignal:{timeout:()=>({})},MutationObserver:class{observe(){}disconnect(){}},setTimeout:()=>1,clearTimeout(){},
   currentOrder:order,cartDesigns:order.items,currentCartIndex:0,state:{customerEmail:order.customerEmail,nfcProfile:{breed:'Beagle'}},
   LOCAL_FILE_REVIEW:false,PROFILE_PREVIEW_MODE:false,MERCHANT_ORDER_MODE:true,
@@ -82,12 +82,12 @@ function browser(order=draft(),options={}){
   restoreReturnedCheckout:async()=>context.currentOrder,preparePaidOrderScreen(){},syncNfcBreedFromSelection(){},
   startPaymentEmail:()=>counts.receipt++,ensureCheckoutProfiles:()=>true,validateOrderPhoneConfirmations:()=>true,captureTagDesign:()=>order.items[0],
   rememberCheckoutLanguage:value=>{value.language=value.language||'en';},leaveForHostedCheckout:url=>redirects.push(url),
-  startAirwallexCheckout:async()=>{counts.airwallex++;},
+  startAirwallexCheckout:async(_method,openDirect)=>{counts.airwallex++;if(options.directPayments&&openDirect)await openDirect(context.currentOrder);},
   createNfcProfile:async()=>{counts.createdNfc++;nfcCalls.push('create');throw Error('NFC must not be created by a notification retry');},
   orderEmailTasks:new Map(),prepareProductionFiles:async value=>{fileCalls.push(value.id);return options.prepareFiles?options.prepareFiles(value):
    {front:{name:'front.png',blob:'front'},portrait:{name:'portrait.png',blob:'portrait'},back:{name:'back.png',blob:'back'}};},
   blobToDataUrl:async value=>'data:image/png;base64,'+value,notifyOrderStage:async(...args)=>{notifyCalls.push(args);return options.notify?options.notify(...args):{ok:true,queued:true,pending:true};},
-  fetch:async(url,init={})=>{const request={url,body:init.body?JSON.parse(init.body):undefined};requests.push(request);
+  fetch:async(url,init={})=>{const request={url,method:init.method||'GET',body:init.body?JSON.parse(init.body):undefined};requests.push(request);
    const result=await (options.fetch?options.fetch(request):Promise.reject(Error('Unexpected fetch: '+url)));
    return {ok:result.ok!==false,status:result.status||200,json:async()=>result.body||result};},
   history:{replaceState(_state,_title,url){const next=new URL(url,location.origin);location.pathname=next.pathname;location.search=next.search;location.hash=next.hash;}}
@@ -99,7 +99,8 @@ function browser(order=draft(),options={}){
  const continueButton=()=>elements.find(element=>element.classList.contains('tsun-method-continue')&&!element.classList.contains('tsun-card-pay'));
  const mailButton=()=>document.getElementById('completionMailStatus')?.children[1];
  return {context,document,requests,writes,notices,toasts,screens,redirects,counts,fileCalls,notifyCalls,button,method,continueButton,mailButton,
-  async flush(){for(let i=0;i<8;i++)await Promise.resolve();}};
+  subtitle:()=>elements.find(element=>element.classList.contains('tsun-method-subtitle'))?.textContent,
+  async flush(){for(let i=0;i<16;i++)await Promise.resolve();}};
 }
 
 test('iOS home and payment help use the same native link and separate web fallbacks',()=>{
@@ -160,6 +161,115 @@ test('checkout help follows an unavailable inline wallet and returns below other
  }
  assert.equal(h.requests.length,0);
  assert.equal(h.redirects.length,0);
+});
+
+test('selecting WeChat on iOS and Android discovers H5 before payment without creating an order',async()=>{
+ for(const userAgent of ['Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/604.1','Mozilla/5.0 (Linux; Android 15) Chrome/131.0 Mobile Safari/537.36']){
+  const h=browser(draft(),{choices:true,navigator:{userAgent},fetch:async request=>{
+   assert.equal(request.url,'/api/airwallex-create-session?channel=fps&paymentMethod=wechatpay');
+   assert.equal(request.method,'GET');assert.equal(request.body,undefined);
+   return {enabled:true,mobileWebEnabled:true};
+  }});
+  await h.method('wechat').click();await h.flush();
+  assert.match(h.continueButton().textContent,/Continue to .*WeChat/);
+  assert.doesNotMatch(h.subtitle(),/not available yet|not enabled|QR code/i);
+  assert.equal(h.requests.length,1);assert.equal(h.counts.airwallex,0);
+  assert.equal(h.writes.length,0);assert.equal(h.redirects.length,0);
+ }
+});
+
+test('an unknown H5 capability is neutral and repeated selection shares one pending lookup',async()=>{
+ let resolveCapability;
+ const h=browser(draft(),{choices:true,navigator:{userAgent:'iPhone Safari'},
+  fetch:()=>new Promise(resolve=>{resolveCapability=resolve;})});
+ await h.method('wechat').click();await h.flush();
+ assert.doesNotMatch(h.subtitle(),/not available yet|not enabled|尚未開通/i);
+ await h.method('wechat').click();await h.flush();
+ assert.equal(h.requests.length,1);assert.equal(h.counts.airwallex,0);
+ resolveCapability({enabled:true,mobileWebEnabled:true});await h.flush();
+ assert.match(h.continueButton().textContent,/Continue to .*WeChat/);
+});
+
+test('a late WeChat capability response does not change the selected PayPal flow',async()=>{
+ let resolveCapability;
+ const h=browser(draft(),{choices:true,navigator:{userAgent:'iPhone Safari'},
+  fetch:()=>new Promise(resolve=>{resolveCapability=resolve;})});
+ await h.method('wechat').click();await h.flush();
+ await h.method('paypal').click();
+ resolveCapability({enabled:true,mobileWebEnabled:true});await h.flush();
+ assert.equal(h.method('paypal').getAttribute('aria-checked'),'true');
+ assert.equal(h.method('wechat').getAttribute('aria-checked'),'false');
+ assert.doesNotMatch(h.continueButton().textContent,/WeChat/);
+ assert.equal(h.counts.airwallex,0);assert.equal(h.redirects.length,0);
+});
+
+test('a temporary H5 capability failure can be retried and never claims account approval is missing',async()=>{
+ let attempts=0;
+ const h=browser(draft(),{choices:true,navigator:{userAgent:'iPhone Safari'},fetch:async request=>{
+  assert.equal(request.method,'GET');if(++attempts===1)throw Error('Temporary network failure');
+  return {enabled:true,mobileWebEnabled:true};
+ }});
+ await h.method('wechat').click();await h.flush();
+ assert.doesNotMatch(h.subtitle(),/not available yet|not enabled|尚未開通/i);
+ assert.equal(h.counts.airwallex,0);
+ await h.method('wechat').click();await h.flush();
+ assert.equal(attempts,2);assert.match(h.continueButton().textContent,/Continue to .*WeChat/);
+});
+
+test('restoring a pending WeChat mobile checkout refreshes capability without creating another payment',async()=>{
+ const order=draft({airwallexSessionId:'int_RESTORED_WECHAT',airwallexQrMethod:'wechatpay',airwallexSelectedMethod:'wechat',airwallexWalletRedirect:true});
+ const h=browser(order,{choices:true,navigator:{userAgent:'iPhone Safari'},fetch:async request=>{
+  assert.equal(request.method,'GET');return {enabled:true,mobileWebEnabled:true};
+ }});
+ await h.flush();
+ assert.equal(h.requests.length,1);assert.equal(h.counts.airwallex,0);
+ assert.match(h.continueButton().textContent,/Continue to .*WeChat/);
+ assert.equal(order.airwallexSessionId,'int_RESTORED_WECHAT');
+});
+
+test('mobile WeChat launch navigates to the unchanged provider URL only after an explicit click',async()=>{
+ const redirectUrl='https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=synthetic-test';
+ const h=browser(draft(),{choices:true,directPayments:true,navigator:{userAgent:'iPhone Safari'},fetch:async request=>{
+  if(request.method==='GET')return {enabled:true,mobileWebEnabled:true};
+  assert.equal(request.body.mobileOs,'ios');assert.equal(request.body.paymentContext,'browser');
+  return {id:'int_H5_MOBILE_TEST',redirectUrl,expiresAt:Date.now()+5*60000};
+ }});
+ await h.method('wechat').click();await h.flush();
+ assert.equal(h.redirects.length,0);assert.equal(h.counts.airwallex,0);
+ await h.continueButton().click();await h.flush();
+ assert.deepEqual(h.redirects,[redirectUrl]);
+ assert.equal(h.requests.filter(request=>request.method==='POST').length,1);
+ assert.equal(h.context.currentOrder.paymentStatus,undefined,'redirect is not payment proof');
+ assert.equal(h.context.currentOrder.airwallexWalletRedirect,true);
+});
+
+test('desktop and known embedded browsers retain WeChat QR while external mobile browsers use H5',async()=>{
+ for(const [userAgent,context] of [
+  ['desktop mock','browser'],
+  ['Mozilla/5.0 (iPhone) MicroMessenger/8.0','wechat'],
+  ['Mozilla/5.0 (iPhone) Instagram 360','webview'],
+  ['Mozilla/5.0 (Linux; Android 15) [FBAN/FB4A;FBAV/500]','webview'],
+  ['Mozilla/5.0 (Linux; Android 15; Pixel 9 Build/AP4A; wv) Chrome/131.0 Mobile Safari/537.36','webview']
+ ]){
+  const h=browser(draft(),{choices:true,directPayments:true,navigator:{userAgent},fetch:async request=>{
+   if(request.method==='GET')return {enabled:true,mobileWebEnabled:true};
+   assert.equal(request.body.paymentContext,context);
+   return {id:'int_QR_CONTEXT_TEST',qrImage:'data:image/gif;base64,R0lGODlh',expiresAt:Date.now()+2*3600000};
+  }});
+  await h.method('wechat').click();await h.flush();
+  assert.match(h.continueButton().textContent,/QR code/);
+  if(context!=='browser')assert.match(h.subtitle(),/Safari.*Chrome/);
+  await h.continueButton().click();await h.flush();
+  assert.equal(h.requests.filter(request=>request.method==='POST').length,1);
+  assert.equal(h.redirects.length,0);assert.equal(h.context.currentOrder.airwallexWalletRedirect,undefined);
+ }
+});
+
+test('an enabled WeChat account with H5 disabled still offers QR on mobile',async()=>{
+ const h=browser(draft(),{choices:true,navigator:{userAgent:'iPhone Safari'},fetch:async()=>({enabled:true,mobileWebEnabled:false})});
+ await h.method('wechat').click();await h.flush();
+ assert.match(h.continueButton().textContent,/QR code/);
+ assert.equal(h.counts.airwallex,0);assert.equal(h.redirects.length,0);
 });
 
 test('PayPal cancel return retires the existing order without capturing or creating a replacement',async()=>{
