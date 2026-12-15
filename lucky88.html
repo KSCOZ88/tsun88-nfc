@@ -62,6 +62,7 @@
   html[data-loading-profile] :is(.hero,.wrap){visibility:hidden;}
   .profile-status{display:none;position:fixed;left:16px;right:16px;top:14px;z-index:100;background:#fff;border:1px solid #f2c9a7;border-radius:14px;padding:11px 14px;box-shadow:var(--shadow);text-align:center;font-size:13px;color:var(--primary-dark);}
   .hero h1{font-size:26px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .hero [hidden], .wrap .section [hidden], .wrap .section[hidden]{display:none!important}
   .hero .tags{margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
   .tag{
     background:rgba(255,255,255,.24);border-radius:999px;
@@ -302,10 +303,6 @@ const profileCopy = {
     found: (name, canCall) => '⚠️ I found ' + name + (canCall ? ' · Call the owner' : ' · View emergency contacts'),
     pet: 'Pet',
     photo: 'Pet photo',
-    empty: 'Not provided',
-    noCoat: 'Coat and markings not provided',
-    noGender: 'Sex not provided',
-    noNeutered: 'Neutering status not provided',
     missing: 'This pet profile could not be found.',
     unavailable: 'The pet profile could not load. Please try again.',
     options: {male:'Male', female:'Female', neutered:'Neutered', intact:'Not neutered', unknown:'Unknown'},
@@ -315,10 +312,6 @@ const profileCopy = {
     found: (name, canCall) => '⚠️ 我找到了 ' + name + (canCall ? '，致電主人' : '，查看緊急聯絡資料'),
     pet: '寵物',
     photo: '寵物照片',
-    empty: '未填寫',
-    noCoat: '未填寫毛色與特徵',
-    noGender: '未填寫性別',
-    noNeutered: '未填寫絕育狀況',
     missing: '找不到這份寵物檔案。',
     unavailable: '無法載入寵物檔案，請稍後再試。',
     options: {male:'男孩', female:'女孩', neutered:'已絕育', intact:'未絕育', unknown:'不清楚'},
@@ -367,7 +360,8 @@ function applyProfile(data) {
   }
   document.querySelectorAll('[data-field]').forEach(el => {
     const value = displayValue(fieldMap[el.dataset.field], data[fieldMap[el.dataset.field]], copy);
-    el.textContent = value || copy.empty;
+    el.textContent = value;
+    el.hidden = !value;
     if (el.dataset.tel) {
       const number = value.normalize('NFKC').replace(/[\s().-]/g, '');
       if (/^\+?\d+$/.test(number)) el.href = 'tel:' + number;
@@ -380,9 +374,24 @@ function applyProfile(data) {
   const lostAction = document.getElementById('lostAction');
   lostAction.href = ownerTel || '#emergency';
   lostAction.textContent = copy.found(name, Boolean(ownerTel));
-  document.getElementById('tagColor').textContent = clean(data.coat_marks) || copy.noCoat;
-  document.getElementById('tagGender').textContent = displayValue('gender', data.gender, copy) || copy.noGender;
-  document.getElementById('tagNeutered').textContent = displayValue('neutered', data.neutered, copy) || copy.noNeutered;
+  // Keep a contact or clinic row when either its name or number is present.
+  const filled = '[data-field]:not([hidden])';
+  for (const block of document.querySelectorAll('.section tr, .note-box, .health-item, .info-table, .wrap .section')) {
+    block.hidden = !block.querySelector(filled);
+  }
+  for (const br of document.querySelectorAll('.info-table td br, .health-item br')) {
+    br.hidden = !br.previousElementSibling?.matches(filled) || !br.nextElementSibling?.matches(filled);
+  }
+  document.querySelector('[data-copy="contactHeading"]').hidden =
+    document.querySelector('[data-field="message"]').hidden;
+  for (const [id, key] of [['tagColor','color'],['tagGender','gender'],['tagNeutered','neutered']]) {
+    const tag = document.getElementById(id);
+    const field = document.querySelector('[data-field="' + key + '"]');
+    tag.textContent = field.textContent;
+    tag.hidden = field.hidden;
+  }
+  const tags = document.querySelector('.hero .tags');
+  tags.hidden = !tags.querySelector('.tag:not([hidden])');
   avatar.alt = copy.photo;
   if (clean(data.photo_data)) {
     avatar.src = data.photo_data;

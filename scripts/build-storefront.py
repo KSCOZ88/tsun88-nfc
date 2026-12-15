@@ -907,6 +907,26 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.2
     (output / "index.html").write_text(trial, encoding="utf-8")
     if not preview:
         return
+    # The preview uses the same public renderer without fetching a customer or sending a scan.
+    sample_scan = """const en = profileParams.get('lang')==='en';
+const demo = {pet_name:'LUCKY',profile_language:en?'en':'zh-Hant',photo_data:'__DOG__',
+ breed:en?'Chinese Village Dog':'中華田園犬',owner_name:'SIMON',owner_phone:'+852 1234 5678',base_variant:'pink6'};
+if(profileParams.get('details')==='1') Object.assign(demo,{
+ gender:'male',birth_date:'2023-11-14',coat_marks:en?'Red-brown':'紅棕色',
+ personality:en?'I’m shy. Please approach slowly.':'我有點膽小，請慢慢靠近我。',
+ owner_message:en?'Please call me if you find Lucky. Thank you!':'如果你見到 Lucky，請致電給我，謝謝你！'});
+applyProfile(demo);
+document.querySelector('.badge-qr').textContent=en?'8TSUN8 · NFC preview':'8TSUN8 · NFC 預覽';
+const panel=document.getElementById('share-scan');
+panel.hidden=false;
+panel.querySelector('button').textContent=en?'Share my location with the owner':'分享位置給主人';
+function demoOnly(event){
+ event.preventDefault();
+ panel.querySelector('[role="status"]').textContent=en?'Preview only. No calls, location requests or emails.':'僅供預覽，不會撥號、取得位置或寄出電郵。';
+}
+document.querySelectorAll('a[href^="tel:"], #share-scan button').forEach(el=>el.addEventListener('click',demoOnly));"""
+    scan = replace_once((output / 'lucky88.html').read_text(), "loadLockedProfile().catch(() => showStatus(profileCopy['zh-Hant'].unavailable));", sample_scan.replace('__DOG__',face))
+    (output / 'scan-preview.html').write_text(scan.replace('</head>','<meta name="robots" content="noindex"></head>'),encoding='utf-8')
     demo_entry = """<script>
 window.addEventListener('load',()=>{
  const en=tsunHomeEntry.searchParams.get('lang')==='en';
