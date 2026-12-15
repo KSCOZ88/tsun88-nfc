@@ -58,6 +58,48 @@ def replace_once(source, old, new):
 
 path = output / "index.html"
 page = path.read_text(encoding="utf-8")
+# The book contains a two-bark effect for Riley, the Sheltie. Isolate
+# the first bark at the silent gap. The customizer schedules two barks.
+def install_breed_voices(html):
+    book, _ = json.JSONDecoder().raw_decode(html.split("    const voices=", 1)[1])
+    riley = book["Riley"]
+    clip = base64.b64decode(riley["pcm"], validate=True)
+    if hashlib.sha256(clip).hexdigest()[:24] != "589d15ecd41eb12ca41a292f" or riley["rate"] != 24000:
+        raise SystemExit("Review Riley's bark boundaries after changing the book audio")
+    start = html.index('>', html.index('<script id="tsun-breed-voices"')) + 1
+    voices, length = json.JSONDecoder().raw_decode(html[start:])
+    voices["sheltie"] = dict(
+        pcm=base64.b64encode(clip[:2 * 5040]).decode("ascii"), rate=24000,
+        gap=0.126, secondRate=1.045, kind="stylized", name="喜乐蒂",
+        source="GeneralUser GS v2.0.3 — Riley book effect, first bark")
+    catalogue = html.split("const breedCatalog=[", 1)[1].split("];", 1)[0]
+    keys = set(re.findall(r"key:'([a-z-]+)'", catalogue))
+    if keys != voices.keys():
+        raise SystemExit(f"Breed audio catalogue mismatch: {keys ^ voices.keys()}")
+    samples = {base64.b64decode(v["pcm"], validate=True) for v in voices.values()}
+    if len(samples) != len(keys) or any(not any(v) or len(v) % 2 for v in samples):
+        raise SystemExit("Each breed needs distinct non-silent PCM")
+    data = json.dumps(voices, ensure_ascii=False, separators=(",", ":"))
+    html = html[:start] + data + html[start + length:]
+    html = replace_once(html, "const voice=voices[name]||voices.Labo;", "const voice=voices[name];")
+    html = replace_once(html, "state.selectedBreedKey||'native-medium',start", "state.selectedBreedKey,start")
+    return replace_once(html,
+        "const key=breed==='__reveal'?'__reveal':Object.hasOwn(voices,breed)?breed:'native-medium';",
+        "const key=breed; if(key!=='__reveal'&&!Object.hasOwn(voices,key)){failed();return;}")
+
+
+page = install_breed_voices(page)
+credits_path = output / "audio-credits.html"
+credits = credits_path.read_text(encoding="utf-8")
+for before, after in [
+    ("The remaining 11 options", "The remaining 12 options"),
+    ("Old English Sheepdog and Bernese Mountain Dog.", "Old English Sheepdog, Bernese Mountain Dog and Shetland Sheepdog."),
+    ("其餘 11 個選項", "其餘 12 個選項"),
+    ("古牧、伯恩山。", "古牧、伯恩山、喜樂蒂牧羊犬。"),
+]:
+    credits = replace_once(credits, before, after)
+credits_path.write_text(credits, encoding="utf-8")
+
 # Standalone SVG exports use these masks as inline images. Browsers disallow
 # network requests from an SVG opened as an image for canvas export.
 decor = re.search(r"const DECOR_ASSETS=\{[^\n]+\};", page)
