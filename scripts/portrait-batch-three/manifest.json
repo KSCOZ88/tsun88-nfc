@@ -153,7 +153,7 @@
       "sourceFilename": "西施-灰白@4x.webp",
       "breed": "shih-tzu",
       "colour": "灰白",
-      "sha256": "7f2eceee9623ccb06d13a4d3498f4c5b2987d3fe721a5853be08295aa0ff2445",
+      "sha256": "f340d70ac4e4e95387b7789e4bf3e054d179b99cd5bd0c3415faa7d936f2628b",
       "replaceConstants": [
         "SHIH_TZU_1",
         "SHIHTZU_BLACKWHITE"
@@ -164,7 +164,7 @@
       "sourceFilename": "西施-黄白@4x.webp",
       "breed": "shih-tzu",
       "colour": "黄白",
-      "sha256": "242aedeb0af14035a05849d9db725eda65a10c757287f2eccde953836b194c81",
+      "sha256": "e0ae8a00f9dfd3c32d81899266cbc78b00d6ef5e9a267602136785cd612a8d4f",
       "replaceConstants": [
         "SHIH_TZU_2",
         "SHIHTZU_GOLDWHITE"
