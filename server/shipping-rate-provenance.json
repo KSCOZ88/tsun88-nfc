@@ -1,0 +1,1866 @@
+{
+  "updatedOn": "2026-12-15",
+  "pricingVersion": 3,
+  "currency": "HKD",
+  "scope": "Retail shipping fee for one checkout, not a live carrier quote.",
+  "referenceParcelGrams": 100,
+  "publishedRateSource": {
+    "publisher": "Hongkong Post",
+    "service": "e-Express+",
+    "effectiveFrom": "2026-10-30",
+    "url": "https://www.hongkongpost.hk/filemanager/common/sending_mail/international/e_express/rate_plan.pdf",
+    "sha256": "7d4f2e66db180b5e2d8b43572f216467aaaa8a93e39a203094c24f16dce70a20",
+    "weightBand": "Over 90 g to 100 g inclusive; flat HKD/item rate (third flat-fee column)."
+  },
+  "newDestinationFormula": "Round up (published 100 g postage + HK$10 packaging/handling) to the next whole HK$10.",
+  "fallback": {
+    "retailCents": 9800,
+    "basis": "Merchant retail estimate for destinations without a precise ISO country/territory match in the reference table; merchant absorbs actual postage variance."
+  },
+  "mainlandChina": {
+    "warehouse": "SZ",
+    "retailCents": 3800,
+    "basis": "Merchant budget estimate; not a live courier quote. RMB25 postage × estimated 1.17 HKD/RMB + HK$3 packaging + HK$5 handling/buffer = HK$37.25, rounded up to HK$38."
+  },
+  "destinations": {
+    "HK": {
+      "method": "historic-v3",
+      "retailCents": 0,
+      "warehouse": "HK"
+    },
+    "CN": {
+      "method": "mainland-budget",
+      "retailCents": 3800,
+      "warehouse": "SZ"
+    },
+    "US": {
+      "method": "historic-v3",
+      "retailCents": 7800,
+      "warehouse": "SZ"
+    },
+    "CA": {
+      "method": "historic-v3",
+      "retailCents": 9400,
+      "warehouse": "SZ"
+    },
+    "GB": {
+      "method": "historic-v3",
+      "retailCents": 8200,
+      "warehouse": "SZ"
+    },
+    "DE": {
+      "method": "historic-v3",
+      "retailCents": 7700,
+      "warehouse": "SZ"
+    },
+    "FR": {
+      "method": "historic-v3",
+      "retailCents": 7700,
+      "warehouse": "SZ"
+    },
+    "JP": {
+      "method": "historic-v3",
+      "retailCents": 5500,
+      "warehouse": "HK"
+    },
+    "KR": {
+      "method": "historic-v3",
+      "retailCents": 5500,
+      "warehouse": "HK"
+    },
+    "SG": {
+      "method": "historic-v3",
+      "retailCents": 4700,
+      "warehouse": "HK"
+    },
+    "MY": {
+      "method": "historic-v3",
+      "retailCents": 4700,
+      "warehouse": "HK"
+    },
+    "AU": {
+      "method": "historic-v3",
+      "retailCents": 7800,
+      "warehouse": "SZ"
+    },
+    "AF": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "AL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Albania",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "DZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Algeria",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "AS": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Samoa (U.S.A. Territory)",
+      "postageCents100g": 6580,
+      "match": "reviewed-name-alias",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "AD": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Andorra",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "AO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Angola",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "AI": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "AQ": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "AG": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "AR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Argentina",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "AM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Armenia",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "AW": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "AT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Austria",
+      "postageCents100g": 7040,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "AZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Azerbaijan",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BS": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bahamas",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "BH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bahrain",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "BD": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bangladesh",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BB": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Barbados",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "BY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Belarus",
+      "postageCents100g": 5460,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "BE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Belgium",
+      "postageCents100g": 7350,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "BZ": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "BJ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Benin",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "BM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bermuda",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "BT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bhutan",
+      "postageCents100g": 3000,
+      "match": "exact-name",
+      "retailCents": 4000,
+      "warehouse": "HK"
+    },
+    "BO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bolivia",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bosnia and Herzegovina",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Botswana",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "BV": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "BR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Brazil",
+      "postageCents100g": 5670,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "IO": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "VG": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "BN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Brunei Darussalam",
+      "postageCents100g": 4940,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Bulgaria (Rep.)",
+      "postageCents100g": 4620,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BF": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Burkina Faso",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Burundi",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "KH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cambodia",
+      "postageCents100g": 3640,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "CM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cameroon",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "CV": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cape Verde",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "BQ": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "KY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cayman Islands",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "CF": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Central African Rep.",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "TD": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Chad",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "CL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Chile",
+      "postageCents100g": 8900,
+      "match": "exact-name",
+      "retailCents": 10000,
+      "warehouse": "HK"
+    },
+    "CX": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Christmas Island",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "CC": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cocos (Keeling) Islands",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "CO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Colombia",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "KM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Comoros",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "CG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Congo (Rep.)",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "CD": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Democratic Republic of the Congo",
+      "postageCents100g": 4500,
+      "match": "reviewed-name-alias",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "CK": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cook (or Hervey) Islands",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "CR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Costa Rica",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "HR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Croatia",
+      "postageCents100g": 8600,
+      "match": "exact-name",
+      "retailCents": 10000,
+      "warehouse": "HK"
+    },
+    "CU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cuba",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "CW": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "CY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Cyprus",
+      "postageCents100g": 5360,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "CZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Czech Rep.",
+      "postageCents100g": 5360,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "CI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Côte d'Ivoire (Rep.)",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "DK": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Denmark",
+      "postageCents100g": 7250,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "DJ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Djibouti",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "DM": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "DO": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "EC": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Ecuador",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "EG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Egypt",
+      "postageCents100g": 6800,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "SV": {
+      "method": "published-postage-plus-handling",
+      "postalName": "El Salvador",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "GQ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Equatorial Guinea",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "ER": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Eritrea",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "EE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Estonia",
+      "postageCents100g": 6200,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "SZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Eswatini",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "ET": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Ethiopia",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "FK": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "FO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Faröe Islands",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "FJ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Fiji",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "FI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Finland",
+      "postageCents100g": 7100,
+      "match": "reviewed-name-alias",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "GF": {
+      "method": "published-postage-plus-handling",
+      "postalName": "French Guiana",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "PF": {
+      "method": "published-postage-plus-handling",
+      "postalName": "French Polynesia",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "TF": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "GA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Gabon",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Gambia",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Georgia",
+      "postageCents100g": 4520,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Ghana",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Gibraltar",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Greece",
+      "postageCents100g": 8000,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "GL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Greenland",
+      "postageCents100g": 7000,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "GD": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "GP": {
+      "method": "published-postage-plus-handling",
+      "postalName": "French West Indies (Guadeloupe)",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "GU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Guam",
+      "postageCents100g": 6580,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "GT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Guatemala",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GG": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "GN": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "GW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Guinea-Bissau",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "GY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Guyana",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "HT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Haiti",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "HM": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "HN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Honduras (Rep.)",
+      "postageCents100g": 5250,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "HU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Hungary",
+      "postageCents100g": 7080,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "IS": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Iceland",
+      "postageCents100g": 6760,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "IN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "India",
+      "postageCents100g": 4850,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "ID": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Indonesia",
+      "postageCents100g": 3860,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "IR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Iran",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "IQ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Iraq",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "IE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Ireland",
+      "postageCents100g": 5780,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "IM": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "IL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Israel",
+      "postageCents100g": 5400,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "IT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Italy",
+      "postageCents100g": 5670,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "JM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Jamaica",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "JE": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "JO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Jordan",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "KZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Kazakhstan",
+      "postageCents100g": 3500,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "KE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Kenya",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "KI": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "KW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Kuwait",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "KG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Kyrgyzstan",
+      "postageCents100g": 4400,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "LA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Lao People's Dem. Rep.",
+      "postageCents100g": 4410,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "LV": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Latvia",
+      "postageCents100g": 6430,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "LB": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Lebanon",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "LS": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Lesotho",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "LR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Liberia",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "LY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Libya",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "LI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Liechtenstein",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "LT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Lithuania",
+      "postageCents100g": 5780,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "LU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Luxembourg",
+      "postageCents100g": 6810,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "MO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Macao",
+      "postageCents100g": 3420,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "MG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Madagascar",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Malawi",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "MV": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Maldives",
+      "postageCents100g": 4620,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "ML": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Mali",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Malta",
+      "postageCents100g": 7000,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "MH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Marshall Islands",
+      "postageCents100g": 6580,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "MQ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "French West Indies (Martinique)",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "MR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Mauritania",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Mauritius",
+      "postageCents100g": 4620,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "YT": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "MX": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Mexico",
+      "postageCents100g": 5460,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "FM": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "MD": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Moldova",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MC": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Monaco",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Mongolia",
+      "postageCents100g": 4620,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "ME": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Montenegro",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "MS": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "MA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Morocco",
+      "postageCents100g": 5780,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "MZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Mozambique",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Myanmar",
+      "postageCents100g": 4830,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "NA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Namibia",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "NR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Naoero",
+      "postageCents100g": 6000,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "NP": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Nepal",
+      "postageCents100g": 5040,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "NL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Netherlands",
+      "postageCents100g": 5320,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "NC": {
+      "method": "published-postage-plus-handling",
+      "postalName": "New Caledonia",
+      "postageCents100g": 5250,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "NZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "New Zealand",
+      "postageCents100g": 5010,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "NI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Nicaragua",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "NE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Niger",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "NG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Nigeria",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "NU": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "NF": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Norfolk Islands",
+      "postageCents100g": 4500,
+      "match": "reviewed-name-alias",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "KP": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "MK": {
+      "method": "published-postage-plus-handling",
+      "postalName": "North Macedonia",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "MP": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "NO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Norway",
+      "postageCents100g": 5290,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "OM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Oman",
+      "postageCents100g": 4870,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "PK": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Pakistan",
+      "postageCents100g": 5700,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "PW": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "PS": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "PA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Panama (Rep.)",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "PG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Papua New Guinea",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "PY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Paraguay",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "PE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Peru",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "PH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Philippines",
+      "postageCents100g": 3590,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "PN": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "PL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Poland",
+      "postageCents100g": 7300,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "PT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Portugal",
+      "postageCents100g": 6340,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "PR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Puerto Rico",
+      "postageCents100g": 6580,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "QA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Qatar",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "RO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Romania",
+      "postageCents100g": 8770,
+      "match": "exact-name",
+      "retailCents": 10000,
+      "warehouse": "HK"
+    },
+    "RU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Russia (Russian Federation)",
+      "postageCents100g": 4600,
+      "match": "reviewed-name-alias",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "RW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Rwanda (Rep.)",
+      "postageCents100g": 4500,
+      "match": "reviewed-name-alias",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "RE": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "WS": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "San Marino",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "SA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Saudi Arabia",
+      "postageCents100g": 7500,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "SN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Senegal",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "RS": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Serbia",
+      "postageCents100g": 5930,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "SC": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Seychelles",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "SL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Sierra Leone",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "SX": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SK": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Slovakia",
+      "postageCents100g": 5250,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "SI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Slovenia",
+      "postageCents100g": 5780,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "SB": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Solomon Islands",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "SO": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "ZA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "South Africa",
+      "postageCents100g": 5290,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "GS": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SS": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "ES": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Spain",
+      "postageCents100g": 7580,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "LK": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Sri Lanka",
+      "postageCents100g": 6440,
+      "match": "exact-name",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "BL": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "St. Helena",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "KN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "St. Christopher (St. Kitts) and Nevis",
+      "postageCents100g": 6000,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "LC": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "MF": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "PM": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "VC": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SD": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Suriname",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "SJ": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "SE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Sweden",
+      "postageCents100g": 7590,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "CH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Switzerland",
+      "postageCents100g": 7490,
+      "match": "exact-name",
+      "retailCents": 9000,
+      "warehouse": "HK"
+    },
+    "SY": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "ST": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Sao Tomé and Principe",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "TW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Taiwan",
+      "postageCents100g": 3990,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "TJ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Tajikistan",
+      "postageCents100g": 4500,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "TZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Tanzania (United Rep.)",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "TH": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Thailand",
+      "postageCents100g": 3760,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "TL": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Timor-Leste (Dem. Rep.)",
+      "postageCents100g": 6000,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "TG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Togo",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "TK": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "TO": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Tonga",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "TT": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Trinidad and Tobago",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "TN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Tunisia",
+      "postageCents100g": 5500,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "TM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Turkmenistan",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "TC": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "TV": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "TR": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Türkiye",
+      "postageCents100g": 5710,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "UM": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "VI": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Virgin Islands (U.S.A.)",
+      "postageCents100g": 6580,
+      "match": "reviewed-name-alias",
+      "retailCents": 8000,
+      "warehouse": "HK"
+    },
+    "UG": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Uganda",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "UA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Ukraine",
+      "postageCents100g": 4410,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "AE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "United Arab Emirates*",
+      "postageCents100g": 4200,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "UY": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Uruguay",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "UZ": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Uzbekistan",
+      "postageCents100g": 4000,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "VU": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Vanuatu",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "VA": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Vatican",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "VE": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Venezuela (Bolivarian Rep.)",
+      "postageCents100g": 5500,
+      "match": "reviewed-name-alias",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "VN": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Viet Nam",
+      "postageCents100g": 3890,
+      "match": "exact-name",
+      "retailCents": 5000,
+      "warehouse": "HK"
+    },
+    "WF": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Wallis and Futuna Islands",
+      "postageCents100g": 6000,
+      "match": "exact-name",
+      "retailCents": 7000,
+      "warehouse": "HK"
+    },
+    "EH": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "YE": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    },
+    "ZM": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Zambia",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "ZW": {
+      "method": "published-postage-plus-handling",
+      "postalName": "Zimbabwe",
+      "postageCents100g": 5000,
+      "match": "exact-name",
+      "retailCents": 6000,
+      "warehouse": "HK"
+    },
+    "AX": {
+      "method": "merchant-global-fallback",
+      "retailCents": 9800,
+      "warehouse": "HK"
+    }
+  },
+  "unmappedPostalRows": [
+    {
+      "postalName": "Ascension",
+      "postageCents100g": 5500
+    },
+    {
+      "postalName": "Azores",
+      "postageCents100g": 4000
+    },
+    {
+      "postalName": "Caroline Islands",
+      "postageCents100g": 6580
+    },
+    {
+      "postalName": "Kosovo",
+      "postageCents100g": 6000
+    },
+    {
+      "postalName": "Mariana Islands",
+      "postageCents100g": 6580
+    },
+    {
+      "postalName": "Spitsbergen (Svalbard)",
+      "postageCents100g": 4500
+    },
+    {
+      "postalName": "Tortola, British Virgin Islands",
+      "postageCents100g": 6000
+    },
+    {
+      "postalName": "Tristan da Cunha",
+      "postageCents100g": 5500
+    }
+  ],
+  "notes": [
+    "Original 11 quoted v3 destinations retain their prices, English names and dispatch warehouses so saved payment bindings and receipts remain valid.",
+    "A regional or historic postal label is not guessed into a wider ISO territory. Unmatched destinations use the merchant fallback instead.",
+    "These retail fees are fixed per checkout. Carrier eligibility, parcel dimensions/weight, service suspensions and actual dispatch route are checked at fulfillment; no universal arrival date is guaranteed."
+  ]
+}

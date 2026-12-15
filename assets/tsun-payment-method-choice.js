@@ -63,7 +63,13 @@
   deliveryHint.setAttribute('role','status');
   deliveryHint.style.cssText='color:#78430b;font-size:15px;line-height:1.5;text-align:center;margin:12px 0 6px;font-weight:600';
   function needsDelivery(order){
-   return Boolean(order&&order.paymentStatus!=='paid'&&!preview()&&typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
+   return Boolean(order&&order.paymentStatus!=='paid'&&!preview()&&typeof isCheckoutShippingReady==='function'&&!isCheckoutShippingReady(order));
+  }
+  function refreshDeliveryHint(){
+   const pendingDelivery=needsDelivery(checkoutOrder());
+   deliveryHint.hidden=!pendingDelivery;
+   deliveryHint.textContent=pendingDelivery?msg('請填妥配送資料。按付款按鈕時，需要修改的欄位會標紅並說明原因。',
+    'Complete your delivery details. Your payment button will highlight any missing or incorrect fields.') : '';
   }
   function showDelivery(){
    if(typeof reviewCheckoutShipping==='function'){
@@ -320,11 +326,26 @@
    if(!isInlineStripe(choice?.id)||openingPayment||preparingWallet||preview()||!order||MERCHANT_ORDER_MODE||
       LOCAL_FILE_REVIEW||PROFILE_PREVIEW_MODE||pendingAirwallex(order)||order.paymentStatus==='paid')return;
    if(order.paypalOrderId){warning.textContent=msg('請先核對原有 PayPal 付款。','Check your previous PayPal payment first.');return;}
+   const hasProviderState=()=>Boolean(order.paymentStatus==='paid'||order.paidAt||order.paymentTransactionId||
+    Object.keys(order).some(key=>/^(stripe|paypal|airwallex)/.test(key)&&Boolean(order[key])));
+   const mayIntroduceShippingLock=!order.shippingPaymentStarted&&!hasProviderState();
    if(!ensureCheckoutProfiles()||!validateOrderPhoneConfirmations(order.items||[captureTagDesign()])||!validateCustomerEmail())return;
+   const introducedShippingLock=mayIntroduceShippingLock&&order.shippingPaymentStarted===true;
+   let providerCreateStarted=false;
    discardWallet();
    const entry={id:choice.id,order,email:order.customerEmail,lang:zh(),phase:'loading'};
    wallet=entry;preparingWallet=entry;refresh();
+   function releaseUnstartedShippingLock(){
+    // A definite local SDK/preparation failure can release only this attempt's new lock.
+    // Once a create request begins, its result can be uncertain and the original address must stay bound.
+    if(!introducedShippingLock||providerCreateStarted||order.shippingPaymentStarted!==true||hasProviderState())return;
+    const editable={...order};delete editable.shippingPaymentStarted;
+    try{updateStoredOrder(editable);}catch{return;}
+    delete order.shippingPaymentStarted;
+    if(order===checkoutOrder())renderPaymentOrder(order);
+   }
    function unavailable(phase='error'){
+    releaseUnstartedShippingLock();
     if(!walletCurrent(entry))return;
     entry.phase=phase;entry.destroy?.();entry.destroy=null;
     walletHost.replaceChildren();refresh();
@@ -339,6 +360,7 @@
     const previews=await prepareEmailPreviews(order);
     if(!walletCurrent(entry))return;
     const stripeMethod=choice.id==='card'?'inline_card':'express_card';
+    providerCreateStarted=true;
     const response=await fetch('/api/create-checkout-session',{method:'POST',headers:{'Content-Type':'application/json'},
      body:JSON.stringify({order,previews,locale:entry.lang?'zh-HK':'en',paymentMethod:stripeMethod,
       switchPaymentMethod:Boolean(order.stripeSessionId)})});
@@ -353,7 +375,8 @@
     const method=choice.id==='card'?'card':choice.id==='apple'?'applePay':'googlePay';
     if(session.walletDomain?.[method]==='inactive'){unavailable();return;}
     const callbacks={
-     current:()=>walletCurrent(entry)&&order.stripeSessionId===session.id&&!order.stripeSessionRetired&&!pendingAirwallex(order),
+     current:()=>walletCurrent(entry)&&order.stripeSessionId===session.id&&!order.stripeSessionRetired&&!pendingAirwallex(order)&&
+      (typeof isCheckoutShippingReady!=='function'||isCheckoutShippingReady(order)),
      total(amount){if(walletCurrent(entry)){entry.total=amount;refresh();}},
      ready(){if(walletCurrent(entry)){entry.phase='ready';refresh();}},
      unavailable,
@@ -365,10 +388,13 @@
     entry.destroy=method==='card'?mountCard(stripe,session,walletHost,callbacks):mountWallet(stripe,session,method,walletHost,callbacks);
     entry.confirm=entry.destroy.confirm;
    }catch{unavailable();}
-   finally{if(preparingWallet===entry)preparingWallet=false;refresh();}
+   finally{releaseUnstartedShippingLock();if(preparingWallet===entry)preparingWallet=false;refresh();}
   }
   cardPay.addEventListener('click',()=>{
-   if(wallet?.id==='card'&&wallet.phase==='ready'&&!openingPayment&&!preparingWallet)void wallet.confirm?.();
+   if(wallet?.id==='card'&&wallet.phase==='ready'&&!openingPayment&&!preparingWallet){
+    if(typeof validateShippingBeforePayment==='function'&&!validateShippingBeforePayment(checkoutOrder()))return;
+    void wallet.confirm?.();
+   }
   });
   emailInput?.addEventListener('input',()=>{if(wallet&&!walletCurrent(wallet)){discardWallet();refresh();}});
   const nodes=[];
@@ -391,7 +417,7 @@
     selected=choice.id;warning.textContent='';
     if(choice.qr==='wechatpay'&&!preview())void loadWechatCapability();
     refresh();
-    if(isInlineStripe(selected)&&!wallet&&emailInput?.value.trim()&&emailInput.checkValidity())void prepareWallet(choice);
+    // Selecting a method never starts a payment. The explicit payment button prepares its session.
    });
   }
   function refresh(){
@@ -533,12 +559,10 @@
     continueButton.hidden=!canRetry;
     if(canRetry)continueButton.textContent=msg('重試 '+choice.en,'Retry '+choice.en);
    }else if(isWallet(selected)&&!preview())continueButton.textContent=msg('使用 '+choice.en,'Pay with '+choice.en);
-   const pendingDelivery=needsDelivery(order)&&!busy;
-   if(pendingDelivery)continueButton.hidden=false;
-   deliveryHint.hidden=!pendingDelivery;
-   deliveryHint.textContent=pendingDelivery?msg('配送資料尚未確認，請先確認後再付款。','Please confirm your delivery details before paying.'):'';
-   if(pendingDelivery)continueButton.textContent=msg('返回確認配送資料 ↑','Review delivery details ↑');
-   continueButton.disabled=Boolean(busy)||(!pendingDelivery&&typeof hasCheckoutShipping==='function'&&!hasCheckoutShipping(order));
+   if(needsDelivery(order)&&!busy)continueButton.hidden=false;
+   refreshDeliveryHint();
+   // Invalid fields are explained on click; never strand the customer behind a disabled payment button.
+   continueButton.disabled=Boolean(busy);
    nodes.forEach(({choice,b,name,detail})=>{
      name.textContent=zh()?choice.zh:choice.en;detail.textContent=zh()?choice.subZh:choice.subEn;
      b.setAttribute('aria-checked',String(selected===choice.id));
@@ -687,7 +711,7 @@
      return;
    }
    const order=checkoutOrder();
-   if(!choice||openingPayment||stripeBtn.disabled||paypalBtn.disabled||airwallexBtn?.disabled)return;
+   if(!order||!choice||openingPayment||stripeBtn.disabled||paypalBtn.disabled||airwallexBtn?.disabled)return;
    if(order?.paymentStatus==='paid'){warning.textContent=msg('此訂單已付款，無需再次支付。','This order is already paid.');return;}
    if(order?.paypalOrderId&&choice.provider!=='paypal'&&!await switchPaypal(choice.id))return;
    if(pendingAirwallex(order)&&!matchesActiveMethod(order,choice)){
@@ -756,6 +780,7 @@
   }
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   window.addEventListener('tsun-payment-updated',refresh);
+  window.addEventListener('tsun-shipping-updated',refreshDeliveryHint);
   // Refresh when checkout is shown. Rewriting a focused button during a tap
   // can break the press/release sequence in a mobile browser.
   const checkout=panel.closest('#checkout');

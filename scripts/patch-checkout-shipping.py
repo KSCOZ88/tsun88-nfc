@@ -37,7 +37,7 @@ shipping_form = """<section id="checkoutShipment" class="checkout-shipment" hidd
       <input id="checkout-shipPhone" type="tel" autocomplete="shipping tel" required maxlength="40" aria-describedby="checkout-shipPhoneError">
       <p id="checkout-shipPhoneError" class="checkout-field-error" hidden translate="no"></p></div>
     <div class="field"><label for="checkout-shipAddress">完整收貨地址</label>
-      <textarea id="checkout-shipAddress" autocomplete="shipping street-address" rows="2" minlength="8" maxlength="280" required placeholder="街道、門牌、單位" aria-describedby="checkout-shipAddressError"></textarea>
+      <textarea id="checkout-shipAddress" autocomplete="shipping street-address" rows="2" maxlength="280" required placeholder="街道、門牌、單位" aria-describedby="checkout-shipAddressError"></textarea>
       <p id="checkout-shipAddressError" class="checkout-field-error" hidden translate="no"></p></div>
     <div id="checkoutShippingLocality" hidden>
       <div class="field"><label for="checkout-shippingCity">城市</label><input id="checkout-shippingCity" autocomplete="shipping address-level2" maxlength="100" aria-describedby="checkout-shippingCityError">
@@ -48,8 +48,6 @@ shipping_form = """<section id="checkoutShipment" class="checkout-shipment" hidd
         <p id="checkout-shippingPostalCodeError" class="checkout-field-error" hidden translate="no"></p></div>
     </div>
   </fieldset>
-  <button type="button" class="secondary" id="checkoutConfirmShipping">確認配送資料</button>
-  <button type="button" class="secondary" id="checkoutEditShipping" hidden>修改配送資料</button>
 </section>""".replace("OPTIONS", checkout_options)
 checkout_amounts = """
 <div id="checkoutDesktopAmounts" hidden>
@@ -63,7 +61,7 @@ replace('<span class="checkout-original">原价 HK$329</span><strong class="chec
 replace('<span class="checkout-badge">每枚装饰 HK$3</span>', '<span class="checkout-badge" hidden></span>')
 replace('id="priceSaving">已优惠 HK$30', 'id="priceSaving" hidden>')
 replace('id="priceGrandTotal">HK$299', f'id="priceGrandTotal">HK${price}')
-replace('<p>正反面和 NFC 档案已准备好，完成付款后填写配送资料。</p>', '<p>請先確認收貨地址及運費，再選擇付款方式。</p>')
+replace('<p>正反面和 NFC 档案已准备好，完成付款后填写配送资料。</p>', '<p>填妥收貨資料後，即可直接選擇付款方式並付款。</p>')
 replace('<p>仅配送香港 · 已含标准运费</p>', '<p>香港標準配送免費。其他目的地按收貨地址計算運費。</p>')
 replace('<div><span>配送</span><b>1–3 天</b><small>寄出后预计送达</small></div>',
         '<div><span>配送</span><b>因目的地而異</b><small>寄出後提供送貨資訊</small></div>')
@@ -131,15 +129,14 @@ if 'function openPaymentSuccess()' in source:
   const copy=document.querySelector('#paymentSuccessModal .payment-success-card p');
   if(copy&&ready)copy.textContent=paymentRecoveryCopy('已收到付款及配送資料。','Payment and delivery details received.');""")
 
-replace('/assets/tsun-payment-method-choice.js?v=5','/assets/tsun-payment-method-choice.js?v=9')
+replace('/assets/tsun-payment-method-choice.js?v=5','/assets/tsun-payment-method-choice.js?v=10')
 translations = {
  "尚未確認付款。請返回開始付款時使用的瀏覽器開啟此訂單，或重新整理再試。": "Your payment has not been confirmed. Open this order in the browser where you started checkout, or reload to retry.",
  "配送資料": "Delivery details", "配送國家或地區": "Delivery country or region",
  "選擇國家或地區": "Select a country or region", "收件人姓名": "Recipient name",
  "收件人電話": "Recipient phone", "完整收貨地址": "Full delivery address",
  "街道、門牌、單位": "Street, house number and unit", "城市": "City", "州／省（如適用）": "State or province (where applicable)", "郵遞區號": "Postcode",
- "確認配送資料": "Confirm delivery details", "修改配送資料": "Edit delivery details",
- "運費": "Shipping", "商品小計": "Items subtotal", "請先確認收貨地址及運費，再選擇付款方式。": "Confirm your delivery address and shipping before choosing how to pay.",
+ "運費": "Shipping", "商品小計": "Items subtotal", "填妥收貨資料後，即可直接選擇付款方式並付款。": "Fill in your delivery details, then choose a payment method and continue to pay.",
  "香港標準配送免費。其他目的地按收貨地址計算運費。": "Standard Hong Kong delivery is free. Shipping to other destinations is calculated by address.",
  "因目的地而異": "Varies by destination", "寄出後提供送貨資訊": "Delivery details follow dispatch."
 }

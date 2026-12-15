@@ -78,11 +78,11 @@ test('current checkout charges HK$388 per tag and a single destination rate acro
   }
 });
 
-test('new orders require a confirmed address, and even destinations with equal rates bind separately',()=>{
+test('new orders require complete delivery details, and even destinations with equal rates bind separately',()=>{
   const request=delivered();
   const unpaid={...request,shippingDestination:'',shipAddress:''};
   assert.throws(()=>summary(unpaid),{status:422});
-  assert.throws(()=>pricing(delivered('CN')),{status:422});
+  assert.equal(pricing(delivered('CN')).shippingCents,3800);
   assert.throws(()=>summary({...request,shipAddress:'changed address'}),{status:422});
   assert.notEqual(summary(delivered('DE')).binding,summary(delivered('FR')).binding);
   const stripe=pricing(request);

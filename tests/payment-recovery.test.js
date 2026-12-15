@@ -93,7 +93,12 @@ function browser(order=draft(),options={}){
   history:{replaceState(_state,_title,url){const next=new URL(url,location.origin);location.pathname=next.pathname;location.search=next.search;location.hash=next.hash;}}
  });
  vm.runInContext(recoverySource,context);
- if(options.choices)vm.runInContext(choicesSource,context);
+ options.beforeChoices?.(context);
+ if(options.choices){
+  const source=options.walletModule?choicesSource.replaceAll("import('/assets/tsun-express-wallet.mjs?v=3')",'testWalletModule()'):choicesSource;
+  if(options.walletModule)context.testWalletModule=async()=>options.walletModule;
+  vm.runInContext(source,context);
+ }
  const button=text=>elements.find(element=>element.tagName==='BUTTON'&&element.textContent===text);
  const method=id=>elements.find(element=>element.dataset.tsunMethod===id);
  const continueButton=()=>elements.find(element=>element.classList.contains('tsun-method-continue')&&!element.classList.contains('tsun-card-pay'));
@@ -154,6 +159,10 @@ test('checkout help follows an unavailable inline wallet and returns below other
  for(const method of ['apple','google','card']){
   await h.method(method).click();
   await h.flush();
+  assert.equal(help.parentNode,panel.children[0],'method selection alone does not prepare a payment session');
+  assert.equal(h.requests.length,0);
+  await h.continueButton().click();
+  await h.flush();
   assert.ok(help.parentNode.classList.contains('tsun-wallet-area'));
   assert.equal(help.closest('#tsunSpecificPaymentMethods'),panel);
   await h.method('paypal').click();
@@ -161,6 +170,96 @@ test('checkout help follows an unavailable inline wallet and returns below other
  }
  assert.equal(h.requests.length,0);
  assert.equal(h.redirects.length,0);
+});
+
+function shippingWalletBrowser(overrides={},options={}){
+ const order=draft(overrides);
+ return browser(order,{choices:true,...options,beforeChoices(context){
+  const validate=context.validateCustomerEmail;
+  context.validateCustomerEmail=()=>{
+   if(!validate())return false;
+   // The built storefront injects validateShippingBeforePayment here; model its newly persisted binding.
+   order.shippingPaymentStarted=true;context.updateStoredOrder(order);return true;
+  };
+  context.prepareEmailPreviews=async()=>({});
+  options.beforeChoices?.(context);
+ }});
+}
+
+test('a definite Stripe SDK import failure releases only its newly persisted pre-request shipping lock',async()=>{
+ const h=shippingWalletBrowser();h.context.MERCHANT_ORDER_MODE=false;
+ await h.method('card').click();assert.equal(h.context.currentOrder.shippingPaymentStarted,undefined);
+ await h.continueButton().click();await h.flush();
+ assert.equal(h.requests.length,0);assert.equal(h.context.currentOrder.shippingPaymentStarted,undefined);
+ assert.equal(h.writes.at(-1).shippingPaymentStarted,undefined,'reload also restores an editable address');
+ assert.ok(h.writes.some(order=>order.shippingPaymentStarted===true),'the payment action initially persisted the lock');
+ assert.equal(h.writes.at(-1).shipAddress,'8 Test Street');
+});
+
+test('a missing Stripe SDK or local preview failure before POST also releases the new address lock',async()=>{
+ for(const failure of ['missing-sdk','preview']){
+  const h=shippingWalletBrowser({}, {walletModule:{preloadWallet(){},walletStripe:async()=>failure==='missing-sdk'?null:{}},
+   beforeChoices(context){if(failure==='preview')context.prepareEmailPreviews=async()=>{throw Error('preview unavailable');};}});
+  h.context.MERCHANT_ORDER_MODE=false;
+  await h.continueButton().click();await h.flush();
+  assert.equal(h.requests.length,0);assert.equal(h.context.currentOrder.shippingPaymentStarted,undefined);
+  assert.equal(h.writes.at(-1).shippingPaymentStarted,undefined);
+ }
+});
+
+test('pre-request failure cannot release a pre-existing lock or any existing Stripe or other-provider binding',async()=>{
+ for(const overrides of [
+  {shippingPaymentStarted:true},
+  {stripeSessionId:'cs_existing'},
+  {stripeCheckoutPending:true},
+  {stripeSessionEmail:'original@example.com'},
+  {paypalSessionEmail:'original@example.com'},
+  {paypalCheckoutPending:true},
+  {airwallexSessionEmail:'original@example.com'},
+  {airwallexCheckoutPending:true}
+ ]){
+  const h=shippingWalletBrowser(overrides);h.context.MERCHANT_ORDER_MODE=false;
+  await h.continueButton().click();await h.flush();
+  assert.equal(h.requests.length,0);assert.equal(h.context.currentOrder.shippingPaymentStarted,true,JSON.stringify(overrides));
+  assert.equal(h.writes.at(-1).shippingPaymentStarted,true);
+ }
+});
+
+test('a concurrent provider-pending or paid state prevents a local failure from releasing the address',async()=>{
+ for(const field of ['airwallexCheckoutPending','paymentStatus']){
+  let order;
+  const h=shippingWalletBrowser({}, {walletModule:{preloadWallet(){},walletStripe:async()=>{
+   order[field]=field==='paymentStatus'?'paid':true;throw Error('SDK failed after state changed');
+  }}});
+  order=h.context.currentOrder;h.context.MERCHANT_ORDER_MODE=false;
+  await h.continueButton().click();await h.flush();
+  assert.equal(h.requests.length,0);assert.equal(order.shippingPaymentStarted,true);
+  assert.equal(order[field],field==='paymentStatus'?'paid':true);
+ }
+});
+
+test('leaving or editing the email during pre-request SDK preparation releases only the unstarted lock',async()=>{
+ for(const stale of ['email','checkout']){
+  let h;
+  h=shippingWalletBrowser({}, {walletModule:{preloadWallet(){},walletStripe:async()=>{
+   if(stale==='email')h.document.getElementById('customerEmail').value='changed@example.com';
+   else h.document.getElementById('checkout').classList.remove('active');
+   return {};
+  }}});
+  h.context.MERCHANT_ORDER_MODE=false;await h.continueButton().click();await h.flush();
+  assert.equal(h.requests.length,0);assert.equal(h.context.currentOrder.shippingPaymentStarted,undefined);
+  assert.equal(h.writes.at(-1).shippingPaymentStarted,undefined,'the stale pre-request attempt must not lock a reloaded address');
+ }
+});
+
+test('an ambiguous Stripe create failure retains the same persisted address lock for safe retry',async()=>{
+ const h=shippingWalletBrowser({}, {walletModule:{preloadWallet(){},walletStripe:async()=>({})},fetch:async request=>{
+  assert.equal(request.url,'/api/create-checkout-session');assert.equal(request.method,'POST');
+  throw Error('Network response lost after provider request');
+ }});
+ h.context.MERCHANT_ORDER_MODE=false;await h.continueButton().click();await h.flush();
+ assert.equal(h.requests.length,1);assert.equal(h.context.currentOrder.shippingPaymentStarted,true);
+ assert.equal(h.writes.at(-1).shippingPaymentStarted,true);assert.equal(h.requests[0].body.order.shipAddress,'8 Test Street');
 });
 
 test('selecting WeChat on iOS and Android discovers H5 before payment without creating an order',async()=>{
