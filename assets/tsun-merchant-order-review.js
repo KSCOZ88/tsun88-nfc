@@ -926,6 +926,14 @@
       }
     }
     const blocks = [info, orderLabelForm(order), overview, print, tags];
+    if(!previewMode && order.payment_status!=='pending'){
+      const hub = element('section');
+      hub.className='merchant-order-operations';
+      const root='/owner.html?staff=1&order='+encodeURIComponent(order.id)+'&lang='+local('zh-Hant','en')+'&view=';
+      hub.append(link(root+'merchant',local('更新訂單進度及運單','Update progress and tracking')),
+        document.createTextNode(' · '),link(root+'profile',local('管理 NFC 檔案','Manage NFC profile')));
+      blocks.splice(1,0,hub);
+    }
     const operations = element('section');
     operations.className = 'merchant-order-operations';
     operations.append(element('h2',local('郵件操作','Order email')));

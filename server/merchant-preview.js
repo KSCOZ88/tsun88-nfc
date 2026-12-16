@@ -396,7 +396,7 @@ async function sendCustomerOrderCopy(sql, detail, origin) {
   }
   const payment = merchant ? (zh ? '此訂單無需付款。' : 'No payment is required for this order.')
     : (zh ? '已確認付款。' : 'Payment confirmed.');
-  const html = `<h2>${title}</h2><p>${zh?'訂單編號':'Order number'}: ${escape(id)}<br>${zh?'狗牌數量':'Number of tags'}: ${items.length}</p><p>${payment}</p>${shipping?`<h3>${zh?'配送資料':'Delivery details'}</h3><p>${shipping}</p>`:''}<h3>NFC</h3><ul>${profileLinksHtml}</ul>`;
+  const html = `<h2>${title}</h2><p>${zh?'訂單編號':'Order number'}: ${escape(id)}<br>${zh?'狗牌數量':'Number of tags'}: ${items.length}</p><p>${payment}</p>${shipping?`<h3>${zh?'配送資料':'Delivery details'}</h3><p>${shipping}</p>`:''}<h3>NFC</h3><ul>${profileLinksHtml}</ul>${require("./email-template").ownerLinks(id,zh?"zh-Hant":"en").html}`;
   const result = await sendGmail({to:[to],subject:title+' | '+id,html,attachments},'tsun-customer-resend-'+randomUUID());
   return {notificationStatus:result.sent?'sent':'pending'};
 }

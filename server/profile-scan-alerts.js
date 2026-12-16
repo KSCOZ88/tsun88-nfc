@@ -20,6 +20,10 @@ async function resolveOwner(sql,slug,preview) {
     owner.email = order.delivery?.customerEmail;
     if (order.language === 'en' || order.language === 'zh-Hant') owner.lang = order.language;
   }
+  if(owner?.order_id){
+    const [override]=await sql`select tsun_hub.recipient(${owner.order_id},${slug}) as address`;
+    if(override?.address)owner.email=override.address;
+  }
   return validAddress(owner?.email) ? owner : null;
 }
 

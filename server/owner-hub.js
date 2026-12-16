@@ -1,0 +1,135 @@
+'use strict';
+const {createHmac,randomInt,randomUUID,timingSafeEqual}=require('node:crypto');
+const {configuration,isSignedIn,profileLinks}=require('./merchant-preview');
+const {postgres}=require('./postgres');
+const {sendGmail}=require('./gmail-mailer');
+const {loadPaidProduction}=require('./paid-production-assets');
+const {onlinePayments}=require('./merchant-order-labels');
+const {readSlug}=require('../assets/tsun-profile-url');
+const error=(status,code)=>Object.assign(new Error(code),{status,reason:code});
+function ensure(test,status=422,code='invalid'){if(!test)throw error(status,code)}
+const sign=(key,...parts)=>createHmac('sha256',key).update(JSON.stringify(['owner-v1',...parts])).digest('hex');
+const mail=x=>typeof x==='string'?x.trim().toLowerCase():'';
+const validMail=x=>x.length<=254&&/^[a-z0-9_.+%-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x);
+const clean=(x,max)=>{ensure(typeof x==='string'&&x.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x));return x.trim()};
+const fields={owner_phone:40,owner_name:80,backup_phone:40,backup_owner_name:80,clinic:150,clinic_phone:40,location:200,owner_message:1000,gender:30,neutered:30,breed:100,birth_date:30,coat_marks:300,diet:500,personality:500,profile_language:10};
+function profile(input){
+ ensure(input&&typeof input==='object'&&Object.keys(input).every(k=>Object.hasOwn(fields,k)||k==='photo_data'));
+ const out=Object.fromEntries(Object.entries(fields).map(([k,max])=>[k,clean(input[k],max)]));
+ ensure(['zh-Hant','en'].includes(out.profile_language));
+ for(const n of [out.owner_phone,out.backup_phone||out.owner_phone])ensure(/^\+?\d{6,15}$/.test(n.replace(/[(). -]/g,'')));
+ if(input.photo_data){
+  const pic=clean(input.photo_data,1200000);
+  ensure(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(pic));out.photo_data=pic;
+ }
+ return out;
+}
+function shipping(d){
+ ensure(d&&Number.isInteger(d.stage)&&d.stage>=0&&d.stage<=5);
+ const carrier=clean(d.carrier,90),number=clean(d.number,90);
+ ensure(d.stage<4||carrier&&number);
+ return {stage:d.stage,carrier,number};
+}
+async function lookup(sql,id,paid=loadPaidProduction){
+ const tags=await sql`select * from tsun_hub.bound(${id})`;
+ const [m]=await sql`select profile_slugs,order_details,notification_message->'delivery'->>'customerEmail' as email from public.tsun_merchant_orders where merchant_order_id=${id}`;
+ const [r]=m?[]:await sql`select payment_provider,profiles from public.tsun_order_reviews where merchant_order_id=${id}`;
+ let email=mail(m?.email||m?.order_details.customerEmail),urls=[];
+ if(m)urls=profileLinks(m,'https://www.8tsun8.com',false);
+ else if(r||!tags.length){
+  const provider=r?.payment_provider||(await onlinePayments(id)).find(x=>x.status==='paid')?.provider;
+  ensure(provider,404,'missing');
+  email=mail((await paid(provider,id)).delivery?.customerEmail);urls=r?.profiles||[];
+ }else email=mail(tags[0].mail);
+ const links=tags.filter(row=>m?m.profile_slugs.includes(row.slug):r?row.provider===r.payment_provider:mail(row.mail)===email).map(row=>{
+  const link=urls.find(x=>{try{const u=new URL(x.url);return ['www.8tsun8.com','8tsun8.com'].includes(u.hostname)&&u.protocol==='https:'&&readSlug(u)===row.slug}catch{return false}});
+  return {slug:row.slug,name:row.pet,url:link?.url||'https://www.8tsun8.com/lucky88.html?p='+row.slug};
+ });
+ return {links,email,offline:!!m};
+}
+const cookieName='__Host-tsun_owner';
+function authorized(cookie,secret,id,email){
+ const value=String(cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookieName+'='));
+ const m=value?.split('=')[1]?.match(/^(\d{13})\.([a-f0-9]{64})$/);
+ return !!m&&Number(m[1])>Date.now()&&timingSafeEqual(Buffer.from(m[2]),Buffer.from(sign(secret,'session',id,email,m[1])));
+}
+async function issue(sql,secret,scope,target,en,send){
+ const code=String(randomInt(10000000,100000000));
+ const proof=sign(secret,'code',scope,target,code);
+ await sql`delete from tsun_hub.challenges where issued<now()-interval '1 day'`;
+ const [row]=await sql`insert into tsun_hub.challenges as c(scope,proof) values(${scope},${proof})
+ on conflict(scope) do update set issued=now(),proof=excluded.proof,attempts=0,
+ sends=case when c.hour_start<now()-interval '1 hour' then 1 else c.sends+1 end,
+ hour_start=case when c.hour_start<now()-interval '1 hour' then now() else c.hour_start end
+ where c.issued<now()-interval '60 seconds' and (c.sends<5 or c.hour_start<now()-interval '1 hour') returning 1`;
+ ensure(row,429,'slow');
+ const subject=en?'8TSUN8 · Verification code':'8TSUN8 · 驗證碼';
+ const text=en?'Your code is '+code+'. It expires in 10 minutes. Do not share it. If you did not request this, ignore this email.':'你的驗證碼是 '+code+'，10 分鐘內有效。請勿轉交他人。如非本人操作，請忽略此電郵。';
+ ensure((await send({to:[target],subject,text,html:'<p>'+text+'</p>'},'owner-'+randomUUID())).sent,503,'unavailable');
+}
+async function verify(sql,secret,scope,target,code){
+ ensure(typeof code==='string'&&/^\d{8}$/.test(code),401,'code');
+ const proof=sign(secret,'code',scope,target,code);
+ const [row]=await sql`update tsun_hub.challenges set attempts=case when proof=${proof} then 5 else attempts+1 end
+ where scope=${scope} and issued>now()-interval '10 minutes' and attempts<5 returning proof=${proof} as ok`;
+ ensure(row?.ok,401,'code');
+}
+function make({config=configuration,connect=postgres,resolve=lookup,send=sendGmail}={}){
+ return async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex');
+ try{
+  const cfg=config();ensure(cfg.preview===false,404,'missing');
+  ensure(req.method==='POST'&&req.headers.origin==='https://'+req.headers.host&&/^application\/json\b/i.test(req.headers['content-type']||''),403,'denied');
+  const b=req.body||{},id=b.id,action=b.action,admin=b.merchant===true;
+  const clear=c=>res.setHeader('Set-Cookie',cookieName+'='+c+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(c?1800:0));
+  if(action==='logout'){clear('');return res.json({ok:true})}
+  ensure(typeof id==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(id));
+  if(admin)ensure(isSignedIn(req.headers.cookie,cfg),403,'merchant');
+  if(action==='ship')ensure(admin,403,'denied');
+  const secret=cfg.signingKey;
+  const login=['request','verify'].includes(action);
+  if(!admin&&!login)ensure(req.headers.cookie?.includes(cookieName+'='),401,'login');
+  const sql=connect(cfg.connection);
+  const {email,links,offline}=await resolve(sql,id);
+  const scope=sign(secret,'login',id);
+  if(login){
+   ensure(validMail(email)&&email===mail(b.email),404,'missing');
+   if(action==='request')await issue(sql,secret,scope,email,b.lang==='en',send);
+   else {
+    await verify(sql,secret,scope,email,b.code);
+    const expiry=String(Date.now()+1800000);
+    clear(expiry+'.'+sign(secret,'session',id,email,expiry));
+   }
+   return res.json({ok:true});
+  }
+  ensure(admin||authorized(req.headers.cookie,secret,id,email),401,'login');
+  if(action==='ship'){
+   const d=shipping(b.data);
+   await sql`insert into tsun_hub.shipping(oid,stage,carrier,tracking) values(${id},${d.stage},${d.carrier},${d.number})
+    on conflict(oid) do update set stage=excluded.stage,carrier=excluded.carrier,tracking=excluded.tracking,stamp=clock_timestamp()`;
+  }
+  const slug=b.slug||links[0]?.slug;
+  if(slug)ensure(links.some(x=>x.slug===slug),403,'denied');
+  if(['notify','save'].includes(action)){
+   ensure(slug&&validMail(mail(b.email)));
+   const target=mail(b.email),change=sign(secret,'notify',id,slug);
+   if(action==='notify'){
+    await issue(sql,secret,change,target,b.lang==='en',send);return res.json({ok:true});
+   }
+   const data=profile(b.data);
+   const [prior]=await sql`select tsun_hub.recipient(${id},${slug}) as address`;
+   const changed=target!==mail(prior.address||email);
+   if(changed&&target!==email)await verify(sql,secret,change,target,b.code);
+   ensure(typeof b.version==='string'&&Number.isFinite(Date.parse(b.version)));
+   const [saved]=await sql`select tsun_hub.save(${id},${slug},${b.version},${JSON.stringify(data)}::jsonb,${changed?target:null}) as ok`;
+   ensure(saved?.ok,409,'stale');
+  }else ensure(['read','ship'].includes(action));
+  const [order]=await sql`select stage,carrier,tracking as number,stamp as time from tsun_hub.shipping where oid=${id}`;
+  const [pet]=slug?await sql`select public.get_pet_profile(${slug}) as data,tsun_hub.recipient(${id},${slug}) as address`:[];
+  if(order&&!admin&&order.stage<4){order.carrier='';order.number=''}
+  return res.json({links,slug,offline,order:order||{stage:0,carrier:'',number:''},pet:pet?.data,email:pet?.address||email});
+ }catch(e){if(!e.reason)console.error('Owner hub',String(e.code||'error').slice(0,30));
+ return res.status(e.reason?e.status:503).json({error:e.reason||'unavailable'})}
+ };
+}
+module.exports={make,handler:make(),profile,shipping,lookup,authorized,issue,verify};

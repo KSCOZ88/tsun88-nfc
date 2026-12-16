@@ -46,9 +46,9 @@ def apply(output, preview):
         'The tag is made of 3D-printed resin':'The tag is made of PLA',
         '狗牌以 3D 打印樹脂製成':'狗牌以 PLA 製成',
         'Yes. Contact us to update your details.<br>We also offer an update package for just +HK$10, which covers free profile updates for up to 2 years.':
-            'Contact us with your order number to update the online profile. Changing the profile won’t change the number printed on your tag.',
+            'Use your order email to verify your identity and update your NFC profile as often as you like, free of charge. The same link keeps working. The printed number stays unchanged.',
         '可以。請聯絡我們協助更新資料。<br>我們也提供更新套餐，只需加 HK$10，即可在兩年內免費更新檔案內容。':
-            '可以。請提供訂單號，聯絡我們協助更新網上檔案。更改網上資料不會改變已印在狗牌上的電話號碼。',
+            '可以。使用下單電郵驗證身分後，即可免費無限次更新 NFC 檔案。網址不變，毋須重新寫入狗牌。已印在狗牌上的電話不會改變。',
         'Please contact us as soon as possible. Once production begins, changes may no longer be possible.':
             'Email us with your order number as soon as possible. You can cancel for a full refund before production starts. Once production begins, changes may no longer be possible.',
         '請盡快與我們聯絡。一旦開始生產，可能無法再進行修改。':
@@ -64,7 +64,7 @@ def apply(output, preview):
             text = re.sub('目前優惠無需優惠碼[^<]+', '購買多枚狗牌按數量計算。請於付款前核對總額。已付款訂單不受日後價格變動影響。', text)
             text = text.replace('HK$388', price)
         if 'class="ts-home-tag-price"' in text:
-            text = text.replace('<p class="ts-home-tag-price" translate="no"><strong>HK$388</strong></p>',f'''<p class="ts-home-tag-price" translate="no"><strong>{price}</strong><span class="tag-includes"><span class="ts-start-en" lang="en">Custom design · NFC profile · Free HK delivery</span><span class="ts-start-zh" lang="zh-Hant">專屬設計 · NFC 寵物檔案 · 香港免運費</span></span></p>''')
+            text = text.replace('<p class="ts-home-tag-price" translate="no"><strong>HK$388</strong></p>',f'''<p class="ts-home-tag-price" translate="no"><strong>{price}</strong><span class="tag-includes"><span class="ts-start-en" lang="en">Custom design · Free HK delivery<br>Unlimited free NFC profile updates</span><span class="ts-start-zh" lang="zh-Hant">專屬設計 · 香港免運費<br>NFC 檔案免費無限次更新</span></span></p>''')
             text = text.replace('</head>', '''<style>.ts-home-tag-price .tag-includes{display:block;font-size:clamp(11px,3.18vw,15px);font-weight:500;letter-spacing:0;line-height:1.4;margin-top:4px;color:#466774;text-wrap:balance}
 @media(max-height:680px){.ts-home-tag-price .tag-includes{margin-top:2px;font-size:11px}}</style></head>''',1)
         if path.name in ('index.html','custom-pet-tags.html'):

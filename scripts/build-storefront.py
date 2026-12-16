@@ -1037,6 +1037,20 @@ install_nfc_tour(page)
 from customer_copy import apply as apply_customer_copy
 apply_customer_copy(output, preview)
 
+for filename in ('owner.html','owner.js'):
+    shutil.copyfile(Path('scripts') / filename, output / filename)
+portal = output / 'merchant-portal.html'
+portal.write_text(portal.read_text().replace('review.js?v=insights1','review.js?v=owner1'))
+home = output / 'index.html'
+source = replace_once(home.read_text(), 'function openNfcDraft(paid=false){', '''function openNfcDraft(paid=false){
+  if(paid&&currentOrder?.cloudProfile?.publicUrl&&!currentOrder.isDemo&&!MERCHANT_ORDER_MODE&&!PROFILE_PREVIEW_MODE){
+    location.assign('/owner.html?view=profile&lang='+paymentRecoveryCopy('zh-Hant','en')+'&order='+encodeURIComponent(currentOrder.id));return;
+  }''')
+source = replace_once(source,'if(!currentOrder.cloudProfile||currentOrder.profileNeedsReplacement)currentOrder.cloudProfile=', 'if(!currentOrder.cloudProfile)currentOrder.cloudProfile=')
+footer='<footer class="ts-home-help">'
+source=source.replace(footer,footer+'''<p style="text-align:center;padding:12px" translate="no"><a class="ts-start-zh" style="color:#12685e" href="/owner.html?lang=zh-Hant">管理 NFC 檔案 · 查詢訂單進度</a><a class="ts-start-en" style="color:#12685e" href="/owner.html?lang=en">Manage NFC profile · Track my order</a></p>''',1)
+home.write_text(source)
+
 if preview:
     shutil.copyfile("scripts/insights-preview.html", output / "insights-preview.html")
 else:
