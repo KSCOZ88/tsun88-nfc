@@ -1,0 +1,116 @@
+<style>
+#tsunEnterGate #priceContents{display:inline-flex;align-items:center;gap:5px;pointer-events:auto;vertical-align:middle;margin:-8px 0 -5px 8px;padding:9px 3px;border:0;background:none;color:#255963;cursor:pointer;line-height:1.4;font-family:inherit;font-weight:600;font-size:14px;letter-spacing:0}
+#priceContents span{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a3bdc4}
+#priceContents:after{content:'⌄';font-size:16px;line-height:.8;translate:0 -2px}
+#designExports{display:flex;gap:10px;margin:14px auto 5px;max-width:500px;padding:0 4px}
+#designExports button,.tagDialog .exportLink{display:flex;flex:1;justify-content:center;align-items:center;gap:7px;min-height:46px;border:1px solid #cde0e6;border-radius:24px;background:white;color:#204f61;font-family:inherit;font-size:14px;font-weight:650;cursor:pointer;padding:8px 6px;text-decoration:none}
+#designExports svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#designExports button:disabled{opacity:.6}
+dialog.tagDialog{box-sizing:border-box;width:min(404px,92vw);padding:23px 22px 18px;margin:auto;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;color:#213e4b;background:#fff;border:0;border-radius:24px;box-shadow:0 16px 64px #0a344331;text-align:left}
+dialog.tagDialog:not([open]){display:none}
+.tagDialog::backdrop{background:#16384473}
+.tagDialog .tagClose{position:absolute;top:10px;right:10px;width:42px;height:42px;font:24px/1 system-ui;border:none;background:transparent;color:#31596a;cursor:pointer}
+.tagDialog h2{font-size:21px;line-height:1.3;margin:4px 28px 16px 0;letter-spacing:-.4px}
+.tagDialog ul{margin:0;padding:0;list-style:none}
+.tagDialog li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.35;padding:10px 0;border-top:1px solid #e5eef0}
+.tagDialog li:before{content:'✓';font-weight:700;color:#226956;background:#e4f5ef;border-radius:50%;flex:none;width:22px;text-align:center;line-height:22px;font-size:13px}
+#exportImage{display:block;max-height:51vh;max-width:100%;height:auto;width:auto;border-radius:15px;margin:auto;-webkit-touch-callout:default;user-select:auto}
+#exportNote{font-size:14px;line-height:1.5;margin:12px 0;text-align:center;color:#415f6d}
+.tagDialog .exportLink{background:#214f60;color:#fff}
+#exportLink[hidden],#exportImage[hidden]{display:none}
+</style>
+<dialog class="tagDialog" id="contentsDialog" aria-labelledby="contentsTitle" translate="no">
+<button class="tagClose" type="button">×</button><h2 id="contentsTitle"></h2><ul></ul></dialog>
+<dialog class="tagDialog" id="imageDialog" aria-labelledby="exportTitle" translate="no">
+<button class="tagClose" type="button">×</button><h2 id="exportTitle"></h2>
+<img id="exportImage" alt="8TSUN8" hidden><p id="exportNote" role="status"></p><a id="exportLink" class="exportLink" hidden download="8TSUN8.png"></a></dialog>
+<script id="design-sharing">
+(()=>{
+ const by=id=>document.getElementById(id), price=by('priceContents'), details=by('contentsDialog'), modal=by('imageDialog'), image=by('exportImage'), link=by('exportLink');
+ const save=by('designSave'),share=by('designShare'),page=by('confirm'),board=by('confirmFront');
+ const t=(zh,en)=>document.documentElement.lang.startsWith('zh')?zh:en;
+ function labels(){
+   price.querySelector('span').textContent=t('包括甚麼？','What’s included?');
+   save.querySelector('span').textContent=t('儲存圖片','Save image');
+   share.querySelector('span').textContent=t('分享設計','Share design');
+   for(const d of [details,modal])d.querySelector('.tagClose').setAttribute('aria-label',t('關閉','Close'));
+ }
+ labels(); new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ for(const d of [details,modal]){
+   d.querySelector('.tagClose').onclick=()=>d.close();
+   d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
+ }
+ price.onclick=()=>{
+   by('contentsTitle').textContent=t('HK$388 包括甚麼？','What’s included for HK$388?');
+   details.querySelector('ul').replaceChildren(...[
+    ['專屬立體寵物頭像','Personalised 3D pet portrait'],
+    ['雙色訂製名牌','Custom two-tone tag'],
+    ['6 個背面配飾','6 back charms'],
+    ['NFC 寵物檔案','NFC pet profile'],
+    ['免費無限次更新檔案','Unlimited free profile updates'],
+    ['掃描電郵通知','Email alerts when the tag is scanned'],
+    ['拾獲者可選擇分享大概位置','Optional approximate location sharing']
+   ].map(pair=>{const li=document.createElement('li');li.textContent=t(...pair);return li}));
+   details.showModal();
+ };
+ // Only the already rendered front is eligible. No contact fields or profile URLs.
+ async function artwork(){
+   await tsBoardReady(board);
+   if(!board.querySelector('.board-name-svg')||!board.querySelector('.board-dog')||board.querySelector('.board-phone-row,.board-nfc,.board-owner'))throw Error('Front unavailable');
+   const front=await loadExportImage(await captureEmailBoard(board,''));
+   const c=document.createElement('canvas');c.width=1080;c.height=1350;
+   const g=c.getContext('2d'),wash=g.createLinearGradient(0,0,400,1350);
+   wash.addColorStop(0,'#e2f5ff');wash.addColorStop(.65,'#f2faf8');wash.addColorStop(1,'#fff7e9');
+   g.fillStyle=wash;g.fillRect(0,0,1080,1350);
+   g.fillStyle='#1e4253';g.textAlign='center';g.font='bold 48px Arial,sans-serif';g.fillText('8 T S U N 8',540,139);
+   for(const [x,y,r] of [[157,450,34],[922,252,22],[914,1004,38],[155,1064,19]]){
+     g.fillStyle='#f6bd50';g.beginPath();g.moveTo(x,y-r);for(const [a,b] of [[r,0],[0,r],[-r,0],[0,-r]])g.quadraticCurveTo(x,y,x+a,y+b);g.fill();
+   }
+   g.shadowColor='rgba(30,68,77,.22)';g.shadowBlur=36;g.shadowOffsetY=28;
+   g.drawImage(front,140,206,800,912);g.shadowColor='transparent';
+   g.fillStyle='#315464';g.font='36px Arial,sans-serif';g.fillText('8tsun8.com',540,1240);
+   return canvasBlob(c);
+ }
+ let version=0,file=null,url='',pending=null;
+ function reset(){
+   ++version;file=null;pending=null;if(modal.open)modal.close();
+   if(url)URL.revokeObjectURL(url);url='';image.removeAttribute('src');link.removeAttribute('href');
+ }
+ function prepare(){
+   if(pending)return pending;
+   const id=version;
+   pending=artwork().then(blob=>{
+     if(id!==version)return;
+     file=new File([blob],'8TSUN8.png',{type:'image/png'});
+     url=URL.createObjectURL(file);
+   }).catch(()=>{if(id===version)pending=null});
+   return pending;
+ }
+ function refresh(){
+   reset();if(page.classList.contains('active'))prepare();
+ }
+ new MutationObserver(refresh).observe(page,{attributes:true,attributeFilter:['class']});
+ if(page.classList.contains('active'))refresh();
+ async function present(fallback=false){
+   const id=version;by('exportTitle').textContent=t('儲存設計圖片','Save your design');
+   image.hidden=link.hidden=true;
+   const note=by('exportNote');note.textContent=t('正在準備圖片…','Preparing your image…');
+   if(!modal.open)modal.showModal();
+   await prepare();if(version!==id||!modal.open)return;
+   if(!file){note.textContent=t('圖片未能載入，請關閉後再試。','Image unavailable. Close and try again.');return}
+   image.src=link.href=url;image.hidden=link.hidden=false;
+   link.textContent=t('下載 PNG 圖片','Download PNG');
+   note.textContent=fallback?t('請先儲存圖片，再從相簿分享。','Save the image first, then share it from your photos.'):t('只顯示名牌正面。手機可長按圖片儲存。','Front only. On mobile, touch and hold the image to save it.');
+ }
+ save.onclick=()=>present();
+ share.onclick=async()=>{
+   if(!file)await prepare();
+   if(!file||!page.classList.contains('active')){if(page.classList.contains('active'))present(true);return}
+   try{
+     const data={files:[file]};
+     if(!navigator.share||(navigator.canShare&&!navigator.canShare(data)))return present(true);
+     await navigator.share(data);
+   }catch(e){if(e.name!=='AbortError'&&page.classList.contains('active'))present(true)}
+ };
+})();
+</script>
