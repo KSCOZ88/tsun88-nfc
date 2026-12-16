@@ -892,6 +892,7 @@ function present(n){
  body.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>{paused=true;draw(+btn.dataset.jump)});
 }
 demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds Your Pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
+demo.insertAdjacentHTML('beforeend','<section class="lt-updates"><h3>'+bi('NFC 檔案，免費無限次更新','Unlimited free NFC profile updates')+'</h3><p>'+bi('換了電話，或想更新寵物照片？用下單電郵驗證身分後，隨時都可以修改。狗牌網址不變，下次掃描就能看到新資料。','New number or a new photo? Verify your order email and edit your pet’s profile anytime. The same tag opens the updated profile on the next tap.')+'</p><p>'+bi('已印在狗牌上的電話號碼不會改變。','The number printed on the tag stays the same.')+'</p></section>');
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
@@ -1049,6 +1050,33 @@ source = replace_once(home.read_text(), 'function openNfcDraft(paid=false){', ''
 source = replace_once(source,'if(!currentOrder.cloudProfile||currentOrder.profileNeedsReplacement)currentOrder.cloudProfile=', 'if(!currentOrder.cloudProfile)currentOrder.cloudProfile=')
 footer='<footer class="ts-home-help">'
 source=source.replace(footer,footer+'''<p style="text-align:center;padding:12px" translate="no"><a class="ts-start-zh" style="color:#12685e" href="/owner.html?lang=zh-Hant">管理 NFC 檔案 · 查詢訂單進度</a><a class="ts-start-en" style="color:#12685e" href="/owner.html?lang=en">Manage NFC profile · Track my order</a></p>''',1)
+source=replace_once(source,'<p class="ts-journey-eyebrow">MADE JUST FOR YOUR PET</p>','')
+start=source.index('<div class="home-feedback"')
+end=source.index('</small>',source.index('id="feedback-home-status"',start))+len('</small>')
+actions=source[start:end]
+source=source[:start]+source[end:]
+source=replace_once(source,'<button id="tsunWaveToggle"', '<div class="ts-wave-actions">'+actions+'</div><button id="tsunWaveToggle"')
+source=replace_once(source,'</head>',"""<style>
+#tsunEnterGate .ts-home-tag-price{font-size:clamp(21px,2.2vw,27px);margin-top:10px}
+#tsunEnterGate .tag-includes{margin-top:6px;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
+#tsunEnterGate .ts-wave-actions{position:absolute;inset:auto 0 max(22px,env(safe-area-inset-bottom));z-index:4;text-align:center;pointer-events:none}
+.ts-wave-actions .home-feedback{margin:0 auto;pointer-events:auto}
+#tsunEnterGate #tsunIntroScene.ts-journey-wave{bottom:max(68px,calc(env(safe-area-inset-bottom) + 46px))}
+#lt-demo .lt-updates{max-width:660px;margin:32px auto 10px;padding:24px 10px 0;border-top:1px solid #ccdfdf}
+#lt-demo .lt-updates h3{font-size:clamp(19px,4.9vw,25px);line-height:1.3;margin:0 auto 12px;letter-spacing:-.02em;text-wrap:balance;color:#185957}
+#lt-demo .lt-updates p{font-size:15px;line-height:1.65;margin:6px auto;text-wrap:pretty}
+#lt-demo .lt-updates p:last-child{color:#546f77;font-size:14px}
+@media(max-width:760px){
+ #tsunEnterGate #tsunWaveToggle{left:7px;right:auto;bottom:max(22px,env(safe-area-inset-bottom));width:44px;height:44px;font-size:0;gap:0;justify-content:center;color:#66818b}
+ #tsunEnterGate #tsunWaveToggle span{font-size:16px}
+ #tsunEnterGate .ts-wave-actions{inset-inline:50px 72px}
+ .ts-wave-actions .home-feedback button{white-space:nowrap;font-size:clamp(12px,3.5vw,14px);gap:4px;padding-inline:8px}
+}
+@media(max-width:360px){
+ .ts-wave-actions .home-feedback button{padding-inline:5px;gap:3px}
+ .ts-wave-actions .home-feedback svg{width:16px}
+}
+</style></head>""")
 home.write_text(source)
 
 if preview:
