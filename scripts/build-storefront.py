@@ -1213,6 +1213,26 @@ function render(){document.documentElement.lang=en?'en':'zh-Hant';document.query
 document.querySelector('button').onclick=()=>{en=!en;render()};render();
 </script></html>"""
     (output / "mail-preview.html").write_text(mail_view.replace('__MAILS__',previews.replace('__PET_FACE__',face)),encoding='utf-8')
+    # This document exists only in Preview. It does not start a checkout or store an order.
+    receipt_demo = """<script>
+window.addEventListener('load',()=>{
+ const en=tsunHomeEntry.searchParams.get('lang')==='en';
+ TsunI18n.setLocale(en?'en':'zh-Hant');
+ document.getElementById('tsunEnterBtn').click();
+ document.getElementById('tsunResumeDesign')?.close();
+ const item={petName:'Lucky',baseVariant:'green1',selectedBreedKey:'native-medium',selectedBreedColor:'红棕'};
+ const example={id:'DEMO-1216',petName:item.petName,items:[item],cloudProfile:{publicUrl:'/scan-preview.html'}};
+ const card=document.querySelector('.paid-receipt');
+ card.setAttribute('data-sample','');
+ card.insertAdjacentHTML('afterbegin','<div id="sampleBanner"></div>');
+ document.getElementById('orderSuccess').classList.add('pr-active');
+ go('orderSuccess');
+ const show=()=>renderPaidReceipt(card,'done',example,paymentRecoveryCopy);
+ window.addEventListener('tsun-language-change',show);
+ show();
+},{once:true});
+</script>"""
+    (output / 'thank-you-preview.html').write_text(trial.replace('</body>',receipt_demo+'</body>'),encoding='utf-8')
     (output / "tag-preview.html").write_text(trial.replace("</body>",sample+"</body>"),encoding="utf-8")
 
 install_nfc_tour(page)

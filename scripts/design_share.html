@@ -18,6 +18,24 @@ dialog.tagDialog:not([open]){display:none}
 #exportNote{font-size:14px;line-height:1.5;margin:12px 0;text-align:center;color:#415f6d}
 .tagDialog .exportLink{background:#214f60;color:#fff}
 #exportLink[hidden],#exportImage[hidden]{display:none}
+#panel-face h3,#panel-base h3,#panel-decor-back h3,#petProfile .section-title h2,.paid-receipt h2{overflow-wrap:anywhere;text-wrap:balance}
+.paid-receipt[data-receipt-state="done"]{padding-top:19px;margin-top:14px}
+.paid-receipt[data-receipt-state="done"] .pr-symbol{width:39px;height:39px;margin-bottom:13px;box-shadow:0 0 0 5px #14826912}
+.paid-receipt[data-receipt-state="done"] .pr-symbol svg{width:24px}
+.paid-receipt[data-receipt-state="done"] p{max-width:37ch;font-size:14px;line-height:1.45;margin-top:7px}
+.paid-receipt .giftArt{display:flex;justify-content:safe center;gap:10px;overflow:auto;margin:15px auto 0}
+.paid-receipt .giftOption{padding:8px;flex:none;width:120px;border:2px solid transparent;border-radius:20px;background:color-mix(in srgb,var(--tint) 10%,white)}
+.paid-receipt .giftOption:only-child{pointer-events:none;width:min(160px,42vw);background:none;padding:0;cursor:default}
+.paid-receipt .giftOption:not(:only-child)[aria-pressed=true]{border-color:#21656a}
+.paid-receipt .giftOption img{border-radius:0;width:100%;height:auto;padding:0;background:none;filter:drop-shadow(0 5px 4px #1735441c)}
+.paid-receipt[data-receipt-state="done"] .pr-order{margin:13px 0;padding:10px 13px}
+.paid-receipt .giftArt:not([hidden])+.pr-order img{display:none}
+.paid-receipt .giftArt:not([hidden])+.pr-order{justify-content:center;text-align:center}
+.paid-receipt .giftArt:not([hidden])+.pr-order b{display:none}
+.paid-receipt .giftTools{display:flex;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.paid-receipt .giftTools>*{display:flex;align-items:center;justify-content:center;min-height:45px;flex:1 0 115px;font-size:14px;font-weight:650;text-decoration:none;color:#235263;padding:6px;border:1px solid #c9e0e7;border-radius:25px}
+.paid-receipt .giftTools .giftTrack{background:#215760;color:white;border-color:#215760}
+#sampleBanner{font-size:12px;font-weight:650;color:#377469;margin:0 0 12px;letter-spacing:.04em}
 </style>
 <dialog class="tagDialog" id="contentsDialog" aria-labelledby="contentsTitle" translate="no">
 <button class="tagClose" type="button">×</button><h2 id="contentsTitle"></h2><ul></ul></dialog>
@@ -57,21 +75,36 @@ dialog.tagDialog:not([open]){display:none}
    details.showModal();
  };
  // Only the already rendered front is eligible. No contact fields or profile URLs.
- async function artwork(){
-   await tsBoardReady(board);
-   if(!board.querySelector('.board-name-svg')||!board.querySelector('.board-dog')||board.querySelector('.board-phone-row,.board-nfc,.board-owner'))throw Error('Front unavailable');
-   const front=await loadExportImage(await captureEmailBoard(board,''));
+ async function artwork(front=null,petName=state.petName,variant=state.baseVariant){
+   const label=t('專為 '+petName+' 訂製','Made just for '+petName+'.');
+   const palette=decorBoardPalette(variant);
+   if(!front){
+     await tsBoardReady(board);
+     if(!board.querySelector('.board-name-svg')||!board.querySelector('.board-dog')||board.querySelector('.board-phone-row,.board-nfc,.board-owner'))throw Error('Front unavailable');
+     front=await loadExportImage(await captureEmailBoard(board,''));
+   }
    const c=document.createElement('canvas');c.width=1080;c.height=1350;
    const g=c.getContext('2d'),wash=g.createLinearGradient(0,0,400,1350);
-   wash.addColorStop(0,'#e2f5ff');wash.addColorStop(.65,'#f2faf8');wash.addColorStop(1,'#fff7e9');
-   g.fillStyle=wash;g.fillRect(0,0,1080,1350);
-   g.fillStyle='#1e4253';g.textAlign='center';g.font='bold 48px Arial,sans-serif';g.fillText('8 T S U N 8',540,139);
-   for(const [x,y,r] of [[157,450,34],[922,252,22],[914,1004,38],[155,1064,19]]){
-     g.fillStyle='#f6bd50';g.beginPath();g.moveTo(x,y-r);for(const [a,b] of [[r,0],[0,r],[-r,0],[0,-r]])g.quadraticCurveTo(x,y,x+a,y+b);g.fill();
+   function tint(hex,weight){
+     const value=parseInt(hex.slice(1),16);
+     return 'rgb('+[16,8,0].map(shift=>Math.round(255-((255-((value>>shift)&255))*weight))).join(',')+')';
    }
-   g.shadowColor='rgba(30,68,77,.22)';g.shadowBlur=36;g.shadowOffsetY=28;
-   g.drawImage(front,140,206,800,912);g.shadowColor='transparent';
-   g.fillStyle='#315464';g.font='36px Arial,sans-serif';g.fillText('8tsun8.com',540,1240);
+   wash.addColorStop(0,tint(palette.primary,.18));wash.addColorStop(.57,'#fffdf8');wash.addColorStop(1,tint(palette.accent,.22));
+   g.fillStyle=wash;g.fillRect(0,0,1080,1350);
+   g.fillStyle='#203c4e';g.textAlign='center';g.font='bold 45px Arial,sans-serif';g.fillText('8 T S U N 8',540,119);
+   const dot=(x,y,r,colour)=>{g.fillStyle=colour;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()};
+   dot(359,103,7,'#edae46');dot(721,103,7,'#edae46');
+   for(const [x,y,r] of [[146,415,30],[914,232,20],[950,905,35],[177,989,17]]){
+     g.fillStyle='#f3b449';g.beginPath();g.moveTo(x,y-r);for(const [a,b] of [[r,0],[0,r],[-r,0],[0,-r]])g.quadraticCurveTo(x,y,x+a,y+b);g.fill();
+   }
+   g.save();g.translate(540,1065);g.scale(1,.09);
+   const shade=g.createRadialGradient(0,0,10,0,0,322);
+   shade.addColorStop(0,'#273d5435');shade.addColorStop(1,'#273d5400');
+   g.fillStyle=shade;g.fillRect(-335,-335,670,670);g.restore();
+   g.save();g.shadowColor='rgba(30,57,72,.19)';g.shadowBlur=30;g.shadowOffsetY=20;
+   g.drawImage(front,160,170,760,866.4);g.restore();
+   g.fillStyle='#203c4e';g.font='bold 60px Arial,sans-serif';g.fillText(label,540,1180,934);
+   g.fillStyle='#466574';g.font='34px Arial,sans-serif';g.fillText('8tsun8.com',540,1264);
    return canvasBlob(c);
  }
  let version=0,file=null,url='',pending=null;
@@ -94,6 +127,7 @@ dialog.tagDialog:not([open]){display:none}
  }
  new MutationObserver(refresh).observe(page,{attributes:true,attributeFilter:['class']});
  if(page.classList.contains('active'))refresh();
+ window.addEventListener('tsun-language-change',()=>{if(page.classList.contains('active'))refresh()});
  async function present(fallback=false){
    const id=version;by('exportTitle').textContent=t('儲存設計圖片','Save your design');
    image.hidden=link.hidden=true;
@@ -108,12 +142,112 @@ dialog.tagDialog:not([open]){display:none}
  save.onclick=()=>present();
  share.onclick=async()=>{
    if(!file)await prepare();
-   if(!file||!page.classList.contains('active')){if(page.classList.contains('active'))present(true);return}
+   if(!file||(!page.classList.contains('active')&&!by('orderSuccess').classList.contains('active'))){if(page.classList.contains('active'))present(true);return}
    try{
      const data={files:[file]};
      if(!navigator.share||(navigator.canShare&&!navigator.canShare(data)))return present(true);
      await navigator.share(data);
-   }catch(e){if(e.name!=='AbortError'&&page.classList.contains('active'))present(true)}
+   }catch(e){if(e.name!=='AbortError'&&(page.classList.contains('active')||by('orderSuccess').classList.contains('active')))present(true)}
  };
+ // Personalise full headings only. Compact navigation stays short.
+ function personalise(){
+   const name=String(state.petName||'').trim();
+   const put=(selector,value)=>{
+     const el=document.querySelector(selector);
+     if(!el)return;
+     el.translate=false;
+     if(el.textContent!==value)el.textContent=value;
+   };
+   put('#panel-face h3',name?t(name+' 的模樣',name+'’s portrait'):t('牠的模樣','Their portrait'));
+   put('#panel-decor-back h3',name?t(name+' 的背面設計',name+'’s back design'):t('背面設計','Back design'));
+   put('#petProfile .section-title h2 .lt-zh',(name||'牠')+' 的 NFC 檔案');
+   put('#petProfile .section-title h2 .lt-en',(name?name+'’s':'Their')+' NFC profile');
+ }
+ const titles=new MutationObserver(personalise);
+ for(const section of [by('customize'),by('petProfile')])titles.observe(section,{attributes:true,attributeFilter:['class','data-step']});
+ window.addEventListener('tsun-language-change',personalise);
+ by('firstName').addEventListener('input',()=>queueMicrotask(personalise));
+ personalise();
+
+ // Compose the paid front in a separate board. Never select a back or customer photo.
+ const receipt=document.querySelector('#orderSuccess .paid-receipt');
+ const gallery=document.createElement('div');
+ gallery.className='giftArt';gallery.hidden=true;
+ receipt.querySelector('.pr-order').before(gallery);
+ const tools=document.createElement('div');
+ tools.className='giftTools';
+ tools.innerHTML='<a class="giftTrack"></a><button type="button" class="giftShare" hidden></button>';
+ receipt.querySelector('[data-receipt-actions]').prepend(tools);
+ const track=tools.querySelector('a'),send=tools.querySelector('button');
+ let ticket=0;
+ async function receiptFront(item){
+   const box=document.createElement('div');
+   box.className='page';box.style.cssText='display:block;position:fixed;left:-10000px;top:0;pointer-events:none';
+   const el=document.createElement('div');el.className='board';el.id='giftBoard';
+   el.style.cssText='width:350px!important;height:399px!important';box.append(el);document.body.append(box);
+   try{
+     // The existing renderer reads these design values only during the synchronous render.
+     const draft={baseVariant:item.baseVariant,petName:item.petName,selectedBreedKey:item.selectedBreedKey,selectedBreedColor:item.selectedBreedColor,faceKey:item.faceKey||state.faceKey,decorItems:{front:[],back:[]}};
+     const previous=Object.fromEntries(Object.keys(draft).map(k=>[k,state[k]]));
+     try{Object.assign(state,draft);renderBoard(el,'front',item.petName)}finally{Object.assign(state,previous)}
+     await tsBoardReady(el);
+     if(!el.querySelector('.board-dog')||!el.querySelector('.board-name-svg'))throw Error('Missing front');
+     return await loadExportImage(await captureEmailBoard(el,''));
+   }finally{colourBandResize.unobserve(el);box.remove()}
+ }
+ function showFile(ready){
+   reset();file=ready;url=URL.createObjectURL(file);pending=Promise.resolve();
+ }
+ receipt.addEventListener('tag-receipt',async event=>{
+   const {mode,order}=event.detail,seq=++ticket;
+   const demo=receipt.hasAttribute('data-sample');
+   gallery.hidden=true;gallery.replaceChildren();send.hidden=true;
+   if(mode!=='done')return;
+   const lang=t('zh-Hant','en');
+   const designs=order.items?.length?order.items:[{...order,selectedBreedKey:order.breedKey,selectedBreedColor:order.breedColor}];
+   const many=designs.length>1;
+   const title=receipt.querySelector('[data-receipt-title]');
+   const name=String(designs[0]?.petName||order.petName||'').trim();
+   title.textContent=!many&&name?t('謝謝你，'+name+'！','Thank you, '+name+'!'):t('謝謝你的訂購！','Thank you for your order!');
+   receipt.querySelector('[data-receipt-note]').textContent=t('付款成功，訂單已確認。我們會按你的設計製作名牌，並以電郵發送 NFC 檔案連結。','Payment received. We’ll make your '+(many?'tags':'tag')+' as designed and email you the NFC profile '+(many?'links.':'link.'));
+   track.textContent=t('查看訂單進度','Track order');
+   track.href=demo?'/owner-sample.html?view=order&order=DEMO-1216&lang='+lang:'/owner.html?view=order&lang='+lang+'&order='+encodeURIComponent(order.id);
+   send.textContent=t('分享設計','Share design');
+   if(demo){
+     receipt.querySelector('[data-receipt-view]').href='/scan-preview.html?lang='+lang;
+     receipt.querySelector('[data-receipt-edit]').onclick=()=>location.assign('/owner-sample.html?view=profile&order=DEMO-1216&lang='+lang);
+     receipt.querySelector('[data-receipt-copy]').onclick=()=>toast(t('示範訂單，未複製真實檔案。','Demo only. No real profile copied.'));
+     receipt.querySelector('[data-receipt-home]').onclick=()=>location.assign('/?lang='+lang);
+     by('sampleBanner').textContent=t('示範訂單 · 未收款','Sample order · No payment taken');
+   }
+   let index=0;
+   for(const item of designs){
+     if(seq!==ticket)return;
+     if(!item.petName||!baseVariants[item.baseVariant]||!item.selectedBreedKey||!breedByKey(item.selectedBreedKey))continue;
+     try{
+       const front=await receiptFront(item);
+       if(seq!==ticket)return;
+       const pos=index++,button=document.createElement('button');
+       button.type='button';button.className='giftOption';
+       front.alt=item.petName;button.append(front);
+       const palette=decorBoardPalette(item.baseVariant);
+       button.style.setProperty('--tint',palette.primary);
+       gallery.append(button);gallery.hidden=false;
+       const select=()=>{
+         for(const child of gallery.children)child.setAttribute('aria-pressed',String(child===button));
+         send.hidden=true;
+         const result=artwork(front,item.petName,item.baseVariant);
+         result.then(blob=>{
+           if(seq!==ticket||button.getAttribute('aria-pressed')!=='true')return;
+           const ready=new File([blob],'8TSUN8.png',{type:'image/png'});
+           send.onclick=()=>{showFile(ready);share.onclick()};
+           send.hidden=false;
+         }).catch(()=>{});
+       };
+       button.onclick=select;
+       if(!pos)select();
+     }catch{/* Keep the original receipt and its links usable if artwork is missing. */}
+   }
+ });
 })();
 </script>

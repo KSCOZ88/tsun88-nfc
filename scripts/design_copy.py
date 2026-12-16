@@ -110,6 +110,12 @@ def install_copy(page, replace):
 </style></head>""")
     anchor = 'id="tsun-locale-data">{"en":{'
     page = replace(page, anchor, anchor+json.dumps(copy, ensure_ascii=False)[1:-1]+',')
+    page = replace(page, "setText(panel.querySelector('h3'),en?'Colours':'專屬配色');",
+                   """panel.querySelector('h3').translate=false;
+  const pet=state.petName.trim();
+  setText(panel.querySelector('h3'),pet?(en?'Choose '+pet+'’s colours':'為 '+pet+' 挑選配色'):(en?'Colours':'專屬配色'));""")
+    page = replace(page, "  find('home').hidden=!done;", """  find('home').hidden=!done;
+  root.dispatchEvent(new CustomEvent('tag-receipt',{detail:{mode,order}}));""")
     from pathlib import Path
     actions = """<div id="designExports" translate="no">
 <button type="button" id="designSave" aria-haspopup="dialog" aria-controls="imageDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span></span></button>
