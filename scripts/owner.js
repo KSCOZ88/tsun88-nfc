@@ -152,6 +152,7 @@ function edit(){
  <small>${t('僅供主人接收通知，拾獲者看不到。更改後須驗證新地址。登入仍使用下單電郵。','Hidden from finders. Verify a new address before saving. Your original order email remains your login.')}</small><div id="challenge"></div></section>
  <div class="bar"><a class="button" target="_blank" rel="noopener noreferrer" href="${escapeHtml(state.links.find(x=>x.slug===state.slug).url)}" id="scan">${t('查看已存檔案','View saved profile')}</a><button class="primary" id="save">${t('儲存修改','Save changes')}</button></div></form>`);
  const form=$('#owner');
+ window.TsunBirthDate?.attach(form.elements.birth_date);
  if(newEmail)$('#challenge').innerHTML=otp();
  form.elements.email.oninput=()=>{newEmail='';$('#challenge').innerHTML=''};
  $('#remove').onclick=()=>{if(!photoBusy)$('#avatar').src=draft.photo_data=photo()};

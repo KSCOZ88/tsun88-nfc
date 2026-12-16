@@ -906,7 +906,7 @@ function showEditor(body,en){
    if(saved){
     if(key==='lang'||key==='photo'||!val.trim())continue;
     const row=add(section,'div',title);
-    add(row,'div',select?kind[val]:val).className='up-value';
+    add(row,'div',kind==='date'?TsunBirthDate.format(val,lang):select?kind[val]:val).className='up-value';
     continue;
    }
    if(key==='photo'){
@@ -928,6 +928,7 @@ function showEditor(body,en){
     for(const [id,txt] of Object.entries(kind))input.add(new Option(txt,id));
    }else{input.type=kind||'text';input.maxLength=500}
    input.value=val;input.oninput=input.onchange=()=>{v[key]=input.value};
+   if(kind==='date')TsunBirthDate.attach(input);
   }
   if(saved&&section.childElementCount===1)section.remove();
  });
@@ -1159,8 +1160,8 @@ source = replace_once(home.read_text(), 'function openNfcDraft(paid=false){', ''
     location.assign('/owner.html?view=profile&lang='+paymentRecoveryCopy('zh-Hant','en')+'&order='+encodeURIComponent(currentOrder.id));return;
   }''')
 source = replace_once(source,'if(!currentOrder.cloudProfile||currentOrder.profileNeedsReplacement)currentOrder.cloudProfile=', 'if(!currentOrder.cloudProfile)currentOrder.cloudProfile=')
-footer='<footer class="ts-home-help">'
-source=source.replace(footer,footer+'''<p style="text-align:center;padding:12px" translate="no"><a class="ts-start-zh" style="color:#12685e" href="/owner.html?lang=zh-Hant">管理 NFC 檔案 · 查詢訂單進度</a><a class="ts-start-en" style="color:#12685e" href="/owner.html?lang=en">Manage NFC profile · Track my order</a></p>''',1)
+from owner_navigation import navigation, shared_calendar
+source = navigation(shared_calendar(source, output, preview))
 source=replace_once(source,'<p class="ts-journey-eyebrow">MADE JUST FOR YOUR PET</p>','')
 start=source.index('<div class="home-feedback"')
 end=source.index('</small>',source.index('id="feedback-home-status"',start))+len('</small>')
