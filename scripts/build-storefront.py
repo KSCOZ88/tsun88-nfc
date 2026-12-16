@@ -852,16 +852,20 @@ const nfcMark='<svg aria-hidden="true" viewBox="0 0 36 36"><path stroke="white" 
 const nfcAlert='<button type="button" class="tour-toast nfc-alert" data-jump="2">'+nfcMark+
  '<span><b>'+bi('偵測到 NFC 標籤','NFC Tag Detected')+'</b>'+bi('打開「8tsun8.com」連結','Open “8tsun8.com” link')+'</span>'+
  '<span class="nfc-time">'+bi('現在','now')+'</span></button>';
+const updateScene=scene+'<div class="lt-change"><div class="lt-label">'+bi('Lucky 的 NFC 檔案','Lucky’s NFC profile')+'</div><div class="lt-numbers"><span>•••• 1234</span><span aria-hidden="true">→</span><strong>•••• 5678</strong></div></div>'+
+ '<div class="lt-saved"><span aria-hidden="true">✓</span>'+bi('再次掃描，顯示新號碼','Next tap shows the new number')+'</div>';
 const steps=[
 [scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。','Hold the top of your phone near the tag.')],
 [scene+nfcAlert,bi('點開 NFC 通知','Open the NFC notification'),bi('點開通知即可查看檔案，留空的項目不會顯示。','Tap to view the profile. Blank fields stay hidden.')],
 ['',bi('拾獲者看到寵物檔案','The finder sees the profile'),bi('可直接致電主人，或選擇分享大概位置。','The finder can call you or share their approximate location.')],
 ['',bi('主人收到第一封電郵','Your first email'),bi('有人開啟了檔案，這封電郵未附位置。','The profile has been opened. No location is included.')],
 ['',bi('拾獲者選擇分享位置','The finder chooses to share'),bi('只有在對方同意後，才會分享手機的大概位置。','Sharing the phone’s approximate location requires permission.')],
-['',bi('主人收到第二封電郵','Your second email'),bi('內附地圖連結、定位時間與估計誤差。','Includes a map link, the time and estimated accuracy.')]];
+['',bi('主人收到第二封電郵','Your second email'),bi('內附地圖連結、定位時間與估計誤差。','Includes a map link, the time and estimated accuracy.')],
+[updateScene,bi('NFC 檔案免費無限次更新','Unlimited free NFC profile updates'),bi('隨時更新電話或照片，狗牌網址不變。','Update your details. Keep the same tag.')]];
 function present(n){
  const el=q('.lt-phone'),en=document.documentElement.lang.startsWith('en');
- el.className='lt-phone '+(n<2?'tour-shot':'');
+ el.className='lt-phone '+(n<2||n===6?'tour-shot':'');
+ demo.querySelector('h2').innerHTML=n===6?bi('換號碼，不用換狗牌','New number, same tag'):bi('如果有人遇見了你的寵物…','If someone finds your pet…');
  el.innerHTML='<div class="lt-screen">'+steps[n][0]+'</div>';
  const body=el.firstElementChild;
  if(n===2||n===4){
@@ -892,7 +896,6 @@ function present(n){
  body.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>{paused=true;draw(+btn.dataset.jump)});
 }
 demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds Your Pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
-demo.insertAdjacentHTML('beforeend','<section class="lt-updates"><h3>'+bi('NFC 檔案，免費無限次更新','Unlimited free NFC profile updates')+'</h3><p>'+bi('換了電話，或想更新寵物照片？用下單電郵驗證身分後，隨時都可以修改。狗牌網址不變，下次掃描就能看到新資料。','New number or a new photo? Verify your order email and edit your pet’s profile anytime. The same tag opens the updated profile on the next tap.')+'</p><p>'+bi('已印在狗牌上的電話號碼不會改變。','The number printed on the tag stays the same.')+'</p></section>');
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
@@ -910,9 +913,16 @@ function draw(n){
  }else{q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2]}dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()}
 function scheduleTour(){
  clearTimeout(timer);
- if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500][i]);
+ if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500,6200][i]);
 }
 const swipePanel=q('.lt-show');
+function openUpdates(){
+ paused=true;draw(6);
+ swipePanel.scrollIntoView({block:'center',behavior:motionOK()?'smooth':'instant'});
+}
+function motionOK(){return !matchMedia('(prefers-reduced-motion: reduce)').matches}
+q('.ts-home-tag-price .tag-includes')?.addEventListener('click',openUpdates);
+if(tsunHomeEntry.searchParams.get('show')==='updates')window.addEventListener('load',()=>requestAnimationFrame(openUpdates),{once:true});
 swipePanel.style.touchAction='pan-y pinch-zoom';
 let tourStart=null;
 swipePanel.addEventListener('touchstart',e=>{
@@ -1058,14 +1068,20 @@ source=source[:start]+source[end:]
 source=replace_once(source,'<button id="tsunWaveToggle"', '<div class="ts-wave-actions">'+actions+'</div><button id="tsunWaveToggle"')
 source=replace_once(source,'</head>',"""<style>
 #tsunEnterGate .ts-home-tag-price{font-size:clamp(21px,2.2vw,27px);margin-top:10px}
-#tsunEnterGate .tag-includes{margin-top:6px;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
+#tsunEnterGate .tag-includes{font:inherit;letter-spacing:0;margin:4px auto 0;padding:4px 5px;background:none;border:0;color:#205f5b;cursor:pointer;pointer-events:auto;font-weight:550;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
+#tsunEnterGate .tag-includes:after{content:' ›';font-weight:bold}
+#lt-demo .lt-change,#lt-demo .lt-saved{position:absolute;background:rgba(255,255,255,.95);border-radius:18px;box-shadow:0 5px 20px #122d4533}
+#lt-demo .lt-change{top:12%;left:7%;right:7%;padding:10px 6px 12px}
+#lt-demo .lt-label{font-size:14px;font-weight:650;color:#244454}
+#lt-demo .lt-numbers{display:flex;align-items:center;justify-content:center;gap:12px;font:600 clamp(15px,4.7vw,19px)/1.4 system-ui;color:#62767e;margin-top:4px}
+#lt-demo .lt-numbers>span:first-child{text-decoration:line-through}
+#lt-demo .lt-numbers strong{color:#056552;font-size:inherit}
+#lt-demo .lt-saved{display:flex;align-items:center;justify-content:center;gap:7px;left:4%;right:4%;bottom:5%;padding:10px 5px;font-size:clamp(12px,3.5vw,15px);font-weight:650;color:#075949}
+#lt-demo .lt-saved>span:first-child{background:#0c8469;color:white;border-radius:50%;width:20px;line-height:20px}
+@media(prefers-reduced-motion:no-preference){#lt-demo .lt-saved{animation:lt-rise .4s .45s backwards}}
 #tsunEnterGate .ts-wave-actions{position:absolute;inset:auto 0 max(22px,env(safe-area-inset-bottom));z-index:4;text-align:center;pointer-events:none}
 .ts-wave-actions .home-feedback{margin:0 auto;pointer-events:auto}
 #tsunEnterGate #tsunIntroScene.ts-journey-wave{bottom:max(68px,calc(env(safe-area-inset-bottom) + 46px))}
-#lt-demo .lt-updates{max-width:660px;margin:32px auto 10px;padding:24px 10px 0;border-top:1px solid #ccdfdf}
-#lt-demo .lt-updates h3{font-size:clamp(19px,4.9vw,25px);line-height:1.3;margin:0 auto 12px;letter-spacing:-.02em;text-wrap:balance;color:#185957}
-#lt-demo .lt-updates p{font-size:15px;line-height:1.65;margin:6px auto;text-wrap:pretty}
-#lt-demo .lt-updates p:last-child{color:#546f77;font-size:14px}
 @media(max-width:760px){
  #tsunEnterGate #tsunWaveToggle{left:7px;right:auto;bottom:max(22px,env(safe-area-inset-bottom));width:44px;height:44px;font-size:0;gap:0;justify-content:center;color:#66818b}
  #tsunEnterGate #tsunWaveToggle span{font-size:16px}

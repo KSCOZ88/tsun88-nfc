@@ -64,7 +64,7 @@ def apply(output, preview):
             text = re.sub('目前優惠無需優惠碼[^<]+', '購買多枚狗牌按數量計算。請於付款前核對總額。已付款訂單不受日後價格變動影響。', text)
             text = text.replace('HK$388', price)
         if 'class="ts-home-tag-price"' in text:
-            text = text.replace('<p class="ts-home-tag-price" translate="no"><strong>HK$388</strong></p>',f'''<p class="ts-home-tag-price" translate="no"><strong>{price}</strong><span class="tag-includes"><span class="ts-start-en" lang="en">Free HK delivery · Unlimited NFC updates</span><span class="ts-start-zh" lang="zh-Hant">香港免運費 · NFC 檔案無限次更新</span></span></p>''')
+            text = text.replace('<p class="ts-home-tag-price" translate="no"><strong>HK$388</strong></p>',f'''<p class="ts-home-tag-price" translate="no"><strong>{price}</strong><button type="button" class="tag-includes" aria-controls="lt-demo"><span class="ts-start-en" lang="en">Unlimited free NFC profile updates</span><span class="ts-start-zh" lang="zh-Hant">NFC 檔案免費無限次更新</span></button></p>''')
             text = text.replace('</head>', '''<style>.ts-home-tag-price .tag-includes{display:block;font-size:clamp(11px,3.18vw,15px);font-weight:500;letter-spacing:0;line-height:1.4;margin-top:4px;color:#466774;text-wrap:balance}
 @media(max-height:680px){.ts-home-tag-price .tag-includes{margin-top:2px;font-size:11px}}</style></head>''',1)
         if path.name in ('index.html','custom-pet-tags.html'):
