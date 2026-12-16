@@ -852,8 +852,30 @@ const nfcMark='<svg aria-hidden="true" viewBox="0 0 36 36"><path stroke="white" 
 const nfcAlert='<button type="button" class="tour-toast nfc-alert" data-jump="2">'+nfcMark+
  '<span><b>'+bi('偵測到 NFC 標籤','NFC Tag Detected')+'</b>'+bi('打開「8tsun8.com」連結','Open “8tsun8.com” link')+'</span>'+
  '<span class="nfc-time">'+bi('現在','now')+'</span></button>';
-const updateScene=scene+'<div class="lt-change"><div class="lt-label">'+bi('Lucky 的 NFC 檔案','Lucky’s NFC profile')+'</div><div class="lt-numbers"><span>•••• 1234</span><span aria-hidden="true">→</span><strong>•••• 5678</strong></div></div>'+
- '<div class="lt-saved"><span aria-hidden="true">✓</span>'+bi('再次掃描，顯示新號碼','Next tap shows the new number')+'</div>';
+const updateDemo={saved:false,values:[0,0,0]};
+function showEditor(body,en){
+ const tr=(zh,eng)=>en?eng:zh;
+ const options=[
+  [tr('毛色與特徵','Coat & markings'),tr('紅棕色','Red-brown'),tr('紅棕色，胸前有白毛','Red-brown, white chest'),tr('左耳有黑點','Black spot on left ear')],
+  [tr('飲食與健康提醒','Diet & health notes'),tr('對雞肉過敏','Allergic to chicken'),tr('請勿餵食','Please do not feed'),tr('每天需要服藥','Needs daily medication')],
+  [tr('給拾獲者的話','Message for the finder'),tr('我有點膽小，請慢慢靠近。','I’m shy. Approach slowly.'),tr('請陪我等主人來接我。','Please stay with me.'),tr('請先給我一點水。','Please offer me water.')]
+ ];
+ const saved=updateDemo.saved;
+ const heading=saved?tr('掃描後看到的檔案','What the finder sees'):tr('編輯 NFC 寵物檔案','Edit NFC pet profile');
+ const fields=options.map(([label,...values],k)=>{
+  const current=updateDemo.values[k];
+  const value=saved?'<div class="up-value">'+values[current]+'</div>':'<select aria-label="'+label+'">'+values.map((v,j)=>'<option '+(j===current?'selected':'')+'>'+v+'</option>').join('')+'</select>';
+  return '<label>'+label+value+'</label>';
+ }).join('');
+ body.innerHTML='<div class="up-card"><div class="up-head">'+dog+'<div><b>Lucky</b><div>'+heading+'</div></div></div>'+fields+
+ '<button type="button" class="up-save">'+(saved?tr('再次編輯','Edit again'):tr('儲存並預覽掃描結果','Save & preview profile'))+'</button></div>';
+ const stop=()=>{paused=true;clearTimeout(timer);pause.textContent='▶';pause.setAttribute('aria-label','播放 Play')};
+ body.querySelectorAll('select').forEach((select,k)=>{
+  select.onpointerdown=select.onfocus=stop;
+  select.onchange=()=>{stop();updateDemo.values[k]=select.selectedIndex};
+ });
+ body.querySelector('.up-save').onclick=()=>{stop();updateDemo.saved=!saved;draw(6)};
+}
 const steps=[
 [scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。','Hold the top of your phone near the tag.')],
 [scene+nfcAlert,bi('點開 NFC 通知','Open the NFC notification'),bi('點開通知即可查看檔案，留空的項目不會顯示。','Tap to view the profile. Blank fields stay hidden.')],
@@ -861,14 +883,14 @@ const steps=[
 ['',bi('主人收到第一封電郵','Your first email'),bi('有人開啟了檔案，這封電郵未附位置。','The profile has been opened. No location is included.')],
 ['',bi('拾獲者選擇分享位置','The finder chooses to share'),bi('只有在對方同意後，才會分享手機的大概位置。','Sharing the phone’s approximate location requires permission.')],
 ['',bi('主人收到第二封電郵','Your second email'),bi('內附地圖連結、定位時間與估計誤差。','Includes a map link, the time and estimated accuracy.')],
-[updateScene,bi('NFC 檔案免費無限次更新','Unlimited free NFC profile updates'),bi('隨時更新電話或照片，狗牌網址不變。','Update your details. Keep the same tag.')]];
+['',bi('NFC 檔案免費無限次更新','Unlimited free NFC profile updates'),bi('試試修改 Lucky 的資料，再預覽掃描結果。','Edit Lucky’s details and preview what a finder sees.')]];
 function present(n){
  const el=q('.lt-phone'),en=document.documentElement.lang.startsWith('en');
- el.className='lt-phone '+(n<2||n===6?'tour-shot':'');
- demo.querySelector('h2').innerHTML=n===6?bi('換號碼，不用換狗牌','New number, same tag'):bi('如果有人遇見了你的寵物…','If someone finds your pet…');
+ el.className='lt-phone '+(n<2?'tour-shot':n===6?'up-demo':'');
+ demo.querySelector('h2').innerHTML=n===6?bi('隨時更新寵物檔案','Update your pet’s profile anytime'):bi('如果有人遇見了你的寵物…','If someone finds your pet…');
  el.innerHTML='<div class="lt-screen">'+steps[n][0]+'</div>';
  const body=el.firstElementChild;
- if(n===2||n===4){
+ if(n===6){showEditor(body,en)}else if(n===2||n===4){
  const card=document.createElement('div');body.append(card);
  const sr=card.attachShadow({mode:'open'});
  sr.innerHTML=frag+'<style>:host{display:block;font-family:Arial,sans-serif;color:#203f4d}.hero{background:linear-gradient(#ee8bb5 48%,#fff 48%)!important;padding:10px 0 6px!important;border-radius:0!important;color:#203f4d!important}.hero h1{font-size:17px!important;letter-spacing:0!important;margin:4px 0!important;color:#203f4d!important}.hero .avatar{margin:5px auto!important;width:69px!important;height:69px!important}.hero .avatar{display:grid!important;place-items:center!important;padding:0!important;box-sizing:border-box!important}.hero .avatar img{width:55px!important;height:55px!important;object-fit:contain!important;object-position:center!important;display:block!important;margin:0!important;border-radius:0!important;transform:translate(-0.55px,0.32px)!important}.tags{margin:2px!important;gap:3px!important}.tag,.badge-qr{font-size:11px!important;padding:3px 6px!important;margin:0!important}.wrap{padding:5px 9px!important;margin:0!important}.card{padding:0!important;margin:0!important}.lost-banner{padding:10px!important;margin:0!important;border-radius:14px!important}.lb-title{font-size:14px!important}.lb-sub{margin:4px 0!important;font-size:12px!important;line-height:1.35}button{width:100%;font:bold 12px Arial;padding:10px 4px;border:0;border-radius:9px;margin-top:5px;background:#de5252;color:white;cursor:pointer}button+button{background:#225469}</style>';
@@ -902,18 +924,22 @@ const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
 let denied=false,sceneLoaded=false;
 function draw(n){
  if(n!==2)denied=false;
+ if(n!==6)updateDemo.saved=false;
  i=n;clearTimeout(timer);
  // Lay out the caption and dots immediately, but insert the photo only
  // when the tour is in view or the visitor explicitly selects a step.
  if(visible||n!==0)sceneLoaded=true;
  if(sceneLoaded)present(i);
- if(denied){
+ if(n===6&&updateDemo.saved){
+   q('.lt-step').innerHTML=bi('✓ 已更新示範檔案','✓ Demo profile updated');
+   q('.lt-note').innerHTML=bi('狗牌網址不變。下次掃描即可看到最新資料。','Same tag, same link. The next tap shows the latest details.');
+ }else if(denied){
    q('.lt-step').innerHTML=bi('尚未分享位置','Location not shared');
    q('.lt-note').innerHTML=bi('可在設定中允許瀏覽器使用定位後重試，或直接致電主人。','Allow location in browser settings and retry, or call the owner.');
  }else{q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2]}dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()}
 function scheduleTour(){
  clearTimeout(timer);
- if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500,6200][i]);
+ if(visible&&!paused&&!document.hidden)timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500,9000][i]);
 }
 const swipePanel=q('.lt-show');
 function openUpdates(){
@@ -1070,15 +1096,19 @@ source=replace_once(source,'</head>',"""<style>
 #tsunEnterGate .ts-home-tag-price{font-size:clamp(21px,2.2vw,27px);margin-top:10px}
 #tsunEnterGate .tag-includes{font:inherit;letter-spacing:0;margin:4px auto 0;padding:4px 5px;background:none;border:0;color:#205f5b;cursor:pointer;pointer-events:auto;font-weight:550;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
 #tsunEnterGate .tag-includes:after{content:' ›';font-weight:bold}
-#lt-demo .lt-change,#lt-demo .lt-saved{position:absolute;background:rgba(255,255,255,.95);border-radius:18px;box-shadow:0 5px 20px #122d4533}
-#lt-demo .lt-change{top:12%;left:7%;right:7%;padding:10px 6px 12px}
-#lt-demo .lt-label{font-size:14px;font-weight:650;color:#244454}
-#lt-demo .lt-numbers{display:flex;align-items:center;justify-content:center;gap:12px;font:600 clamp(15px,4.7vw,19px)/1.4 system-ui;color:#62767e;margin-top:4px}
-#lt-demo .lt-numbers>span:first-child{text-decoration:line-through}
-#lt-demo .lt-numbers strong{color:#056552;font-size:inherit}
-#lt-demo .lt-saved{display:flex;align-items:center;justify-content:center;gap:7px;left:4%;right:4%;bottom:5%;padding:10px 5px;font-size:clamp(12px,3.5vw,15px);font-weight:650;color:#075949}
-#lt-demo .lt-saved>span:first-child{background:#0c8469;color:white;border-radius:50%;width:20px;line-height:20px}
-@media(prefers-reduced-motion:no-preference){#lt-demo .lt-saved{animation:lt-rise .4s .45s backwards}}
+#lt-demo .up-demo{width:min(100%,370px);height:390px;background:white;border:0;padding:0;border-radius:22px;box-shadow:0 7px 22px #19465612}
+#lt-demo .up-demo:before{display:none}
+#lt-demo .up-demo .lt-screen{height:100%}
+#lt-demo .up-card{padding:16px 17px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;height:100%;color:#1e444a}
+#lt-demo .up-head{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;color:#15665b}
+#lt-demo .up-head img{width:58px!important;height:58px!important;margin:0!important;padding:4px;background:#e0f6ed;border-radius:50%;box-sizing:border-box}
+#lt-demo .up-head b{font-size:21px;color:#1e414c}
+#lt-demo .up-card label{display:block;margin:0;font-size:13px;font-weight:600;line-height:1.4}
+#lt-demo .up-card select,#lt-demo .up-value{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;height:43px;padding:0 10px;border-radius:11px;border:1px solid #d3e5e7;background-color:#f6fafb;color:#203f4d;font:400 16px/1.3 system-ui;cursor:pointer}
+#lt-demo .up-value{display:flex;align-items:center;cursor:default;border-color:transparent;background:#ecf8f3;color:#0b6351}
+#lt-demo .up-card .up-save{font-size:15px;font-weight:650;line-height:1.3;min-height:45px;background:#11695f;color:white;border-radius:24px;width:100%}
+#lt-demo .lt-step,#lt-demo .lt-note{text-wrap:balance}
+@media(max-width:360px){#lt-demo .up-card{padding:15px 10px}#lt-demo .up-head img{width:46px!important;height:46px!important}#lt-demo .up-head{gap:8px;font-size:13px}}
 #tsunEnterGate .ts-wave-actions{position:absolute;inset:auto 0 max(22px,env(safe-area-inset-bottom));z-index:4;text-align:center;pointer-events:none}
 .ts-wave-actions .home-feedback{margin:0 auto;pointer-events:auto}
 #tsunEnterGate #tsunIntroScene.ts-journey-wave{bottom:max(68px,calc(env(safe-area-inset-bottom) + 46px))}
