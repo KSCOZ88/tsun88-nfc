@@ -1092,6 +1092,8 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!sceneLoad
     tour = data_uri.sub(lambda m: media_url(m[2],suffixes[m[1]]),tour)
     from stable_media import optimize_media
     page = optimize_media(page, replace_once)
+    from review_profile import install_review
+    page = install_review(page, (output / 'lucky88.html').read_text(), replace_once)
     trial = page.replace("tsun-home-feedback.js\"","tsun-home-feedback.js?v=1215live\"").replace("</body>",tour+"</body>")
     controls = ''.join('<script>\n' + Path('scripts', name).read_text(encoding='utf-8') + '\n</script>'
                        for name in ('mobile-floating.js', 'mobile-draft.js'))
