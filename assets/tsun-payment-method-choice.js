@@ -52,7 +52,7 @@
   if(airwallex){airwallex.hidden=true;airwallex.style.display='none';}
   const available=choices.filter(choice=>choice.provider!=='airwallex'||(airwallexBtn&&recover));
   if(!document.getElementById('tsunSpecificPaymentMethodsStyle')){
-   const link=el('link');link.id='tsunSpecificPaymentMethodsStyle';link.rel='stylesheet';link.href='/assets/tsun-payment-method-choice.css?v=4';document.head.append(link);
+   const link=el('link');link.id='tsunSpecificPaymentMethodsStyle';link.rel='stylesheet';link.href='/assets/tsun-payment-method-choice.css?v=5';document.head.append(link);
   }
   const panel=el('div','payment-panel');panel.id='tsunSpecificPaymentMethods';panel.setAttribute('role','group');panel.setAttribute('aria-label','Payment methods');
   const wrap=el('div','payment-code-box');panel.append(wrap);
@@ -420,6 +420,46 @@
     // Selecting a method never starts a payment. The explicit payment button prepares its session.
    });
   }
+  const more=el('button','tsun-method-more');
+  more.type='button';
+  more.setAttribute('aria-controls',buttons.id);
+  wrap.insertBefore(more,warning);
+  let expanded=false,lastLayout='',ordered=[];
+  function arrangeMethods(){
+   const region=document.getElementById('checkoutShippingDestination')?.value||checkoutOrder()?.shippingDestination||'HK';
+   const wallet=os==='ios'?'apple':os==='android'?'google':'';
+   const top=region==='HK'?[wallet,'card','fps','alipayhk']:
+     region==='CN'?['wechat','alipay','card','unionpay']:[wallet,'card','paypal'];
+   const key=top.join('/');
+   if(lastLayout!==key){
+    lastLayout=key;
+    const rank=id=>top.includes(id)?top.indexOf(id):top.length;
+    ordered=[...nodes].sort((a,b)=>rank(a.choice.id)-rank(b.choice.id));
+    for(const {b} of ordered)buttons.append(b);
+   }
+   let extra=false;
+   for(const {choice,b} of ordered){
+    const secondary=choice.id!==selected&&!top.includes(choice.id);
+    b.dataset.additional=secondary?'yes':'no';
+    if(secondary)extra=true;
+    b.hidden=secondary&&!expanded;
+   }
+   more.hidden=!extra;
+   more.setAttribute('aria-expanded',String(expanded));
+   more.textContent=expanded?msg('收起付款方式  −','Show fewer payment methods  −'):msg('其他付款方式  ＋','More payment methods  ＋');
+  }
+  more.addEventListener('click',()=>{
+   expanded=!expanded;
+   arrangeMethods();
+   if(expanded){
+    const first=ordered.find(({b})=>b.dataset.additional==='yes');
+    first?.b.focus({preventScroll:true});
+    first?.b.scrollIntoView({block:'nearest'});
+   }else{
+    more.scrollIntoView({block:'nearest'});
+   }
+  });
+  window.addEventListener('tsun-shipping-updated',arrangeMethods);
   function refresh(){
    const order=checkoutOrder();
    const busy=openingPayment||preparingWallet||stripeBtn.disabled||paypalBtn.disabled||Boolean(airwallexBtn?.disabled);
@@ -563,6 +603,7 @@
    refreshDeliveryHint();
    // Invalid fields are explained on click; never strand the customer behind a disabled payment button.
    continueButton.disabled=Boolean(busy);
+   arrangeMethods();
    nodes.forEach(({choice,b,name,detail})=>{
      name.textContent=zh()?choice.zh:choice.en;detail.textContent=zh()?choice.subZh:choice.subEn;
      b.setAttribute('aria-checked',String(selected===choice.id));

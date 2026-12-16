@@ -11,7 +11,7 @@ module.exports=(()=>{
       titles:{payment_received:'付款成功',order_completed:'資料已收齊，萌寵檔案來啦',in_production:'你的專屬狗牌正在製作中',shipped:'你的狗牌已經寄出！'},
       intros:{
         payment_received:n=>`謝謝你為 ${n} 選擇 8TSUN8！我們已收到你的付款。`,
-        order_completed:n=>`${n} 的訂單資料已經收齊，我們會按照確認的設計安排製作。萌寵檔案也準備好啦，點擊下方連結即可查看。`,
+        order_completed:n=>`${n} 的訂單資料已經收齊，我們會按照確認的設計安排製作。製作約需 1–3 天。你可以透過下方連結查看 NFC 寵物檔案。`,
         in_production:n=>`${n} 的專屬狗牌正在用心製作中。每一份小小的守護，都值得我們認真完成。`,
         shipped:n=>`${n} 的狗牌已經寄出，正向你飛奔而來！願它陪伴寶貝安心探索，也多一個回家的方法。`
       },
@@ -23,7 +23,7 @@ module.exports=(()=>{
       titles:{payment_received:'Payment received',order_completed:'Order details received — your pet profile is ready',in_production:'Your 8TSUN8 pet tag is being made',shipped:'Your 8TSUN8 pet tag has shipped'},
       intros:{
         payment_received:n=>`Thank you for choosing 8TSUN8 for ${n}! Your payment has been received.`,
-        order_completed:n=>`We have received all the details for ${n}'s order and will make the tag according to your confirmed design. Your pet profile is ready to view below.`,
+        order_completed:n=>`We have received all the details for ${n}'s order and will make the tag according to your confirmed design. Production takes about 1–3 days. You can view your pet’s NFC profile below.`,
         in_production:n=>`${n}'s custom pet tag is now being carefully made. Every little detail deserves our attention.`,
         shipped:n=>`${n}'s pet tag is on its way! We hope it helps your best friend explore with confidence and find their way home.`
       },

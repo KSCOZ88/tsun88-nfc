@@ -51,3 +51,7 @@
 .tsun-completion-mail p{margin:0 0 12px}
 .tsun-completion-mail[hidden]{display:none}
 #customerEmail[readonly]{background:#f3f7f8;color:#24495d}
+
+#tsunSpecificPaymentMethods button.tsun-method-option[hidden],#tsunSpecificPaymentMethods .tsun-method-more[hidden]{display:none}
+#tsunSpecificPaymentMethods .tsun-method-more{display:block;width:100%;padding:12px 2px;margin:5px auto 0;min-height:44px;font-size:14px;line-height:1.45;color:#31594b;background:transparent;box-shadow:none;border:0;border-radius:10px;font-weight:650}
+#tsunSpecificPaymentMethods .tsun-method-more:focus-visible{outline:2px solid #31594b}

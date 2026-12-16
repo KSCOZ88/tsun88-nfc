@@ -449,17 +449,11 @@ if preview:
       renderPaymentOrder(currentOrder);
       await document.fonts.ready;
       requestAnimationFrame(()=>{
-        const help=document.getElementById('tsunPaymentHelp').getBoundingClientRect();
-        window.scrollTo({top:scrollY+help.bottom-innerHeight*0.76,behavior:'instant'});
+        const help=document.getElementById('tsunSpecificPaymentMethods').getBoundingClientRect();
+        window.scrollTo({top:scrollY+help.top-78,behavior:'instant'});
       });
     }, {once:true});
     </script>"""
-    checkout_preview = page.replace("</body>", payment_entry + "</body>")
-    (output / "payment-preview.html").write_text(checkout_preview, encoding="utf-8")
-    # Compare the standard same-tab iOS Universal Link on a physical phone.
-    (output / "payment-universal-preview.html").write_text(
-        replace_once(checkout_preview, f' data-app-link="{CHAT_APP_URL}"', ''), encoding="utf-8"
-    )
     (output / "responsive-preview.html").write_text("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <title>8TSUN8 responsive preview</title>
@@ -956,6 +950,12 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.2
     (output / "index.html").write_text(replace_once(trial, '</body>', controls+'</body>'), encoding="utf-8")
     if not preview:
         return
+    checkout_preview = trial.replace("</body>", controls + payment_entry + "</body>")
+    (output / "payment-preview.html").write_text(checkout_preview, encoding="utf-8")
+    # Compare the standard same-tab iOS Universal Link on a physical phone.
+    (output / "payment-universal-preview.html").write_text(
+        replace_once(checkout_preview, f' data-app-link="{CHAT_APP_URL}"', ''), encoding="utf-8"
+    )
     (output / "order-preview.html").write_text(paid_preview(face), encoding="utf-8")
     # The preview uses the same public renderer without fetching a customer or sending a scan.
     sample_scan = """const en = profileParams.get('lang')==='en';
@@ -1016,3 +1016,6 @@ document.querySelector('button').onclick=()=>{en=!en;render()};render();
     (output / "tag-preview.html").write_text(trial.replace("</body>",sample+"</body>"),encoding="utf-8")
 
 install_nfc_tour(page)
+
+from customer_copy import apply as apply_customer_copy
+apply_customer_copy(output, preview)
