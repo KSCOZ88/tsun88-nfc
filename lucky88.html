@@ -98,6 +98,9 @@
   }
   .lost-banner .lb-title{color:var(--danger);font-weight:800;font-size:16px;}
   .lost-banner .lb-sub{color:#a55;font-size:13px;margin-top:4px;}
+  .lost-banner:not(.is-missing){background:#f3f9f8;border:2px solid #dcecea;}
+  .lost-banner:not(.is-missing) .lb-title{color:#214b50;}
+  .lost-banner:not(.is-missing) .lb-sub{color:#49676c;}
   .lb-btn{
     display:block;margin-top:10px;width:100%;
     background:var(--danger);color:#fff;
@@ -167,9 +170,9 @@
   <!-- ================= LOST BANNER ================= -->
   <div class="card">
     <div class="lost-banner">
-      <div class="lb-title" data-copy="lostHeading">🚨 緊急求助：我走失了！</div>
+      <div class="lb-title" data-copy="lostHeading">需要聯絡主人嗎？</div>
       <div class="lb-sub" data-copy="lostHelp">請點下方按鈕聯絡我的主人</div>
-      <a class="lb-btn" href="#emergency" id="lostAction">⚠️ 我找到了 Lucky，點此聯絡主人</a>
+      <a class="lb-btn" href="#emergency" id="lostAction">查看緊急聯絡資料</a>
       <div id="share-scan" hidden>
         <button type="button"></button>
         <span role="status"></span><small></small>
@@ -271,7 +274,7 @@ const slug = window.TsunProfileUrl?.readSlug(new URL(location.href)) ||
 const fieldMap={petName:'pet_name',gender:'gender',neutered:'neutered',breed:'breed',birth:'birth_date',color:'coat_marks',owner1:'owner_name',phone1:'owner_phone',owner2:'backup_owner_name',phone2:'backup_phone',region:'location',message:'owner_message',diet:'diet',personality:'personality',clinic:'clinic',clinicPhone:'clinic_phone'};
 const englishLabels = {
   badge: "📌 NFC pet profile · 8TSUN8",
-  lostHeading: "🚨 I’m lost!",
+  lostHeading: "Need to reach my owner?",
   lostHelp: "Tap below to contact my owner.",
   basic: "Basic information",
   about: "Pet profile",
@@ -300,7 +303,7 @@ const englishLabels = {
 const profileCopy = {
   en: {
     title: name => name + '’s pet profile',
-    found: (name, canCall) => '⚠️ I found ' + name + (canCall ? ' · Call the owner' : ' · View emergency contacts'),
+    found: (name, canCall) => canCall ? 'Call owner' : 'View emergency contacts',
     pet: 'Pet',
     photo: 'Pet photo',
     missing: 'This pet profile could not be found.',
@@ -309,7 +312,7 @@ const profileCopy = {
   },
   'zh-Hant': {
     title: name => name + ' 的寵物檔案',
-    found: (name, canCall) => '⚠️ 我找到了 ' + name + (canCall ? '，致電主人' : '，查看緊急聯絡資料'),
+    found: (name, canCall) => canCall ? '致電主人' : '查看緊急聯絡資料',
     pet: '寵物',
     photo: '寵物照片',
     missing: '找不到這份寵物檔案。',

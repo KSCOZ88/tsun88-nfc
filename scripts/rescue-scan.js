@@ -1,32 +1,46 @@
 window.rescueScan=async function(pet,slug){
   const demo=location.pathname==='/owner-result.html';
-  let report;
-  if(demo){
-    const params=new URLSearchParams(location.search);
-    report=JSON.parse(localStorage.getItem('rescue.lucky')||'null') ||
-      {active:params.get('lost')==='1'};
-  }else{
-    if(!slug)return;
-    try{
-      const res=await fetch('/api/order-email?hub=1',{method:'POST',cache:'no-store',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'missingPublic',slug})});
-      if(!res.ok)return;
-      report=await res.json();
-    }catch{return}
-  }
-  if(!report?.active)return;
-  const en=pet.profile_language==='en',banner=document.querySelector('.lost-banner');
-  const card=banner.closest('.card'),hero=document.querySelector('header.hero');
-  if(!hero)return;
-  const panel=document.createElement('div');
-  panel.style.cssText='max-width:600px;margin:auto;padding:12px;box-sizing:border-box;overflow-wrap:anywhere';
-  hero.before(panel);panel.append(card);
+  const banner=document.querySelector('.lost-banner'),hero=document.querySelector('header.hero');
+  if(!banner||!hero||(!demo&&!slug))return;
   const title=banner.querySelector('.lb-title'),sub=banner.querySelector('.lb-sub');
-  title.style.cssText='font-size:22px;line-height:1.3';
-  title.textContent=en?pet.pet_name+' is missing':pet.pet_name+' 走失了';
-  sub.style.cssText='white-space:pre-line;font-size:15px;color:#773533;margin:8px 0;line-height:1.5';
-  sub.textContent=[report.area,report.seen?.replace('T',' '),report.note ||
-    (en?'Please help me get home.':'請幫我回家。'),demo?(en?'Demo only':'僅供示範'):''].filter(Boolean).join('\n');
-  const call=banner.querySelector('#lostAction');
-  if(call.href.startsWith('tel:'))call.textContent=en?'Call owner':'致電主人';
+  const card=banner.closest('.card'),en=pet.profile_language==='en';
+  const neutralTitle=title.textContent,neutralHelp=sub.textContent;
+  let alertPanel,seq=0;
+  async function refresh(){
+    const request=++seq;
+    // A restored page must not keep a previous missing alert after the pet is found.
+    if(alertPanel){
+      placeholder.replaceWith(card);alertPanel.remove();alertPanel=null;
+      banner.classList.remove('is-missing');
+      title.textContent=neutralTitle;sub.textContent=neutralHelp;
+      title.removeAttribute('style');sub.removeAttribute('style');
+    }
+    let report;
+    try{
+      if(demo){
+        report=JSON.parse(localStorage.getItem('rescue.lucky')||'null') ||
+          {active:new URLSearchParams(location.search).get('lost')==='1'};
+      }else{
+        const res=await fetch('/api/order-email?hub=1',{method:'POST',cache:'no-store',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'missingPublic',slug})});
+        if(!res.ok)return;
+        report=await res.json();
+      }
+    }catch{return}
+    if(request!==seq||report?.active!==true)return;
+    card.before(placeholder);
+    banner.classList.add('is-missing');
+    const panel=alertPanel=document.createElement('div');
+    panel.style.cssText='max-width:600px;margin:auto;padding:12px;box-sizing:border-box;overflow-wrap:anywhere';
+    hero.before(panel);panel.append(card);
+    title.style.cssText='font-size:22px;line-height:1.3';
+    title.textContent=en?pet.pet_name+' is missing':pet.pet_name+' 走失了';
+    sub.style.cssText='white-space:pre-line;font-size:15px;color:#773533;margin:8px 0;line-height:1.5';
+    sub.textContent=[report.area,report.seen?.replace('T',' '),report.note ||
+      (en?'Please help me get home.':'請幫我回家。'),demo?(en?'Demo only':'僅供示範'):''].filter(Boolean).join('\n');
+  }
+  const placeholder=document.createComment('contact card');
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh()});
+  if(demo)window.addEventListener('storage',event=>{if(event.key==='rescue.lucky')refresh()});
+  await refresh();
 };

@@ -46,7 +46,9 @@ STYLE = """<style>
 BEHAVIOR = """<script>
 (()=>{
  const button=document.getElementById('tsOwnerButton'), panel=document.getElementById('tsOwnerPanel');
- const tools=button.parentElement,gate=document.getElementById('tsunEnterGate');
+ const gate=document.getElementById('tsunEnterGate');
+ if(!gate||!button||!panel)return;
+ const tools=button.parentElement;
  function show(open){
   panel.hidden=!open;
   button.setAttribute('aria-expanded',String(open));

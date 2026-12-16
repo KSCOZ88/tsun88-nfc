@@ -44,7 +44,9 @@ function setup(options={}) {
       requests.push({url,config,body});
       return options.fetch?options.fetch(body,requests):response({available:true,delivered:true});
     }};
-  vm.createContext(context);vm.runInContext(source,context);
+  vm.createContext(context);
+  if(options.prepare) options.prepare(context);
+  vm.runInContext(source,context);
   window.startProfileScan(slug,options.language||'en');
   return {context,panel,button,status,requests,geo,storage,events,
     saved:()=>JSON.parse(storage.get('tsun.profile.scan.'+slug)),
@@ -343,4 +345,49 @@ test('the primary retry remains synchronous, shows instructions on failure and h
   assert.equal(app.panel.dataset.locationState,'sent');
   assert.equal(help.hidden,true);
   assert.equal(app.locationRequests().length,1);
+});
+
+test('viewing a saved profile suppresses an automatic scan only in the intended tab',async()=>{
+  const helper=fs.readFileSync(require.resolve('../assets/tsun-profile-url.js'),'utf8');
+  const origin='https://www.8tsun8.com';
+  const canonical=origin+'/p/lucky-'+slug+'?base=green1';
+  const handoffs=new Map(), timers=[];
+  const localStorage={
+    getItem:k=>handoffs.get(k)||null, setItem:(k,v)=>handoffs.set(k,v), removeItem:k=>handoffs.delete(k)
+  };
+  const parent={URL, location:new URL(origin+'/owner.html'),localStorage,
+    crypto:{randomUUID:()=>visitId},setTimeout:fn=>timers.push(fn)};
+  vm.runInNewContext(helper,parent);
+  const handlers={};
+  const link={href:canonical,addEventListener:(name,handler)=>{handlers[name]=handler}};
+  parent.TsunProfileUrl.bindOwnerView(link);
+  assert.equal(link.href,canonical);
+  handlers.click({currentTarget:link,button:0});
+  const clicked=link.href;
+  assert.match(clicked,/#owner-view-/);
+  timers.shift()();
+  assert.equal(link.href,canonical);
+  const history={state:null,replaceState(newState,_,href){this.state=newState;this.url=href}};
+  function view(href,type='navigate'){
+    return setup({prepare(ctx){
+      ctx.URL=URL;ctx.history=history;
+      ctx.location=new URL(href);ctx.localStorage=localStorage;
+      ctx.window.performance={getEntriesByType:()=>[{type}]};
+      vm.runInContext(helper,ctx);
+      ctx.window.TsunProfileUrl=ctx.TsunProfileUrl;
+    }});
+  }
+  const owner=view(clicked);
+  assert.equal(owner.requests.length,0);
+  assert.equal(owner.events.online,undefined);
+  assert.equal(handoffs.size,0);
+  assert.equal(history.url,canonical);
+  assert.equal(view(canonical,'reload').requests.length,0);
+  assert.equal(view(canonical).requests[0].body.kind,'open');
+  assert.equal(view(clicked).requests[0].body.kind,'open');
+  owner.button.onclick();
+  owner.geo[0].success(allowedPosition());
+  await tick();
+  assert.deepEqual(owner.requests.map(r=>r.body.kind),['open','location']);
+  assert.equal(owner.panel.dataset.locationState,'sent');
 });

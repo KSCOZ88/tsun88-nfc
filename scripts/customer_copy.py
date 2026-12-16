@@ -59,6 +59,8 @@ def apply(output, preview):
         text = path.read_text()
         for old, new in copy.items():
             text = text.replace(old, new)
+        if path.name == 'audio-credits.html':
+            text = text.replace('中華田園犬', '唐狗').replace('Chinese Village Dog', 'Mixed breed')
         if path.name == 'terms.html':
             text = re.sub('The displayed offer needs no code[^<]+', 'Multiple tags are priced by quantity. Review the total before paying. Later price changes do not affect paid orders.', text)
             text = re.sub('目前優惠無需優惠碼[^<]+', '購買多枚狗牌按數量計算。請於付款前核對總額。已付款訂單不受日後價格變動影響。', text)

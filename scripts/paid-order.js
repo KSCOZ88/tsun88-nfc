@@ -82,6 +82,7 @@ function renderPaidReceipt(root,mode,order,copy){
       'Payment received. We’ll make your tag as designed and email you a link to the NFC profile.');
     set('view','查看 NFC 檔案','View NFC profile');
     find('view').href=order.cloudProfile.publicUrl;
+    globalThis.TsunProfileUrl?.bindOwnerView?.(find('view'));
     set('edit','修改寵物資料','Edit pet details');
     set('copy','複製連結','Copy link');
     set('another','為另一隻毛孩訂製','Customise a tag for another pet');

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const endpoint = '/api/order-email?profileScan=1';
+  // Consume the owner handoff immediately, even for a background tab.
+  const ownerPreview = window.TsunProfileUrl?.ownerViewSlug?.();
   const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
 
   window.startProfileScan = function startProfileScan(slug, language) {
@@ -54,7 +56,7 @@
       permissionHelp.setAttribute('style','margin:8px 0 0;font-size:14px;line-height:1.5;text-align:left;white-space:pre-line;overflow-wrap:anywhere');
       panel.append(permissionHelp);
     }
-    show('idle',label('If your browser asks for location access, choose Allow. Your location will then be emailed to the owner.','如瀏覽器詢問定位權限，請選擇「允許」。成功定位後，位置會以電郵傳送給主人。'));
+    show('idle',label('Sharing emails the owner your phone’s location, time and estimated accuracy. If your browser asks, choose Allow to share.','分享後，主人會收到電郵，列明手機當時的位置、時間及估計誤差。如需授權，請點「允許」。'));
     samples.querySelector('summary').textContent=label('Preview the owner’s emails','查看主人收到的郵件樣式');
     const key='tsun.profile.scan.'+slug;
     let visit;
@@ -119,7 +121,9 @@
       }).catch(()=>{opening=null;return {available:false};});
       return opening;
     };
-    open(); window.addEventListener('online',open);
+    if (ownerPreview !== slug) {
+      open(); window.addEventListener('online',open);
+    }
     // Keep an allowed location in memory only. A network retry must send the same
     // position and visit ID: the server records one location email per visit.
     let pendingPosition=null, busy=false;

@@ -36,7 +36,7 @@ async function run(fn){
 }
 async function refresh(slug){
  state=await request('read',slug?{slug}:{});
- draft=orderDraft=null;newEmail='';render()
+ draft=null;if(!slug)orderDraft=null;newEmail='';render()
 }
 function login(){
  $('nav').innerHTML='';$('#ref').textContent='';
@@ -86,7 +86,7 @@ function render(){
  }
  if(state.links.length>1){
   ui.insertAdjacentHTML('beforeend',select(state,'slug',t('選擇狗牌','Choose tag'),state.links.map((x,i)=>[x.slug,(i+1)+' · '+escapeHtml(x.name)])));
-  $('[name=slug]').onchange=e=>run(()=>refresh(e.target.value));
+  $('[name=slug]').onchange=e=>chooseTag(e.target);
  }
  edit();
 }
@@ -101,6 +101,17 @@ function syncDraft(){
  for(const k in values)values[k]=values[k].trim();
  if(form.id==='owner')draft={...draft,...values};
  if(form.id==='shop')orderDraft={...orderDraft,...values,stage:Number(values.stage)};
+}
+function chooseTag(select){
+ const next=select.value;
+ // Stay on the current tag until its replacement is actually loaded.
+ select.value=state.slug;
+ if(busy||photoBusy||next===state.slug)return;
+ syncDraft();
+ const changed=draft.photo_data!==photo() || draft.email!==state.email ||
+  fields.some(key=>String(draft[key]??'').trim()!==String(state.pet[key]??'').trim());
+ if(changed&&!window.confirm(t('此狗牌的修改尚未儲存。要放棄修改並切換狗牌嗎？','This tag has unsaved changes. Discard them and switch tags?')))return;
+ return run(()=>refresh(next));
 }
 function switchTab(i){
  if(photoBusy||busy)return;
@@ -152,6 +163,7 @@ function edit(){
  <small>${t('僅供主人接收通知，拾獲者看不到。更改後須驗證新地址。登入仍使用下單電郵。','Hidden from finders. Verify a new address before saving. Your original order email remains your login.')}</small><div id="challenge"></div></section>
  <div class="bar"><a class="button" target="_blank" rel="noopener noreferrer" href="${escapeHtml(state.links.find(x=>x.slug===state.slug).url)}" id="scan">${t('查看已存檔案','View saved profile')}</a><button class="primary" id="save">${t('儲存修改','Save changes')}</button></div></form>`);
  const form=$('#owner');
+ window.TsunProfileUrl?.bindOwnerView?.($('#scan'));
  window.TsunBirthDate?.attach(form.elements.birth_date);
  if(newEmail)$('#challenge').innerHTML=otp();
  form.elements.email.oninput=()=>{newEmail='';$('#challenge').innerHTML=''};
@@ -200,7 +212,7 @@ function parcelTime(o,i){
 }
 function progress(o){
  const trackingUrl=o.stage>=4?ParcelView.tracking(o.carrier,o.number,en):'';
- const notice={sent:t('發貨電郵已寄出','Shipping email sent'),sending:t('正在寄送，請稍後核對','Sending, check again shortly'),failed:t('進度已儲存，電郵未能寄出。請在更新頁重試。','Progress saved. Email failed. Retry under Update.')};
+ const notice={sent:t('發貨電郵已寄出','Shipping email sent'),sending:t('正在寄送，請於 5 分鐘後重新整理核對。','Sending. Refresh in 5 minutes to check.'),unconfirmed:t('發貨電郵寄送結果未確認。請在「更新進度」核對。','Email delivery unconfirmed. Open Update to check.'),failed:t('進度已儲存，電郵未能寄出。請在更新頁重試。','Progress saved. Email failed. Retry under Update.')};
  const date=o.time?new Date(o.time).toLocaleString(en?'en-GB':'zh-HK',{timeZone:'Asia/Hong_Kong',dateStyle:'medium',timeStyle:'short'}):'';
  ui.insertAdjacentHTML('beforeend',`<section><div class="row"><b>${t('訂單進度','Order progress')}</b><span class="over">${o.stage+1} / 6</span></div>
  <ol>${steps().map((v,i)=>'<li class="'+(i<o.stage?'done':i===o.stage?'current':'')+'"><i>'+(i<o.stage?'✓':i+1)+'</i><div>'+v+parcelTime(o,i)+(i===o.stage?'<small>'+hints()[i]+'</small>':'')+'</div></li>').join('')}</ol>
@@ -216,6 +228,7 @@ function progress(o){
 }
 function merchant(o){
  orderDraft??={...o};const d=orderDraft;
+ const recovery=o.notice==='unconfirmed'&&o.noticeAttempt;
  ui.insertAdjacentHTML('beforeend',`<form id="shop" autocomplete="off"><section><div class="row"><b>${escapeHtml(state.links.map(x=>x.name).join(' · '))}</b><small>${steps()[o.stage]}</small></div>
  ${select(d,'stage',t('訂單狀態','Order status'),steps().map((s,i)=>[i,s]))}
  <div id="shipping">
@@ -224,6 +237,11 @@ function merchant(o){
 <datalist id="parcelCarriers"><option>SF Express</option><option>Hongkong Post</option><option>DHL</option><option>UPS</option><option>FedEx</option></datalist>
  <small id="carrierTip"></small>
  <p id="noticeTip" class="note"></p>
+ ${recovery?`<div id="noticeRecovery" hidden>
+  <p class="note" role="status">${t('發貨電郵寄送結果未確認。請先在「已寄出」郵件核對此訂單及運單號碼，以免重複寄送。','Delivery unconfirmed. Check Sent mail for this order and tracking number to avoid sending twice.')}</p>
+  <button type="button" class="full" id="noticeVerified">${t('已確認寄出，只更新紀錄','Already sent · Update record only')}</button>
+  ${o.stage===4?'<button type="button" class="full" id="noticeResend">'+t('確認未寄出，重新寄送','Not sent · Resend email')+'</button>':''}
+ </div>`:''}
 </div>
  <p class="note">${t('儲存後可切換至「訂單進度」，查看顧客畫面。送達狀態由商家手動確認。','Save to update My order. Delivery is confirmed manually by the merchant.')}</p>
  <button class="primary full">${t('儲存並查看顧客畫面','Save and view as customer')}</button></section></form>`);
@@ -233,9 +251,27 @@ function merchant(o){
   f.carrier.required=f.number.required=visible;
   $('#carrierTip').textContent=visible&&f.carrier.value&&!ParcelView.tracking(f.carrier.value,'1',en)?t('此速遞公司暫不支援直達連結，顧客仍可複製運單號碼。','This carrier has no direct link. Customers can copy the tracking number.'):'';
   const same=o.carrier===f.carrier.value.trim()&&o.number===f.number.value.trim();
-  $('#noticeTip').textContent=+f.stage.value!==4?'':same&&o.notice==='sent'?t('此運單已發送通知，不會重複寄送。','Already notified for this shipment. No duplicate email.'):same&&o.notice==='failed'?t('上次發送失敗，儲存以重新寄送。','Email failed. Save to retry.'):same&&o.notice==='sending'?t('正在寄送，請稍後核對。','Sending. Check again shortly.'):t('儲存「已寄出」後，系統會按下單語言寄出發貨電郵。請先核對運單資料。','Saving Shipped emails the customer in their order language. Check the tracking details first.');
+  const showRecovery=recovery&&same&&+f.stage.value===o.stage;
+  if(recovery)$('#noticeRecovery').hidden=!showRecovery;
+  $('#noticeTip').hidden=!!showRecovery;
+  $('#noticeTip').textContent=+f.stage.value!==4?'':same&&o.notice==='sent'?t('此運單已發送通知，不會重複寄送。','Already notified for this shipment. No duplicate email.'):same&&o.notice==='failed'?t('上次發送失敗，儲存以重新寄送。','Email failed. Save to retry.'):same&&o.notice==='sending'?t('正在寄送，請於 5 分鐘後重新整理核對。','Sending. Refresh in 5 minutes to check.'):t('儲存「已寄出」後，系統會按下單語言寄出發貨電郵。請先核對運單資料。','Saving Shipped emails the customer in their order language. Check the tracking details first.');
  }
  toggle();f.stage.onchange=f.carrier.oninput=f.number.oninput=toggle;
+ if(recovery){
+  const resolveNotice=action=>{
+   const question=action==='resend'
+    ?t('已核對「已寄出」郵件，確定要向顧客重寄發貨電郵嗎？','Have you checked Sent mail and confirmed the customer needs another email?')
+    :t('已確認電郵寄出嗎？只會更新紀錄。','Confirm the email was sent? This only updates the record.');
+   if(!confirm(question))return;
+   const data={stage:o.stage,carrier:o.carrier,number:o.number};
+   run(async()=>{
+    state=await request('ship',{data,retry:{action,attempt:o.noticeAttempt}});
+    orderDraft=null;tab=1;render();scrollTo(0,0);
+   });
+  };
+  $('#noticeVerified').onclick=()=>resolveNotice('verified');
+  if($('#noticeResend'))$('#noticeResend').onclick=()=>resolveNotice('resend');
+ }
  $('#shop').onsubmit=e=>{
   e.preventDefault();syncDraft();
   if(orderDraft.stage>=4&&(!orderDraft.carrier||!orderDraft.number))return toast(t('請填寫物流資料','Enter shipping details'));
