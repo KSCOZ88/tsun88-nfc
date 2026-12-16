@@ -20,7 +20,6 @@ LINKS = ''.join(
 MENU = f'''<div class="ts-owner-tools" translate="no">
 <button type="button" id="tsOwnerButton" aria-controls="tsOwnerPanel" aria-expanded="false" aria-label="My orders and NFC profiles">{icon(PERSON)}</button>
 <div id="tsOwnerPanel" hidden>{LINKS}</div></div>'''
-FOOT = f'''<details class="ts-owner-foot"><summary><h2>{bilingual("My Orders &amp; NFC Profiles", "我的訂單與 NFC 檔案")}</h2></summary>{LINKS}</details>'''
 
 STYLE = """<style>
 .ts-owner-tools{position:relative;flex:none}
@@ -33,16 +32,13 @@ STYLE = """<style>
 .ts-journey-header #tsunIntroSound[aria-pressed=true],#tsOwnerButton[aria-expanded=true]{background:#def2f9;border-color:#cde8f1;color:#1d5368}
 #tsOwnerPanel[hidden]{display:none}
 #tsOwnerPanel{position:absolute;top:calc(100% + 9px);right:0;box-sizing:border-box;width:min(254px,calc(100vw - 24px));padding:5px 14px;background:#fff;border:1px solid #d9e7ea;border-radius:18px;box-shadow:0 10px 28px #24475424;max-height:calc(100dvh - 94px);overflow:auto}
-.ts-owner-tools .ts-owner-link,.ts-owner-foot .ts-owner-link{display:flex;align-items:center;gap:11px;color:#244958;text-decoration:none;font:600 15px/1.4 system-ui,sans-serif;letter-spacing:0;min-height:52px;text-align:left;padding:6px 2px}
+.ts-owner-tools .ts-owner-link{display:flex;align-items:center;gap:11px;color:#244958;text-decoration:none;font:600 15px/1.4 system-ui,sans-serif;letter-spacing:0;min-height:52px;text-align:left;padding:6px 2px}
 .ts-owner-link svg{flex:none;color:#236d63;width:20px;height:20px}
 .ts-owner-link svg:last-child{margin-left:auto;color:#69848b;width:16px}
 #tsOwnerPanel a+a{border-top:1px solid #e2edee}
-.ts-owner-foot .ts-owner-link{font-size:14px;min-height:44px;padding:6px 0;font-weight:500}
-.ts-owner-foot .ts-owner-link:last-child{margin-bottom:9px}
 .ts-owner-link:hover{color:#0e7362}
 .ts-owner-tools :is(a,button):focus-visible,.ts-journey-header #tsunIntroSound:focus-visible{outline:2px solid #357785;outline-offset:1px}
-@media(min-width:761px){.ts-help-grid:has(.ts-owner-foot){grid-template-columns:1.4fr 1fr 1fr 1fr;gap:clamp(14px,2.5vw,38px)}}
-@media(min-width:761px) and (max-width:990px){.ts-help-grid:has(.ts-owner-foot){grid-template-columns:1fr 1fr}.ts-journey-header .ts-journey-steps{display:none}}
+@media(min-width:761px) and (max-width:990px){.ts-journey-header .ts-journey-steps{display:none}}
 @media(max-width:760px){.ts-journey-header .ts-header-tools{gap:5px}}
 @media(max-width:369px){.ts-journey-header{padding-inline:8px}.ts-journey-header .ts-header-tools{gap:3px}.ts-journey-header .ts-intro-wordmark{gap:3px;font-size:11px;letter-spacing:.06em}.ts-journey-header .ts-intro-paw{width:22px;height:22px}.ts-journey-header .ts-language-switch button{min-width:34px;padding-inline:4px}}
 </style>"""
@@ -83,9 +79,6 @@ def navigation(page):
     sound = page.index('<button id="tsunIntroSound"')
     insert = page.index('</button>', sound) + len('</button>')
     page = page[:insert] + MENU + page[insert:]
-    grid = '<div class="ts-help-grid" translate="no">'
-    insert = page.index(grid, page.index('<footer class="ts-home-help">')) + len(grid)
-    page = page[:insert] + FOOT + page[insert:]
     return page.replace('</head>', STYLE+'</head>',1).replace('</body>', BEHAVIOR+'</body>',1)
 
 CALENDAR_STYLE = """<style>
