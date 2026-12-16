@@ -852,29 +852,86 @@ const nfcMark='<svg aria-hidden="true" viewBox="0 0 36 36"><path stroke="white" 
 const nfcAlert='<button type="button" class="tour-toast nfc-alert" data-jump="2">'+nfcMark+
  '<span><b>'+bi('偵測到 NFC 標籤','NFC Tag Detected')+'</b>'+bi('打開「8tsun8.com」連結','Open “8tsun8.com” link')+'</span>'+
  '<span class="nfc-time">'+bi('現在','now')+'</span></button>';
-const updateDemo={saved:false,values:[0,0,0]};
+const updateDemo={saved:false,values:{},open:-1,photo:''};
 function showEditor(body,en){
+ const {saved,values:v}=updateDemo;
  const tr=(zh,eng)=>en?eng:zh;
- const options=[
-  [tr('毛色與特徵','Coat & markings'),tr('紅棕色','Red-brown'),tr('紅棕色，胸前有白毛','Red-brown, white chest'),tr('左耳有黑點','Black spot on left ear')],
-  [tr('飲食與健康提醒','Diet & health notes'),tr('對雞肉過敏','Allergic to chicken'),tr('請勿餵食','Please do not feed'),tr('每天需要服藥','Needs daily medication')],
-  [tr('給拾獲者的話','Message for the finder'),tr('我有點膽小，請慢慢靠近。','I’m shy. Approach slowly.'),tr('請陪我等主人來接我。','Please stay with me.'),tr('請先給我一點水。','Please offer me water.')]
+ const lang=saved&&v.lang?v.lang==='en':en;
+ const t=(zh,eng)=>lang?eng:zh;
+ const groups=[
+ [t('寵物資料','Pet details'),[
+ ['photo',t('寵物照片','Pet photo')],
+ ['breed',t('品種','Breed'),t('中華田園犬','Chinese village dog')],
+ ['sex',t('性別','Sex'),'male',{male:t('男孩','Male'),female:t('女孩','Female')}],
+ ['birth',t('出生日期','Date of birth'),'2023-11-14','date'],
+ ['coat',t('毛色與特徵','Coat & markings'),t('紅棕色','Red-brown')]]],
+ [t('聯絡方式','Contacts'),[
+ ['owner',t('主人稱呼','Owner name'),'Simon'],
+ ['phone',t('主人電話','Owner phone'),'12345678','tel'],
+ ['backup',t('備用聯絡人','Backup contact'),'Alex'],
+ ['backupPhone',t('備用電話','Backup phone'),'12345679','tel'],
+ ['area',t('常在地區','Usual area'),t('九龍','Kowloon')]]],
+ [t('健康與生活','Health & care'),[
+ ['fixed',t('絕育情況','Neuter status'),'yes',{yes:t('已絕育','Neutered'),no:t('未絕育','Not neutered')}],
+ ['diet',t('飲食、過敏與健康提醒','Diet, allergies & health'),t('對雞肉過敏','Allergic to chicken')],
+ ['traits',t('性格及相處提示','Temperament & handling'),t('慢熱，請輕聲說話。','Shy. Please speak softly.')],
+ ['vet',t('獸醫診所','Vet clinic'),t('示範動物診所','Demo Vet Clinic')],
+ ['vetPhone',t('診所電話','Clinic phone'),'12345670','tel']]],
+ [t('留言與設定','Message & settings'),[
+ ['message',t('給拾獲者的話','Message for the finder'),t('請陪我等主人來接我。','Please stay with me.')],
+ ['lang',t('掃描時顯示的語言','Language when scanned'),'',{'':tr('跟隨目前語言','Use current language'),'zh':'繁體中文',en:'English'}]]]
  ];
- const saved=updateDemo.saved;
- const heading=saved?tr('掃描後看到的檔案','What the finder sees'):tr('編輯 NFC 寵物檔案','Edit NFC pet profile');
- const fields=options.map(([label,...values],k)=>{
-  const current=updateDemo.values[k];
-  const value=saved?'<div class="up-value">'+values[current]+'</div>':'<select aria-label="'+label+'">'+values.map((v,j)=>'<option '+(j===current?'selected':'')+'>'+v+'</option>').join('')+'</select>';
-  return '<label>'+label+value+'</label>';
- }).join('');
- body.innerHTML='<div class="up-card"><div class="up-head">'+dog+'<div><b>Lucky</b><div>'+heading+'</div></div></div>'+fields+
- '<button type="button" class="up-save">'+(saved?tr('再次編輯','Edit again'):tr('儲存並預覽掃描結果','Save & preview profile'))+'</button></div>';
  const stop=()=>{paused=true;clearTimeout(timer);pause.textContent='▶';pause.setAttribute('aria-label','播放 Play')};
- body.querySelectorAll('select').forEach((select,k)=>{
-  select.onpointerdown=select.onfocus=stop;
-  select.onchange=()=>{stop();updateDemo.values[k]=select.selectedIndex};
+ body.innerHTML='<div class="up-card"><div class="up-head">'+dog+'<div><b>Lucky</b><div>'+(saved?t('掃描後看到的檔案','What the finder sees'):tr('編輯 NFC 寵物檔案','Edit NFC pet profile'))+'</div></div></div><div class="up-list"></div><button type="button" class="up-save">'+(saved?tr('再次編輯','Edit again'):tr('儲存並預覽掃描結果','Save & preview profile'))+'</button></div>';
+ const list=body.querySelector('.up-list'),pic=body.querySelector('.up-head img'),original=pic.src;
+ pic.src=updateDemo.photo||original;
+ body.onpointerdown=body.onfocusin=stop;
+ const add=(parent,tag,str='')=>{const el=document.createElement(tag);el.textContent=str;parent.append(el);return el};
+ groups.forEach(([name,items],idx)=>{
+  const section=add(list,saved?'section':'details');
+  if(!saved){
+   const summary=add(section,'summary',name);
+   add(summary,'span',String(items.length));
+   section.open=updateDemo.open===idx;
+   summary.onclick=e=>{
+    e.preventDefault();stop();
+    const opening=!section.open;
+    list.querySelectorAll('details').forEach(d=>d.open=false);
+    section.open=opening;updateDemo.open=opening?idx:-1;
+    list.scrollTop=opening?section.offsetTop:0;
+   };
+  }else add(section,'strong',name);
+  for(const [key,title,initial,kind] of items){
+   const val=v[key]??initial,select=typeof kind==='object';
+   if(saved){
+    if(key==='lang'||key==='photo'||!val.trim())continue;
+    const row=add(section,'div',title);
+    add(row,'div',select?kind[val]:val).className='up-value';
+    continue;
+   }
+   if(key==='photo'){
+    const label=add(section,'label',tr('更換照片（僅供預覽）','Change photo (local preview)'));
+    label.className='up-photo';const file=add(label,'input');file.type='file';file.accept='image/*';
+    file.onchange=()=>{
+     const f=file.files[0];if(!f)return;
+     const url=URL.createObjectURL(f),test=new Image();
+     test.onload=()=>{if(updateDemo.photo)URL.revokeObjectURL(updateDemo.photo);updateDemo.photo=url;body.querySelector('.up-head img').src=url};
+     test.onerror=()=>{URL.revokeObjectURL(url);file.value='';label.firstChild.textContent=tr('請另選一張照片','Please choose another photo')};
+     test.src=url;
+    };
+    continue;
+   }
+   const label=add(section,'label',title);
+   const input=add(label,select?'select':'input');input.autocomplete='off';
+   if(select){
+    if(key!=='lang')input.add(new Option('—',''));
+    for(const [id,txt] of Object.entries(kind))input.add(new Option(txt,id));
+   }else{input.type=kind||'text';input.maxLength=500}
+   input.value=val;input.oninput=input.onchange=()=>{v[key]=input.value};
+  }
+  if(saved&&section.childElementCount===1)section.remove();
  });
- body.querySelector('.up-save').onclick=()=>{stop();updateDemo.saved=!saved;draw(6)};
+ body.querySelector('.up-save').onclick=()=>{stop();updateDemo.saved=!saved;updateDemo.open=-1;draw(6)};
 }
 const steps=[
 [scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。','Hold the top of your phone near the tag.')],
@@ -883,7 +940,7 @@ const steps=[
 ['',bi('主人收到第一封電郵','Your first email'),bi('有人開啟了檔案，這封電郵未附位置。','The profile has been opened. No location is included.')],
 ['',bi('拾獲者選擇分享位置','The finder chooses to share'),bi('只有在對方同意後，才會分享手機的大概位置。','Sharing the phone’s approximate location requires permission.')],
 ['',bi('主人收到第二封電郵','Your second email'),bi('內附地圖連結、定位時間與估計誤差。','Includes a map link, the time and estimated accuracy.')],
-['',bi('NFC 檔案免費無限次更新','Unlimited free NFC profile updates'),bi('試試修改 Lucky 的資料，再預覽掃描結果。','Edit Lucky’s details and preview what a finder sees.')]];
+['',bi('免費無限次更新 NFC 檔案','Unlimited free NFC profile updates'),bi('隨時修改資料，無需更換狗牌。','Edit anytime. No new tag needed.')]];
 function present(n){
  const el=q('.lt-phone'),en=document.documentElement.lang.startsWith('en');
  el.className='lt-phone '+(n<2?'tour-shot':n===6?'up-demo':'');
@@ -944,12 +1001,12 @@ function scheduleTour(){
 const swipePanel=q('.lt-show');
 function openUpdates(){
  paused=true;draw(6);
- swipePanel.scrollIntoView({block:'center',behavior:motionOK()?'smooth':'instant'});
+ swipePanel.scrollIntoView({block:innerHeight<710?'start':'center',behavior:motionOK()?'smooth':'instant'});
 }
 function motionOK(){return !matchMedia('(prefers-reduced-motion: reduce)').matches}
 q('.ts-home-tag-price .tag-includes')?.addEventListener('click',openUpdates);
 if(tsunHomeEntry.searchParams.get('show')==='updates')window.addEventListener('load',()=>requestAnimationFrame(openUpdates),{once:true});
-swipePanel.style.touchAction='pan-y pinch-zoom';
+swipePanel.style.scrollMarginTop='76px';swipePanel.style.touchAction='pan-y pinch-zoom';
 let tourStart=null;
 swipePanel.addEventListener('touchstart',e=>{
  if(e.touches.length!==1){tourStart=null;scheduleTour();return}
@@ -1103,9 +1160,23 @@ source=replace_once(source,'</head>',"""<style>
 #lt-demo .up-head{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;color:#15665b}
 #lt-demo .up-head img{width:58px!important;height:58px!important;margin:0!important;padding:4px;background:#e0f6ed;border-radius:50%;box-sizing:border-box}
 #lt-demo .up-head b{font-size:21px;color:#1e414c}
-#lt-demo .up-card label{display:block;margin:0;font-size:13px;font-weight:600;line-height:1.4}
-#lt-demo .up-card select,#lt-demo .up-value{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;height:43px;padding:0 10px;border-radius:11px;border:1px solid #d3e5e7;background-color:#f6fafb;color:#203f4d;font:400 16px/1.3 system-ui;cursor:pointer}
-#lt-demo .up-value{display:flex;align-items:center;cursor:default;border-color:transparent;background:#ecf8f3;color:#0b6351}
+#lt-demo .up-card{gap:12px}
+#lt-demo .up-head img{object-fit:cover}
+#lt-demo .up-list{position:relative;overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;padding:1px}
+#lt-demo .up-list details,#lt-demo .up-list section{background:#f2f9f8;border:1px solid #dcedeb;border-radius:14px;padding:0 12px;margin:0 0 7px;text-align:left}
+#lt-demo .up-list summary{display:flex;align-items:center;cursor:pointer;min-height:51px;font-size:15px;font-weight:650;color:#1d4651;gap:6px;list-style:none}
+#lt-demo .up-list summary::-webkit-details-marker{display:none}
+#lt-demo .up-list summary span{margin-left:auto;color:#177465;font-size:13px;background:#def1ec;padding:1px 7px;border-radius:12px}
+#lt-demo .up-list summary:after{content:'+';font-size:20px;color:#19695e}
+#lt-demo .up-list details[open] summary:after{content:'−'}
+#lt-demo .up-list label,#lt-demo .up-list section>div{display:block;margin:0 0 12px;font-size:13px;font-weight:600;line-height:1.4}
+#lt-demo .up-list select,#lt-demo .up-list input,#lt-demo .up-value{display:block;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 0;height:43px;padding:0 9px;border-radius:10px;border:1px solid #d3e5e7;background:white;color:#203f4d;font:400 16px/1.3 system-ui}
+#lt-demo .up-list .up-photo{position:relative;display:block;background:white;border:1px solid #d3e5e7;color:#11695f;text-align:center;padding:12px 4px;border-radius:10px;font-size:14px;cursor:pointer}
+#lt-demo .up-list .up-photo:focus-within{outline:2px solid #11695f}
+#lt-demo .up-list input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
+#lt-demo .up-list section strong{margin:10px 0;color:#15665b;font-size:16px}
+#lt-demo .up-value{height:auto;padding:8px;overflow-wrap:anywhere}
+#lt-demo .up-card .up-save{flex:none}
 #lt-demo .up-card .up-save{font-size:15px;font-weight:650;line-height:1.3;min-height:45px;background:#11695f;color:white;border-radius:24px;width:100%}
 #lt-demo .lt-step,#lt-demo .lt-note{text-wrap:balance}
 @media(max-width:360px){#lt-demo .up-card{padding:15px 10px}#lt-demo .up-head img{width:46px!important;height:46px!important}#lt-demo .up-head{gap:8px;font-size:13px}}
