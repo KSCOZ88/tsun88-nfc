@@ -1,5 +1,7 @@
 'use strict';
 
+// Merchant confirmed all earlier online payments were tests. Reporting only.
+const onlineStart = '2026-12-16T10:50:24+08:00';
 const saleSources = new Set(['all', 'online', 'merchant']);
 const salePeriods = new Set(['7', '30', '90', 'all']);
 
@@ -41,6 +43,10 @@ async function salesSummary(sql, options) {
     where (${source} = 'all' or source = ${source})
       and (${days}::integer is null or created_at >=
         ((now() at time zone 'Asia/Hong_Kong')::date - (${days}::integer - 1))::timestamp at time zone 'Asia/Hong_Kong')
+      and (source = 'merchant' or (created_at >= ${onlineStart}::timestamptz
+        and merchant_order_id not like 'TEST-%'))
+      and not exists (select 1 from public.tsun_merchant_order_labels l
+        where l.merchant_order_id = sources.merchant_order_id and l.label = 'test')
   ), tags as (
     select case i.value->>'baseVariant'
       when 'green-blue' then 'green1' when 'orange-blue' then 'orange1'
@@ -74,4 +80,4 @@ async function salesSummary(sql, options) {
   return summary;
 }
 
-module.exports = {saleOptions, salesItems, salesSummary};
+module.exports = {onlineStart, saleOptions, salesItems, salesSummary};

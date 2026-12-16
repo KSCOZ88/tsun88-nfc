@@ -15,7 +15,7 @@
    const t=(zh,en)=>lang?en:zh;
    const ticket=++serial;
    const row=el('div','sr-head'),intro=el('div');
-   intro.append(el('span','sr-label',demo?t('示範數據 · 非真實訂單','SAMPLE DATA · NOT LIVE'):'8TSUN8   /   ONLINE'),el('h2','',t('網店轉化分析','Store performance')));
+   intro.append(el('span','sr-label',demo?t('預覽 · 尚未接入實時數據','PREVIEW · NO LIVE DATA'):'8TSUN8   /   ONLINE'),el('h2','',t('網店轉化分析','Store performance')));
    const filter=el('select');filter.setAttribute('aria-label',t('分析時段','Reporting period'));
    for(const [k,z,e] of [['1','今日','Today'],['7','近 7 天','Last 7 days'],['30','近 30 天','Last 30 days'],['month','本月','This month'],['90','近 90 天','Last 90 days']])filter.add(new Option(t(z,e),k,false,k===period));
    filter.onchange=()=>{period=filter.value;update()};
@@ -64,7 +64,7 @@
    s.forEach((count,i)=>{
     const line=el('div','sr-step'),name=el('span','',steps[i][lang]),track=el('div','sr-track'),fill=el('div');
     fill.style.width=(s[0]?count/s[0]*100:0)+'%';track.append(fill);
-    line.append(name,el('b','',fmt(count)),el('span',i===at&&loss?'sr-loss':'sr-muted',i?'−'+fmt(s[i-1]-count):'—'),track);
+    line.append(name,el('b','',fmt(count)),el('span',i===at&&loss?'sr-loss':'sr-muted',i&&s[i-1]>count?'−'+fmt(s[i-1]-count):'—'),track);
     flow.append(line);
    });
    function table(title,labels,rows){

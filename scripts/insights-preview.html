@@ -8,23 +8,8 @@ if(location.search.includes('lang=en')){html.lang='en';lang.textContent='中文'
 function example(period){
  const to=new Date(Date.now()+28800000).toISOString().slice(0,10);
  const days=period==='month'?Number(to.slice(8)):Number(period);
- const daily={},stages=Array(9).fill(0),channels={},methods={};
- let amount=0,paid=0;
- const keys=['instagram','google','direct','whatsapp','facebook'],ways=['inline_card','express_card','fps','alipayhk','paypal'];
- for(let i=0;i<days;i++){
-  const d=new Date(Date.parse(to)-86400000*i).toISOString().slice(0,10);
-  const n=[6,10,7,12,9,5,8,4,11][i%9];
-  const visits=n*13+34;
-  daily[d]=n*38800;amount+=daily[d];paid+=n;
-  [visits,n*8,n*7,n*6,n*5,n*4,n*3,n*2,n].forEach((v,j)=>stages[j]+=v);
-  for(let k=0;k<visits;k++){
-   const src=keys[(k+2*i)%10%7%5],c=channels[src]??={visits:0,paid:0};c.visits++;if(k<n)c.paid++;
-  }
-  for(let k=0;k<n+3;k++){
-   const m=methods[ways[(k+i)%8%5]]??={total:0,paid:0};m.total++;if(k<n)m.paid++;
-  }
- }
- return {daily,amount,paid,stages,channels,methods,to,from:Object.keys(daily).pop()};
+ const from=new Date(Date.parse(to)-(days-1)*86400000).toISOString().slice(0,10);
+ return {daily:{},amount:0,paid:0,stages:Array(9).fill(0),channels:{},methods:{},to,from};
 }
 const redraw=shopInsights(document.querySelector('main'),example,'7',true);
 lang.onclick=()=>{html.lang=html.lang==='en'?'zh-Hant':'en';lang.textContent=html.lang==='en'?'中文':'English';redraw()};

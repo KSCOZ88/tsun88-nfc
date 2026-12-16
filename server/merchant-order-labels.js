@@ -2,6 +2,7 @@
 
 const {neon} = require('@neondatabase/serverless');
 
+const {onlineStart} = require('./merchant-sales');
 const labels = new Set(['test', 'offline', 'online']);
 const offlineStatuses = new Set(['not_made', 'made_unpaid', 'paid']);
 const historyStatuses = new Set([...offlineStatuses, 'pending', 'unmarked']);
@@ -98,7 +99,8 @@ async function receiptSummary(sql, payments, days) {
       e.status, e.amount_cents, l.offline_status, l.offline_received_cents
     from entries e left join public.tsun_merchant_order_labels l using (merchant_order_id)
     left join public.tsun_merchant_orders o using (merchant_order_id)
-    where (${days}::integer is null or e.created_at >=
+    where (e.created_at >= ${onlineStart}::timestamptz or l.label = 'offline' or o.merchant_order_id is not null)
+      and (${days}::integer is null or e.created_at >=
       ((now() at time zone 'Asia/Hong_Kong')::date - (${days}::integer - 1))::timestamp at time zone 'Asia/Hong_Kong')
   )
   select coalesce(sum(amount_cents) filter (where label = 'online' and status = 'paid'), 0) as online_received_cents,

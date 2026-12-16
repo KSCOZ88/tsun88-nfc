@@ -318,7 +318,7 @@ test('sales filters pass only explicitly supported sources and Hong Kong date ra
   const summary = {order_count: 2};
   const sql = async (parts, ...values) => {
     assert.match(parts.join(''), /Asia\/Hong_Kong/);
-    assert.deepEqual(values, ['online', 'online', 7, 7]);
+    assert.deepEqual(values, ['online', 'online', 7, 7, '2026-12-16T10:50:24+08:00']);
     return [summary];
   };
   assert.deepEqual(await salesSummary(sql, {source: 'online', days: '7'}), summary);

@@ -1,6 +1,7 @@
 'use strict';
 const {createHash}=require('node:crypto');
 const {neon}=require('@neondatabase/serverless');
+const {onlineStart}=require('./merchant-sales');
 const sources=['instagram','facebook','google','whatsapp','wechat','tiktok','direct','other'];
 const digest=s=>createHash('sha256').update(s).digest('hex');
 let ready;
@@ -48,7 +49,7 @@ function bounds(period,time=Date.now()){
  return {from,to:today};
 }
 async function eligible(db,records,from){
- const minimal=records.filter(r=>!r.merchant_order_id.startsWith('TEST-')&&Date.parse(r.created_at)>=Date.parse(from+'T00:00:00+08:00'))
+ const minimal=records.filter(r=>!r.merchant_order_id.startsWith('TEST-')&&Date.parse(r.created_at)>=Math.max(Date.parse(onlineStart),Date.parse(from+'T00:00:00+08:00')))
   .map(r=>({merchant_order_id:r.merchant_order_id,status:r.status,method:r.method||r.provider,cents:r.amount_cents,date:r.created_at}));
  return db`select p.* from jsonb_to_recordset(${JSON.stringify(minimal)}::jsonb)
  as p(merchant_order_id text,status text,method text,cents integer,date timestamptz)

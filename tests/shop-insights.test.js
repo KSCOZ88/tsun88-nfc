@@ -20,3 +20,9 @@ test('Paid visits and paid orders are distinct and pending does not increase sal
  assert.equal(r.methods.stripe.total,3);assert.equal(r.daily['2026-12-02'],77600);
  assert.ok(!JSON.stringify(r).includes('secret'));
 });
+test('Pre-launch test payments stay in history but are excluded from online reporting',async()=>{
+ const rows=['10:50:23','10:50:24'].map((time,i)=>({merchant_order_id:String(i),status:'paid',created_at:'2026-12-16T'+time+'+08:00'}));
+ const result=await a.eligible(async (_,json)=>JSON.parse(json),rows,'2026-12-01');
+ assert.deepEqual(result.map(x=>x.merchant_order_id),['1']);
+ assert.equal(rows.length,2);
+});
