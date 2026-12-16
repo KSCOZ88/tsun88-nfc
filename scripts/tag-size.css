@@ -1,0 +1,10 @@
+.tagMeasure{font:15px/1.55 -apple-system,Arial,sans-serif;color:#214653;letter-spacing:0;text-align:left;border-top:1px solid #d8e7e8;margin:4px 0 0}
+.tagMeasure>summary{display:flex;align-items:center;gap:7px;cursor:pointer;padding:14px 0 6px;font-size:15px;color:#155e57;font-weight:700;list-style:none}
+.tagMeasure>summary::-webkit-details-marker{display:none}
+.tagMeasure>summary span{margin-left:auto;font-size:13px;font-weight:500;color:#4b6c75}
+.tagMeasure>summary:after{content:'+';font-size:20px;line-height:1}
+.tagMeasure[open]>summary:after{content:'−'}
+.tagMeasure>svg{display:block;width:100%;max-height:246px;margin:8px auto;background:#edf7f7;border-radius:16px}
+.tagMeasure p,.tagMeasure small{display:block;font-size:14px;line-height:1.55;color:#47656b;margin:10px 0}
+.tagMeasure a{display:block;color:#125c53;font-weight:650;padding:10px;text-align:center;border-radius:24px;background:#e3f3ed;text-decoration:none}
+.tagMeasure small{font-size:13px}

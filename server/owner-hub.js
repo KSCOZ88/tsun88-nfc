@@ -34,18 +34,19 @@ async function lookup(sql,id,paid=loadPaidProduction){
  const tags=await sql`select * from tsun_hub.bound(${id})`;
  const [m]=await sql`select profile_slugs,order_details,notification_message->'delivery'->>'customerEmail' as email from public.tsun_merchant_orders where merchant_order_id=${id}`;
  const [r]=m?[]:await sql`select payment_provider,profiles from public.tsun_order_reviews where merchant_order_id=${id}`;
+ let provider=r?.payment_provider||tags[0]?.provider,language=m?.order_details?.language;
  let email=mail(m?.email||m?.order_details.customerEmail),urls=[];
  if(m)urls=profileLinks(m,'https://www.8tsun8.com',false);
  else if(r||!tags.length){
-  const provider=r?.payment_provider||(await onlinePayments(id)).find(x=>x.status==='paid')?.provider;
+  provider=r?.payment_provider||(await onlinePayments(id)).find(x=>x.status==='paid')?.provider;
   ensure(provider,404,'missing');
-  email=mail((await paid(provider,id)).delivery?.customerEmail);urls=r?.profiles||[];
+  const info=await paid(provider,id);language=info.language;email=mail(info.delivery?.customerEmail);urls=r?.profiles||[];
  }else email=mail(tags[0].mail);
  const links=tags.filter(row=>m?m.profile_slugs.includes(row.slug):r?row.provider===r.payment_provider:mail(row.mail)===email).map(row=>{
   const link=urls.find(x=>{try{const u=new URL(x.url);return ['www.8tsun8.com','8tsun8.com'].includes(u.hostname)&&u.protocol==='https:'&&readSlug(u)===row.slug}catch{return false}});
   return {slug:row.slug,name:row.pet,url:link?.url||'https://www.8tsun8.com/lucky88.html?p='+row.slug};
  });
- return {links,email,offline:!!m};
+ return {links,email,offline:!!m,language,provider:m?null:provider};
 }
 const cookieName='__Host-tsun_owner';
 function authorized(cookie,secret,id,email){
@@ -96,7 +97,7 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   const login=['request','verify'].includes(action);
   if(!admin&&!login)ensure(req.headers.cookie?.includes(cookieName+'='),401,'login');
   const sql=connect(cfg.connection);
-  const {email,links,offline}=await resolve(sql,id);
+  const {email,links,offline,language,provider}=await resolve(sql,id);
   const scope=sign(secret,'login',id);
   if(login){
    ensure(validMail(email)&&email===mail(b.email),404,'missing');
@@ -111,8 +112,7 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   ensure(admin||authorized(req.headers.cookie,secret,id,email),401,'login');
   if(action==='ship'){
    const d=shipping(b.data);
-   await sql`insert into tsun_hub.shipping(oid,stage,carrier,tracking) values(${id},${d.stage},${d.carrier},${d.number})
-    on conflict(oid) do update set stage=excluded.stage,carrier=excluded.carrier,tracking=excluded.tracking,stamp=clock_timestamp()`;
+   await require('./dispatch').saveDispatch({sql,id,d,email,language,provider,send,retry:b.retry});
   }
   const slug=b.slug||links[0]?.slug;
   if(slug)ensure(links.some(x=>x.slug===slug),403,'denied');
@@ -144,6 +144,7 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   }else ensure(['read','ship'].includes(action));
   const [order]=await sql`select stage,carrier,tracking as number,stamp as time from tsun_hub.shipping where oid=${id}`;
   const [pet]=slug?await sql`select public.get_pet_profile(${slug}) as data,tsun_hub.recipient(${id},${slug}) as address`:[];
+  if(order)await require('./dispatch').annotate(sql,id,order,admin);
   if(order&&!admin&&order.stage<4){order.carrier='';order.number=''}
   const [missing]=slug?await sql`select active,area,seen,note from tsun_hub.missing_pet where slug=${slug} and active`:[];
   return res.json({missing,links,slug,offline,order:order||{stage:0,carrier:'',number:''},pet:pet?.data,email:pet?.address||email});

@@ -194,14 +194,22 @@ function edit(){
   })
  }
 }
+function parcelTime(o,i){
+ const stamp=o.history?.find(h=>h.stage===i)?.time;
+ return stamp?'<small style="display:block">'+new Date(stamp).toLocaleString(en?'en-GB':'zh-HK',{timeZone:'Asia/Hong_Kong',dateStyle:'medium',timeStyle:'short'})+' HKT</small>':'';
+}
 function progress(o){
+ const trackingUrl=o.stage>=4?ParcelView.tracking(o.carrier,o.number,en):'';
+ const notice={sent:t('發貨電郵已寄出','Shipping email sent'),sending:t('正在寄送，請稍後核對','Sending, check again shortly'),failed:t('進度已儲存，電郵未能寄出。請在更新頁重試。','Progress saved. Email failed. Retry under Update.')};
  const date=o.time?new Date(o.time).toLocaleString(en?'en-GB':'zh-HK',{timeZone:'Asia/Hong_Kong',dateStyle:'medium',timeStyle:'short'}):'';
  ui.insertAdjacentHTML('beforeend',`<section><div class="row"><b>${t('訂單進度','Order progress')}</b><span class="over">${o.stage+1} / 6</span></div>
- <ol>${steps().map((v,i)=>'<li class="'+(i<o.stage?'done':i===o.stage?'current':'')+'"><i>'+(i<o.stage?'✓':i+1)+'</i><div>'+v+(i===o.stage?'<small>'+hints()[i]+'</small>':'')+'</div></li>').join('')}</ol>
+ <ol>${steps().map((v,i)=>'<li class="'+(i<o.stage?'done':i===o.stage?'current':'')+'"><i>'+(i<o.stage?'✓':i+1)+'</i><div>'+v+parcelTime(o,i)+(i===o.stage?'<small>'+hints()[i]+'</small>':'')+'</div></li>').join('')}</ol>
  ${date?'<hr><small>'+t('更新時間 ','Updated ')+date+' · HKT</small>':''}
  </section>
  <section><h2>${t('物流資料','Shipping details')}</h2>
  ${o.stage<4?'<p class="sub">'+t('寄出後可在這裡查看速遞公司和運單號碼。','The carrier and tracking number will appear here after dispatch.')+'</p>':'<div id="track"><b>'+escapeHtml(o.carrier)+'</b><br>'+escapeHtml(o.number)+'</div><button class="full" id="copy">'+t('複製運單號碼','Copy tracking number')+'</button>'}
+ ${trackingUrl?'<a class="primary full button" style="display:flex;margin-top:10px" id="parcelTrack" target="_blank" rel="noreferrer" href="'+escapeHtml(trackingUrl)+'">'+t('追蹤包裹','Track my order')+' ↗</a><small style="display:block;margin-top:8px">'+t('如有需要，請在速遞網站輸入運單號碼。','Enter the tracking number if the carrier asks.')+'</small>':''}
+ ${admin&&notice[o.notice]?'<p role="status">'+notice[o.notice]+'</p>':''}
  </section><button class="primary full" id="goProfile">${t('管理 NFC 檔案','Manage NFC profile')}</button>`);
  $('#goProfile').onclick=()=>switchTab(0);
  if($('#copy'))$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(o.number);toast(t('已複製','Copied'))}catch{toast(t('請長按運單號碼複製。','Press and hold the number to copy.'))}};
@@ -211,8 +219,11 @@ function merchant(o){
  ui.insertAdjacentHTML('beforeend',`<form id="shop" autocomplete="off"><section><div class="row"><b>${escapeHtml(state.links.map(x=>x.name).join(' · '))}</b><small>${steps()[o.stage]}</small></div>
  ${select(d,'stage',t('訂單狀態','Order status'),steps().map((s,i)=>[i,s]))}
  <div id="shipping">
- ${field(d,'carrier',t('速遞公司','Carrier'),'text','placeholder="SF Express"')}
+ ${field(d,'carrier',t('速遞公司','Carrier'),'text','placeholder="SF Express" list="parcelCarriers"')}
  ${field(d,'number',t('運單號碼','Tracking number'),'text','placeholder="SF…"')}
+<datalist id="parcelCarriers"><option>SF Express</option><option>Hongkong Post</option><option>DHL</option><option>UPS</option><option>FedEx</option></datalist>
+ <small id="carrierTip"></small>
+ <p id="noticeTip" class="note"></p>
 </div>
  <p class="note">${t('儲存後可切換至「訂單進度」，查看顧客畫面。送達狀態由商家手動確認。','Save to update My order. Delivery is confirmed manually by the merchant.')}</p>
  <button class="primary full">${t('儲存並查看顧客畫面','Save and view as customer')}</button></section></form>`);
@@ -220,12 +231,15 @@ function merchant(o){
  function toggle(){
   const visible=+f.stage.value>=4;$('#shipping').hidden=!visible;
   f.carrier.required=f.number.required=visible;
+  $('#carrierTip').textContent=visible&&f.carrier.value&&!ParcelView.tracking(f.carrier.value,'1',en)?t('此速遞公司暫不支援直達連結，顧客仍可複製運單號碼。','This carrier has no direct link. Customers can copy the tracking number.'):'';
+  const same=o.carrier===f.carrier.value.trim()&&o.number===f.number.value.trim();
+  $('#noticeTip').textContent=+f.stage.value!==4?'':same&&o.notice==='sent'?t('此運單已發送通知，不會重複寄送。','Already notified for this shipment. No duplicate email.'):same&&o.notice==='failed'?t('上次發送失敗，儲存以重新寄送。','Email failed. Save to retry.'):same&&o.notice==='sending'?t('正在寄送，請稍後核對。','Sending. Check again shortly.'):t('儲存「已寄出」後，系統會按下單語言寄出發貨電郵。請先核對運單資料。','Saving Shipped emails the customer in their order language. Check the tracking details first.');
  }
- toggle();f.stage.onchange=toggle;
+ toggle();f.stage.onchange=f.carrier.oninput=f.number.oninput=toggle;
  $('#shop').onsubmit=e=>{
   e.preventDefault();syncDraft();
   if(orderDraft.stage>=4&&(!orderDraft.carrier||!orderDraft.number))return toast(t('請填寫物流資料','Enter shipping details'));
-  run(async()=>{state=await request('ship',{data:orderDraft});orderDraft=null;tab=1;render();scrollTo(0,0);toast(t('進度已更新','Order updated'))});
+  run(async()=>{state=await request('ship',{data:orderDraft,retry:o.notice==='failed'});orderDraft=null;tab=1;render();scrollTo(0,0);toast(t('進度已更新','Order updated'))});
  }
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

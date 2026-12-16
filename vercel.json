@@ -1,5 +1,5 @@
 {
-  "buildCommand": "python3 scripts/build-storefront.py && python3 scripts/build-rescue.py",
+  "buildCommand": "python3 scripts/build-storefront.py && python3 scripts/build-rescue.py && node scripts/build-parcel.cjs",
   "outputDirectory": "dist",
   "functions": {
     "api/order-email.js": {
