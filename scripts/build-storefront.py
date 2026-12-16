@@ -800,28 +800,6 @@ def install_nfc_tour(page):
 <script>
 (()=>{
 const q=s=>document.querySelector(s),bi=(z,e)=>'<span class="lt-zh">'+z+'</span><span class="lt-en">'+e+'</span>';
-const root=q('#tsunProfileDocument')?.shadowRoot;
-function setup(){
- const banner=root?.querySelector('.lost-banner');
- if(!banner||banner.querySelector('.lt-help'))return;
- const style=document.createElement('style');
- style.textContent='.lost-banner>.lb-sub,.lost-banner>.lb-btn{display:none!important}.lt-help button{font:inherit;font-weight:700;border:0;width:100%;padding:13px 6px;line-height:1.35;border-radius:13px;color:white;background:#df5050;cursor:pointer}.lt-help button+button{margin-top:9px;background:#235567}.lt-help p{font-size:13px;line-height:1.5;margin:8px 0;color:#783f41}';
- root.append(style);
- const box=document.createElement('div');box.className='lt-help';box.translate=false;
- box.innerHTML='<p></p><button type="button"></button><button type="button"></button><p role="status"></p>';
- const [sub,phone,share,msg]=box.children;
- function render(){
- const en=document.documentElement.lang.startsWith('en');
- sub.textContent=en?'Call my owner or share your approximate location with them.':'請致電我的主人，或向主人分享你的大概位置。';
- phone.textContent=en?'Call owner':'致電主人';
- share.textContent=en?'Share my location with the owner':'分享我的位置給主人';
- msg.textContent='';
- phone.onclick=()=>msg.textContent=en?'Demo only. No call will be made.':'示範模式，不會撥出電話。';
- share.onclick=()=>msg.textContent=en?'Demo only. With your permission, the owner would receive a map link, time and estimated accuracy. No location is collected here.':'示範模式，不會取得你的位置。實際使用時，經你同意後，主人會收到地圖連結、時間及估計誤差。';
- }
- banner.append(box);render();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-}
-if(root){setup();new MutationObserver(setup).observe(root,{childList:true,subtree:true})}
 const tag=q('#tagFinale'),review=q('#confirm');
 function fit(){
  if(!tag?.offsetWidth)return;
@@ -846,7 +824,6 @@ const desc=q('.ts-journey-description');if(desc){desc.translate=false;desc.inner
 if(!q('.ts-journey-opening'))return;
 const demo=document.createElement('section');demo.id='lt-demo';demo.translate=false;
 const mails=__MAILS__;
-const frag="<style>\n  :host{\n    --primary:#ff8a3d;\n    --primary-dark:#e56f1f;\n    --primary-light:#fff3e8;\n    --accent:#4a9e6b;\n    --accent-light:#eaf6ef;\n    --danger:#e05050;\n    --danger-light:#fdeaea;\n    --ink:#3a3226;\n    --muted:#8a7f6f;\n    --card:#ffffff;\n    --bg:#fdf8f1;\n    --shadow:0 8px 24px rgba(90,60,20,.08);\n    --radius:20px;\n  }\n  *{margin:0;padding:0;box-sizing:border-box;}\n  html{scroll-behavior:smooth;}\n  :host{\n    font-family:\"PingFang SC\",\"Microsoft YaHei\",\"Noto Sans SC\",\"Helvetica Neue\",Arial,sans-serif;\n    background:var(--bg);\n    color:var(--ink);\n    line-height:1.7;\n    padding-bottom:28px;display:block;\n  }\n  .wrap{max-width:560px;margin:0 auto;padding:0 16px;}\n\n  /* ---------- Hero ---------- */\n  .hero{\n    background:linear-gradient(160deg,#ffb377,#ff8a3d 55%,#f2702f);\n    border-radius:0 0 36px 36px;\n    padding:38px 20px 64px;\n    text-align:center;\n    color:#fff;\n    position:relative;\n    overflow:hidden;\n  }\n  .hero::before,.hero::after{\n    content:\"🐾\";position:absolute;font-size:70px;opacity:.14;\n  }\n  .hero::before{top:14px;left:10px;transform:rotate(-20deg);}\n  .hero::after{bottom:30px;right:16px;transform:rotate(25deg);}\n  .badge-qr{\n    display:inline-block;background:rgba(255,255,255,.2);\n    border:1px solid rgba(255,255,255,.45);\n    border-radius:999px;padding:5px 16px;font-size:12.5px;\n    letter-spacing:1px;margin-bottom:16px;\n  }\n  .avatar{\n    width:110px;height:110px;border-radius:50%;overflow:hidden;flex:none;\n    background:#fff;margin:0 auto 12px;\n    display:flex;align-items:center;justify-content:center;\n    font-size:62px;box-shadow:0 10px 26px rgba(0,0,0,.18);\n    border:5px solid rgba(255,255,255,.55);\n  }\n  .avatar img{width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;display:none;}\n  .profile-status{display:none;position:fixed;left:16px;right:16px;top:14px;z-index:100;background:#fff;border:1px solid #f2c9a7;border-radius:14px;padding:11px 14px;box-shadow:var(--shadow);text-align:center;font-size:13px;color:var(--primary-dark);}\n  .hero h1{font-size:26px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,.12);}\n  .hero .tags{margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}\n  .tag{\n    background:rgba(255,255,255,.24);border-radius:999px;\n    padding:4px 14px;font-size:14px;font-weight:600;\n  }\n\n  /* ---------- Cards & sections ---------- */\n  .card{\n    background:var(--card);border-radius:var(--radius);\n    box-shadow:var(--shadow);padding:22px;margin-top:-42px;position:relative;\n  }\n  .section{margin-top:22px;}\n  .sec-title{display:flex;align-items:center;gap:10px;margin-bottom:12px;}\n  .sec-title .icon{\n    width:34px;height:34px;border-radius:10px;flex:none;\n    display:flex;align-items:center;justify-content:center;font-size:18px;\n  }\n  .sec-title h2{font-size:18px;font-weight:800;}\n  .sec-title .en{font-size:12px;color:var(--muted);font-weight:500;margin-left:auto;}\n  .info-table{width:100%;border-collapse:collapse;}\n  .info-table tr{border-bottom:1px dashed #eee2d2;}\n  .info-table tr:last-child{border-bottom:none;}\n  .info-table th{\n    text-align:left;width:110px;padding:12px 8px 12px 0;\n    color:var(--muted);font-size:14px;font-weight:600;vertical-align:top;\n  }\n  .info-table td{padding:12px 0;font-size:15px;font-weight:600;}\n\n  /* ---------- Lost banner ---------- */\n  .lost-banner{\n    border-radius:16px;padding:16px 18px;margin-bottom:6px;\n    background:var(--danger-light);border:2px dashed var(--danger);\n  }\n  .lost-banner .lb-title{color:var(--danger);font-weight:800;font-size:16px;}\n  .lost-banner .lb-sub{color:#a55;font-size:13px;margin-top:4px;}\n  .lb-btn{\n    display:block;margin-top:10px;width:100%;\n    background:var(--danger);color:#fff;\n    font-size:16px;font-weight:700;padding:13px;border-radius:12px;\n    text-decoration:none;text-align:center;\n    box-shadow:0 6px 14px rgba(224,80,80,.35);\n  }\n\n  .note-box{\n    background:var(--primary-light);border-radius:14px;padding:16px 18px;\n    font-size:14.5px;\n  }\n  .note-box .quote-mark{color:var(--primary);font-size:15px;font-weight:800;}\n\n  .health-grid{display:grid;gap:12px;}\n  .health-item{background:var(--accent-light);border-radius:14px;padding:14px 16px;}\n  .health-item .h-label{font-size:13px;color:var(--accent);font-weight:800;margin-bottom:3px;}\n  .health-item .h-value{font-size:14.5px;font-weight:600;}\n  .health-item.warn{background:#fff6f6;}\n  .health-item.warn .h-label{color:var(--danger);}\n\n  .brand-footer{margin-top:26px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9;}\n  .brand-name{color:var(--primary-dark);font-weight:800;}\n  .cta-btn{\n    display:inline-block;margin-top:12px;padding:13px 34px;\n    background:linear-gradient(135deg,#ffb377,var(--primary));\n    color:#fff;font-weight:800;font-size:16px;border-radius:999px;\n    text-decoration:none;box-shadow:0 8px 18px rgba(255,138,61,.4);\n  }\n\n  @media (max-width:400px){\n    .hero h1{font-size:22px;}\n    .info-table th{width:95px;}\n  }\n\n:host{font-size:14px;} .hero{padding-top:40px;border-radius:28px 28px 36px 36px;} .brand-footer{padding-bottom:10px;} .profile-status{display:none!important;} @media(max-width:700px){.hero{border-radius:22px 22px 30px 30px;} .hero h1{font-size:22px;} .info-table th{width:95px;}}</style>\n\n\n<header class=\"hero\">\n  <div class=\"badge-qr\">📌 宠物电子档案 · 二维码宠物牌</div>\n  <div class=\"avatar\" style=\"border:0\"><span id=\"avatarDefault\" style=\"width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff\"><img src=\"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Lucky 的白底照片\" style=\"display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:0;background:#fff\"></span><img id=\"avatarImage\" alt=\"宠物照片\"></div>\n  <h1 id=\"heroTitle\">🐾 Lucky 的萌宠档案</h1>\n  <div class=\"tags\">\n    <span class=\"tag\" id=\"tagColor\">五红特征：嘴、鼻、眼睑、爪和肛门呈红色</span>\n    <span class=\"tag\" id=\"tagGender\">男孩 ♂</span>\n    <span class=\"tag\" id=\"tagNeutered\">已绝育 ✂️</span>\n  </div>\n</header>\n\n<div class=\"wrap\">\n\n  \n  <div class=\"card\">\n    <div class=\"lost-banner\">\n      <div class=\"lb-title\">🚨 紧急求助：我走丢了！</div>\n      <div class=\"lb-sub\">请点击下方按钮联系我的主人</div>\n      <a class=\"lb-btn\" href=\"#emergency\">⚠️ 我找到了 <span id=\"bannerName\">Lucky</span>，点这里联系主人</a>\n    </div>\n  </div>\n\n  \n  </div>";
 // Decode out of view, then paint the original square crop and portrait as one frame.
 // The next notification uses the same pixels, even when iOS evicts the source images.
 const scene='<div class="lucky-frame"></div>';
@@ -918,6 +895,21 @@ function showEditor(body,en){
  ];
  const stop=()=>{paused=true;clearTimeout(timer);pause.textContent='▶';pause.setAttribute('aria-label','播放 Play')};
  body.innerHTML='<div class="up-card"><div class="up-head">'+dog+'<div><b>Lucky</b><div>'+(saved?t('掃描後看到的檔案','What the finder sees'):tr('編輯 NFC 寵物檔案','Edit NFC pet profile'))+'</div></div></div><div class="up-list"></div><button type="button" class="up-save">'+(saved?tr('再次編輯','Edit again'):tr('儲存並預覽掃描結果','Save & preview profile'))+'</button></div>';
+ if(saved){
+   const defaults=Object.fromEntries(groups.flatMap(g=>g[1].map(([key,title,value])=>[key,value])));
+   const o={...defaults,...v};
+   const view=document.createElement('div'),back=body.querySelector('.up-save');
+   body.firstElementChild.replaceChildren(view,back);
+   renderScanPreview(view,{
+     profile_language:lang?'en':'zh-Hant',base_variant:'pink3',pet_name:'Lucky',
+     photo_data:updateDemo.photo||faceURL,breed:o.breed,gender:o.sex,birth_date:TsunBirthDate.format(o.birth,lang),
+     coat_marks:o.coat,owner_name:o.owner,owner_phone:o.phone,backup_owner_name:o.backup,
+     backup_phone:o.backupPhone,location:o.area,neutered:o.fixed?o.fixed==='yes'?'neutered':'intact':'',
+     diet:o.diet,personality:o.traits,clinic:o.vet,clinic_phone:o.vetPhone,owner_message:o.message
+   },{sample:true});
+   back.onclick=()=>{stop();updateDemo.saved=false;updateDemo.open=-1;draw(6);swipePanel.scrollIntoView({block:'start'})};
+   return;
+ }
  const list=body.querySelector('.up-list'),pic=body.querySelector('.up-head img'),original=pic.src;
  pic.src=updateDemo.photo||original;
  body.onpointerdown=body.onfocusin=stop;
@@ -991,18 +983,26 @@ function present(n){
  }
  const body=el.firstElementChild;
  if(n===6){showEditor(body,en)}else if(n===2||n===4){
- const card=document.createElement('div');body.append(card);
- const sr=card.attachShadow({mode:'open'});
- sr.innerHTML=frag+'<style>:host{display:block;font-family:Arial,sans-serif;color:#203f4d}.hero{background:linear-gradient(#ee8bb5 48%,#fff 48%)!important;padding:10px 0 6px!important;border-radius:0!important;color:#203f4d!important}.hero h1{font-size:17px!important;letter-spacing:0!important;margin:4px 0!important;color:#203f4d!important}.hero .avatar{margin:5px auto!important;width:69px!important;height:69px!important}.hero .avatar{display:grid!important;place-items:center!important;padding:0!important;box-sizing:border-box!important}.hero .avatar img{width:55px!important;height:55px!important;object-fit:contain!important;object-position:center!important;display:block!important;margin:0!important;border-radius:0!important;transform:translate(-0.55px,0.32px)!important}.tags{margin:2px!important;gap:3px!important}.tag,.badge-qr{font-size:11px!important;padding:3px 6px!important;margin:0!important}.wrap{padding:5px 9px!important;margin:0!important}.card{padding:0!important;margin:0!important}.lost-banner{padding:10px!important;margin:0!important;border-radius:14px!important}.lb-title{font-size:14px!important}.lb-sub{margin:4px 0!important;font-size:12px!important;line-height:1.35}button{width:100%;font:bold 12px Arial;padding:10px 4px;border:0;border-radius:9px;margin-top:5px;background:#de5252;color:white;cursor:pointer}button+button{background:#225469}</style>';
+ const sr=renderScanPreview(body,{profile_language:en?'en':'zh-Hant',base_variant:'pink3',pet_name:'Lucky',
+   photo_data:faceURL,coat_marks:en?'Red-brown':'紅棕色',gender:'male',neutered:'neutered'
+ },{sample:true,compact:true});
  const get=x=>sr.querySelector(x);
- get('.avatar').innerHTML=dog;get('.badge-qr').textContent=en?'NFC pet profile · Demo':'NFC 寵物檔案 · 示範';
- get('h1').textContent=en?'🐾 Your Pet’s profile':'🐾 你的寵物檔案';
- get('#tagColor').textContent=en?'Red-brown':'紅棕色';get('#tagGender').textContent=en?'Male ♂':'男孩 ♂';get('#tagNeutered').textContent=en?'Neutered':'已絕育';
- get('.lb-title').textContent=en?'🚨 I’m lost — please help!':'🚨 緊急求助：我走丟了！';
- get('.lb-sub').textContent=en?'Call my owner or share your approximate location.':'請致電我的主人，或分享你的大概位置。';
- get('.lb-btn').remove();const phone=document.createElement('button'),share=document.createElement('button');
- phone.textContent=en?'⚠️ I found Lucky · Call the owner':'⚠️ 我找到了 Lucky，致電主人';share.textContent=en?'Share my location with the owner':'分享位置給主人';get('.lost-banner').append(phone,share);
- phone.onclick=()=>{paused=true;clearTimeout(timer);pause.textContent='▶';phone.textContent=en?'Demo only · No call placed':'示範模式 · 不會撥出電話'};
+ const zoom=document.createElement('style');
+ zoom.textContent=`
+ .hero{padding:14px 4px 15px!important;border-radius:0;background:linear-gradient(var(--pet-accent) 7px,var(--pet-primary) 7px calc(100% - 9px),var(--pet-accent) calc(100% - 9px))!important}
+ .hero h1{font-size:17px;letter-spacing:0;margin:3px 0}
+ .hero .avatar{margin:5px auto;width:65px;height:65px;display:grid;place-items:center;border-width:2px;padding:0}
+ .hero .avatar img{width:53px;height:53px;object-fit:contain;border-radius:0}
+ .tags{margin:2px;gap:3px}.hero .tag,.hero .badge-qr{font-size:11px;padding:3px 6px;margin:0}
+ .hero::before,.hero::after,.section,.brand-footer{display:none}
+ .wrap{padding:6px 8px;margin:0}.card{padding:0;margin:0}.lost-banner{padding:8px;margin:0;border-radius:14px}
+ .lb-title{font-size:14px}.lb-sub{margin:4px 0;font-size:12px;line-height:1.35}
+ #share-scan{margin-top:6px}#share-scan [role=status]:empty,#share-scan small:empty{display:none}
+ .lost-banner .lb-btn,#share-scan button{min-height:38px;font:bold 12px/1.4 Arial,sans-serif;padding:10px 3px;border-radius:9px;margin:0}
+ .scan-body{padding-bottom:0}`;
+ sr.append(zoom);
+ const phone=get('#lostAction'),share=get('#share-scan button');
+ phone.onclick=e=>{e.preventDefault();paused=true;clearTimeout(timer);pause.textContent='▶';phone.textContent=en?'Demo only · No call placed':'示範模式 · 不會撥出電話'};
  share.onclick=()=>{paused=true;draw(4)};
  if(n===4)body.insertAdjacentHTML('beforeend','<div class="tour-shade"><div><b>'+bi('允許 www.8tsun8.com 使用你的位置？','Allow www.8tsun8.com to use your location?')+'</b><p>'+bi('示範畫面，不會取得真實位置。','Demo only. Your location stays private.')+'</p><button data-jump="5">'+bi('允許一次','Allow Once')+'</button><button data-deny>'+bi('不允許','Don’t Allow')+'</button></div></div>');
  if(n===4)body.querySelector('[data-deny]').onclick=()=>{paused=true;denied=true;draw(2)};
@@ -1017,7 +1017,7 @@ function present(n){
  }
  body.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>{paused=true;draw(+btn.dataset.jump)});
 }
-demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds Your Pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
+demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds your pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
@@ -1094,6 +1094,14 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!sceneLoad
     page = optimize_media(page, replace_once)
     from review_profile import install_review
     page = install_review(page, (output / 'lucky88.html').read_text(), replace_once)
+    from shop_templates import install_templates
+    from breed_search import install_search
+    from design_copy import install_copy
+    from review_profile import update_guide
+    page = install_templates(page, replace_once)
+    page = install_search(page, replace_once)
+    page = install_copy(page, replace_once)
+    update_guide(output, page, re.search(r"""const dog='<img src="([^"]+)" """,tour).group(1), replace_once)
     trial = page.replace("tsun-home-feedback.js\"","tsun-home-feedback.js?v=1215live\"").replace("</body>",tour+"</body>")
     controls = ''.join('<script>\n' + Path('scripts', name).read_text(encoding='utf-8') + '\n</script>'
                        for name in ('mobile-floating.js', 'mobile-draft.js'))
