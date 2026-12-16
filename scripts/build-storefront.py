@@ -873,7 +873,7 @@ function showEditor(body,en){
  const groups=[
  [t('寵物資料','Pet details'),[
  ['photo',t('寵物照片','Pet photo')],
- ['breed',t('品種','Breed'),t('中華田園犬','Chinese village dog')],
+ ['breed',t('品種','Breed'),t('唐狗','Tong Gau')],
  ['sex',t('性別','Sex'),'male',{male:t('男孩','Male'),female:t('女孩','Female')}],
  ['birth',t('出生日期','Date of birth'),'2023-11-14','date'],
  ['coat',t('毛色與特徵','Coat & markings'),t('紅棕色','Red-brown')]]],
@@ -1101,6 +1101,13 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!sceneLoad
     page = install_templates(page, replace_once)
     page = install_search(page, replace_once)
     page = install_copy(page, replace_once)
+    # Localise only storefront labels. Keep native-medium, voice data and search aliases intact.
+    start = page.index('id="tsun-locale-data">')
+    end = page.index('</script>', start)
+    labels = page[start:end].replace('中華田園犬', '唐狗').replace('Chinese Village Dog', 'Tong Gau')
+    page = page[:start] + labels + page[end:]
+    page = replace_once(page, "{key:'native-medium',name:'中华田园犬'", "{key:'native-medium',name:'唐狗'")
+    page = replace_once(page, 'id="tsun-locale-data">{"en":{', 'id="tsun-locale-data">{"en":{"唐狗":"Tong Gau",')
     update_guide(output, page, re.search(r"""const dog='<img src="([^"]+)" """,tour).group(1), replace_once)
     trial = page.replace("tsun-home-feedback.js\"","tsun-home-feedback.js?v=1215live\"").replace("</body>",tour+"</body>")
     controls = ''.join('<script>\n' + Path('scripts', name).read_text(encoding='utf-8') + '\n</script>'
@@ -1118,7 +1125,7 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!sceneLoad
     # The preview uses the same public renderer without fetching a customer or sending a scan.
     sample_scan = """const en = profileParams.get('lang')==='en';
 const demo = {pet_name:'LUCKY',profile_language:en?'en':'zh-Hant',photo_data:'__DOG__',
- breed:en?'Chinese Village Dog':'中華田園犬',owner_name:'SIMON',owner_phone:'+852 1234 5678',base_variant:'pink6'};
+ breed:en?'Tong Gau':'唐狗',owner_name:'SIMON',owner_phone:'+852 1234 5678',base_variant:'pink6'};
 if(profileParams.get('details')==='1') Object.assign(demo,{
  gender:'male',birth_date:'2023-11-14',coat_marks:en?'Red-brown':'紅棕色',
  personality:en?'I’m shy. Please approach slowly.':'我有點膽小，請慢慢靠近我。',
@@ -1144,7 +1151,7 @@ const saved = JSON.parse(localStorage.getItem('tsun.demo.public') || '{}');
 const prefs = localStorage.getItem('tsun.demo.lang') || 'zh-Hant';
 const sample = {pet_name:'Lucky',owner_name:'Simon',owner_phone:'+852 1234 5678',base_variant:'green1',photo_data:'/owner-face.webp',...saved};
 sample.profile_language = saved.profile_language || prefs;
-if (!('breed' in saved)) sample.breed = sample.profile_language==='en'?'Chinese Village Dog':'中華田園犬';
+if (!('breed' in saved)) sample.breed = sample.profile_language==='en'?'Tong Gau':'唐狗';
 applyProfile(sample);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('storage',e=>{if(e.key==='tsun.demo.public')location.reload()});
@@ -1155,7 +1162,7 @@ window.addEventListener('storage',e=>{if(e.key==='tsun.demo.public')location.rel
     # A preview-only copy of the owner UI, with no network adapter or private data.
     owner_source = Path('scripts/owner.js').read_text()
     owner_sample = owner_source[:owner_source.index("async function request(")] + """
-const demoPet={pet_name:'Lucky',owner_name:'Simon',owner_phone:'12345678',breed:t('中華田園犬','Chinese village dog'),gender:'male',birth_date:'2023-11-14',coat_marks:t('紅棕色','Red-brown'),backup_owner_name:'Alex',backup_phone:'12345679',location:t('九龍','Kowloon'),neutered:'neutered',diet:t('對雞肉過敏','Allergic to chicken'),personality:t('慢熱','Shy'),clinic:t('示範動物診所','Demo Vet Clinic'),clinic_phone:'12345670',owner_message:t('請陪我等主人來接我。','Please stay with me.')};
+const demoPet={pet_name:'Lucky',owner_name:'Simon',owner_phone:'12345678',breed:t('唐狗','Tong Gau'),gender:'male',birth_date:'2023-11-14',coat_marks:t('紅棕色','Red-brown'),backup_owner_name:'Alex',backup_phone:'12345679',location:t('九龍','Kowloon'),neutered:'neutered',diet:t('對雞肉過敏','Allergic to chicken'),personality:t('慢熱','Shy'),clinic:t('示範動物診所','Demo Vet Clinic'),clinic_phone:'12345670',owner_message:t('請陪我等主人來接我。','Please stay with me.')};
 const demoState={pet:JSON.parse(sessionStorage.getItem('owner.sample')||'null')||demoPet,email:'demo@example.com',slug:'lucky',links:[{slug:'lucky',name:'Lucky',url:'/owner-result.html'}],order:{stage:2}};
 async function request(action,payload={}){
  if(action==='save')demoState.pet={...demoState.pet,...payload.data};

@@ -81,7 +81,7 @@ def update_guide(output, page, face, replace):
         renderScanPreview(sample.querySelector('[data-sample]'),{
             pet_name:'Lucky',owner_name:'Simon',owner_phone:'1234 5678',
             photo_data:__FACE__,profile_language:en?'en':'zh-Hant',base_variant:'green1',
-            breed:en?'Chinese village dog':'中華田園犬',gender:'male',
+            breed:en?'Tong Gau':'唐狗',gender:'male',
             coat_marks:en?'Red-brown':'紅棕色',
             owner_message:en?'If you find me, please help me get home.':'如果你找到我，請幫我回家。'
         },{sample:true});
