@@ -118,30 +118,35 @@ function select(obj,k,label,options){
 }
 function edit(){
  draft??={...state.pet,photo_data:photo(),email:state.email};
- const p=draft,fieldFor=(...args)=>field(p,...args),optional=t('選填','Optional');
+ const p=draft,fieldFor=(...args)=>field(p,...args);
  const phone='inputmode=tel',blank=['',t('未選擇','Not set')];
  ui.insertAdjacentHTML('beforeend',`<form id="owner" autocomplete="off">
- <section><div class="photo"><img id="avatar" alt="" src="${escapeHtml(p.photo_data)}"><div><label class="button" for="file">${t('更換照片','Change photo')}</label><input hidden style="display:none" type="file" accept="image/*" id="file"><button class="plain" type="button" id="remove">${t('還原','Reset')}</button></div></div>
+<section class="groups"><details><summary>${t("寵物資料","Pet details")}<span>5</span></summary>
+ <div class="photo"><img id="avatar" alt="" src="${escapeHtml(p.photo_data)}"><div><label class="button" for="file">${t('更換照片','Change photo')}</label><input hidden style="display:none" type="file" accept="image/*" id="file"><button class="plain" type="button" id="remove">${t('還原','Reset')}</button></div></div>
+ ${fieldFor('breed',t('犬種','Breed'),'text','placeholder="'+t('例如：金毛尋回犬','e.g. Golden Retriever')+'"')}
+ ${select(p,'gender',t('性別','Sex'),[blank,['male',t('男孩','Male')],['female',t('女孩','Female')]])}
+ ${fieldFor('birth_date',t('出生日期','Date of birth'),'date','max="'+new Date(Date.now()+28800000).toISOString().slice(0,10)+'"')}
+ ${fieldFor('coat_marks',t('毛色與明顯特徵','Colour and markings'))}
+</details>
+<details><summary>${t("聯絡方式","Contacts")}<span>5</span></summary>
  ${fieldFor('owner_name',t('主人稱呼','Owner name'))}
  ${fieldFor('owner_phone',t('聯絡電話 *','Phone *'),'tel',phone+' required')}
  <small>${t('此號碼會公開顯示。實體狗牌上的刻字不會改變。','Shown on the public profile. The printed number stays unchanged.')}</small>
- ${fieldFor('owner_message',t('給拾獲者的話','Message for the finder'),'long')}
- ${select(p,'profile_language',t('掃描時顯示的語言','Language when scanned'),[['',t('跟隨目前語言','Use current language')],['zh-Hant','中文'],['en','English']])}
- </section>
- <details><summary>${t('備用聯絡人','Backup contact')} <small>· ${optional}</small></summary>
- ${fieldFor('backup_owner_name',t('稱呼','Name'))}${fieldFor('backup_phone',t('備用電話','Backup phone'),'tel',phone)}</details>
- <details><summary>${t('更多寵物資料','More pet details')} <small>· ${optional}</small></summary>
- ${fieldFor('breed',t('犬種','Breed'),'text','placeholder="'+t('例如：金毛尋回犬','e.g. Golden Retriever')+'"')}
- ${fieldFor('birth_date',t('出生日期','Date of birth'),'date','max="'+new Date(Date.now()+28800000).toISOString().slice(0,10)+'"')}
- ${select(p,'gender',t('性別','Sex'),[blank,['male',t('男孩','Male')],['female',t('女孩','Female')]])}
+ ${fieldFor('backup_owner_name',t('備用聯絡人','Backup contact'))}${fieldFor('backup_phone',t('備用電話','Backup phone'),'tel',phone)}
+ ${fieldFor('location',t('常在地區（公開，請勿填寫住址）','Area (public, omit your address)'))}
+</details>
+<details><summary>${t("健康與生活","Health & care")}<span>5</span></summary>
  ${select(p,'neutered',t('絕育情況','Neuter status'),[blank,['neutered',t('已絕育','Neutered')],['not neutered',t('未絕育','Not neutered')]])}
- ${fieldFor('coat_marks',t('毛色與明顯特徵','Colour and markings'))}
  ${fieldFor('diet',t('飲食、過敏與健康提醒','Diet, allergies and health notes'),'long')}
  ${fieldFor('personality',t('性格及相處提示','Temperament and handling'),'long')}
- ${fieldFor('location',t('常在地區（公開，請勿填寫住址）','Area (public, omit your address)'))}
  ${fieldFor('clinic',t('獸醫診所','Vet clinic'))}
  ${fieldFor('clinic_phone',t('診所電話','Clinic phone'),'tel')}
- </details>
+</details>
+<details><summary>${t("留言與設定","Message & settings")}<span>2</span></summary>
+ ${fieldFor('owner_message',t('給拾獲者的話','Message for the finder'),'long')}
+ ${select(p,'profile_language',t('掃描時顯示的語言','Language when scanned'),[['',t('跟隨目前語言','Use current language')],['zh-Hant','中文'],['en','English']])}
+</details>
+</section>
  <section><h2>${t('私人通知設定','Private notifications')}</h2>
  ${fieldFor('email',t('掃描通知電郵 *','Scan alert email *'),'email','required')}
  <small>${t('僅供主人接收通知，拾獲者看不到。更改後須驗證新地址。登入仍使用下單電郵。','Hidden from finders. Verify a new address before saving. Your original order email remains your login.')}</small><div id="challenge"></div></section>

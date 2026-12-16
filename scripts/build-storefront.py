@@ -898,7 +898,7 @@ function showEditor(body,en){
     const opening=!section.open;
     list.querySelectorAll('details').forEach(d=>d.open=false);
     section.open=opening;updateDemo.open=opening?idx:-1;
-    list.scrollTop=opening?section.offsetTop:0;
+    if(opening&&summary.getBoundingClientRect().top<80)summary.scrollIntoView({block:'center'});
    };
   }else add(section,'strong',name);
   for(const [key,title,initial,kind] of items){
@@ -931,7 +931,7 @@ function showEditor(body,en){
   }
   if(saved&&section.childElementCount===1)section.remove();
  });
- body.querySelector('.up-save').onclick=()=>{stop();updateDemo.saved=!saved;updateDemo.open=-1;draw(6)};
+ body.querySelector('.up-save').onclick=()=>{stop();updateDemo.saved=!saved;updateDemo.open=-1;draw(6);swipePanel.scrollIntoView({block:"start"})};
 }
 const steps=[
 [scene,bi('拾獲者用手機輕碰狗牌','Tap the tag'),bi('將手機頂端靠近狗牌。','Hold the top of your phone near the tag.')],
@@ -1029,7 +1029,7 @@ swipePanel.addEventListener('touchend',e=>{
 },{passive:false});
 pause.onclick=()=>{paused=!paused;draw(i)};dots.forEach((b,j)=>b.onclick=()=>{paused=true;draw(j)});
 [...row.children].forEach((b,j)=>b.onclick=()=>{demo.scrollIntoView({block:'start'});draw([0,2,2,4][j])});
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;draw(i)},{threshold:.25}).observe(q('.lt-show'));new MutationObserver(()=>draw(i)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.addEventListener('visibilitychange',()=>draw(i));demo.querySelectorAll('.lt-mails article').forEach((box,j)=>{const btn=document.createElement('button');btn.innerHTML=bi('查看電郵範例 ↗','View sample email ↗');btn.style.cssText='display:block;margin-top:12px;text-decoration:underline;font-weight:bold';btn.onclick=()=>{paused=true;draw(j?5:3);demo.scrollIntoView({block:'start'})};box.append(btn)});draw(0);
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(i===6)scheduleTour();else draw(i)},{threshold:.25}).observe(q('.lt-show'));new MutationObserver(()=>draw(i)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.addEventListener('visibilitychange',()=>draw(i));demo.querySelectorAll('.lt-mails article').forEach((box,j)=>{const btn=document.createElement('button');btn.innerHTML=bi('查看電郵範例 ↗','View sample email ↗');btn.style.cssText='display:block;margin-top:12px;text-decoration:underline;font-weight:bold';btn.onclick=()=>{paused=true;draw(j?5:3);demo.scrollIntoView({block:'start'})};box.append(btn)});draw(0);
 })();
 </script>"""
     import subprocess
@@ -1088,6 +1088,24 @@ window.addEventListener('storage',e=>{if(e.key==='tsun.demo.public')location.rel
     saved_scan = saved_scan.replace("const en = profileParams.get('lang')==='en';","const en = (JSON.parse(localStorage.getItem('tsun.demo.public')||'{}').profile_language||localStorage.getItem('tsun.demo.lang'))==='en';")
     saved_scan = saved_scan.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     (output / 'lucky-nfc.html').write_text(saved_scan, encoding='utf-8')
+    # A preview-only copy of the owner UI, with no network adapter or private data.
+    owner_source = Path('scripts/owner.js').read_text()
+    owner_sample = owner_source[:owner_source.index("async function request(")] + """
+const demoPet={pet_name:'Lucky',owner_name:'Simon',owner_phone:'12345678',breed:t('中華田園犬','Chinese village dog'),gender:'male',birth_date:'2023-11-14',coat_marks:t('紅棕色','Red-brown'),backup_owner_name:'Alex',backup_phone:'12345679',location:t('九龍','Kowloon'),neutered:'neutered',diet:t('對雞肉過敏','Allergic to chicken'),personality:t('慢熱','Shy'),clinic:t('示範動物診所','Demo Vet Clinic'),clinic_phone:'12345670',owner_message:t('請陪我等主人來接我。','Please stay with me.')};
+const demoState={pet:JSON.parse(sessionStorage.getItem('owner.sample')||'null')||demoPet,email:'demo@example.com',slug:'lucky',links:[{slug:'lucky',name:'Lucky',url:'/owner-result.html'}],order:{stage:2}};
+async function request(action,payload={}){
+ if(action==='save')demoState.pet={...demoState.pet,...payload.data};
+ if(action==='logout'){sessionStorage.removeItem('owner.sample');return}
+ if(!['save','read'].includes(action))throw Error('invalid');
+ sessionStorage.setItem('owner.sample',JSON.stringify(demoState.pet));
+ return demoState;
+}
+""" + owner_source[owner_source.index("async function run("):]
+    owner_sample=owner_sample.replace("query.get('staff')==='1'","false").replace("query.get('order')||''","'DEMO-1216'").replace("'/assets/8tsun8-icon.png'","'/owner-face.webp'").replace("t('主人專區','Owner access')","t('僅供試用 · 請填虛構資料','Demo · Use sample data only')").replace("form.elements.email.oninput","form.elements.email.readOnly=true;form.elements.email.oninput").replace('已更新，原有 NFC 網址保持不變。','示範已儲存，僅限此分頁。').replace('Saved. Your NFC link is unchanged.','Demo saved in this tab only.').replace("target=\"_blank\"","")
+    owner_sample=owner_sample.replace("僅供主人接收通知，拾獲者看不到。更改後須驗證新地址。登入仍使用下單電郵。","試用時無法更改電郵，正式使用時須驗證新地址。").replace("Hidden from finders. Verify a new address before saving. Your original order email remains your login.","Email changes are disabled in this demo. Owners must verify a new address.")
+    (output/'owner-sample.js').write_text(owner_sample)
+    (output/'owner-sample.html').write_text(Path('scripts/owner.html').read_text().replace('/owner.js','/owner-sample.js'))
+    (output/'owner-result.html').write_text(saved_scan.replace('localStorage','sessionStorage').replace('tsun.demo.public','owner.sample'))
     demo_entry = """<script>
 window.addEventListener('load',()=>{
  const en=tsunHomeEntry.searchParams.get('lang')==='en';
@@ -1153,16 +1171,16 @@ source=replace_once(source,'</head>',"""<style>
 #tsunEnterGate .ts-home-tag-price{font-size:clamp(21px,2.2vw,27px);margin-top:10px}
 #tsunEnterGate .tag-includes{font:inherit;letter-spacing:0;margin:4px auto 0;padding:4px 5px;background:none;border:0;color:#205f5b;cursor:pointer;pointer-events:auto;font-weight:550;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
 #tsunEnterGate .tag-includes:after{content:' ›';font-weight:bold}
-#lt-demo .up-demo{width:min(100%,370px);height:390px;background:white;border:0;padding:0;border-radius:22px;box-shadow:0 7px 22px #19465612}
+#lt-demo .lt-phone.up-demo{width:min(100%,370px);height:auto!important;max-height:none!important;background:white;border:0;padding:0;border-radius:22px;box-shadow:0 7px 22px #19465612}
 #lt-demo .up-demo:before{display:none}
-#lt-demo .up-demo .lt-screen{height:100%}
-#lt-demo .up-card{padding:16px 17px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;height:100%;color:#1e444a}
+#lt-demo .up-demo .lt-screen{height:auto;overflow:visible}
+#lt-demo .up-card{padding:16px 17px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;height:auto;color:#1e444a}
 #lt-demo .up-head{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;color:#15665b}
 #lt-demo .up-head img{width:58px!important;height:58px!important;margin:0!important;padding:4px;background:#e0f6ed;border-radius:50%;box-sizing:border-box}
 #lt-demo .up-head b{font-size:21px;color:#1e414c}
 #lt-demo .up-card{gap:12px}
 #lt-demo .up-head img{object-fit:cover}
-#lt-demo .up-list{position:relative;overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;padding:1px}
+#lt-demo .up-list{position:relative;overflow:visible;padding:1px}
 #lt-demo .up-list details,#lt-demo .up-list section{background:#f2f9f8;border:1px solid #dcedeb;border-radius:14px;padding:0 12px;margin:0 0 7px;text-align:left}
 #lt-demo .up-list summary{display:flex;align-items:center;cursor:pointer;min-height:51px;font-size:15px;font-weight:650;color:#1d4651;gap:6px;list-style:none}
 #lt-demo .up-list summary::-webkit-details-marker{display:none}
