@@ -84,21 +84,21 @@ def install_breed_voices(html):
         raise SystemExit("Each breed needs distinct non-silent PCM")
     data = json.dumps(voices, ensure_ascii=False, separators=(",", ":"))
     html = html[:start] + data + html[start + length:]
-    # Keep bilingual disclosures in the preview, outside exported tag artwork.
-    kinds = {key: v["kind"] for key, v in voices.items()}
+    # Only family-level recordings have a visible subtype note.
+    family_keys = [key for key, v in voices.items() if v["kind"] == "family-recording"]
     html = replace_once(html, 'function renderVisibleBoard(el,side){', """
-const barkKinds = """ + json.dumps(kinds) + """;
+const familyRecordingKeys = """ + json.dumps(family_keys) + """;
 function renderVisibleBoard(el,side){
   if(el?.id==='builderPreview'){
     const note=document.getElementById('barkNotice');
     const key=state.selectedBreedKey;
-    const kind=side==='front' && portraitChosen && barkKinds[key];
     if(note){
-      const simulated=kind==='stylized', family=kind==='family-recording';
-      note.hidden=!(simulated||family);
-      const collie=key==='rough-collie';
-      note.firstElementChild.textContent=simulated?'Simulated bark':collie?'Collie recording':'Schnauzer recording';
-      note.lastElementChild.textContent=simulated?'模擬叫聲':collie?'柯利犬錄音':'雪納瑞錄音';
+      note.hidden=!(side==='front' && portraitChosen && familyRecordingKeys.includes(key));
+      if(!note.hidden){
+        const collie=key==='rough-collie';
+        note.firstElementChild.textContent=collie?'Collie recording':'Schnauzer recording';
+        note.lastElementChild.textContent=collie?'柯利犬錄音':'雪納瑞錄音';
+      }
     }
   }""")
     html = replace_once(html, '<div class="stage-box"><div id="decorScene"',
@@ -114,6 +114,21 @@ function renderVisibleBoard(el,side){
 </style></head>""")
     html = replace_once(html, "const voice=voices[name]||voices.Labo;", "const voice=voices[name];")
     html = replace_once(html, "state.selectedBreedKey||'native-medium',start", "state.selectedBreedKey,start")
+    # Gaze rendering is optional. Detaching its canvas (e.g. Reduce Motion or
+    # scrolling) must not silence a selected voice. Sound already stops on
+    # selection changes, page changes, visibilitychange and pagehide.
+    html = replace_once(html,
+        "if(reaction||pendingReaction||barkingUntil>performance.now())window.tsunPreviewBark?.stop();barkingUntil=0;",
+        "barkingUntil=0;")
+    html = replace_once(html, "if(reaction||pendingReaction)window.tsunPreviewBark?.stop();stop();if(!current)return;",
+                        "stop();if(!current)return;")
+    html = replace_once(html, "function deactivate(){pointer=null;if(reaction||pendingReaction)window.tsunPreviewBark?.stop();stop();}",
+                        "function deactivate(){pointer=null;stop();}")
+    html = replace_once(html, "window.tsunPreviewReaction=()=>react({type:'selection',target:board});",
+                        """window.tsunPreviewReaction=()=>{
+    if(!enabled())window.tsunPreviewBark?.play(state.selectedBreedKey);
+    else react({type:'selection',target:board});
+  };""")
     return replace_once(html,
         "const key=breed==='__reveal'?'__reveal':Object.hasOwn(voices,breed)?breed:'native-medium';",
         "const key=breed; if(key!=='__reveal'&&!Object.hasOwn(voices,key)){failed();return;}")
@@ -123,12 +138,19 @@ page = install_breed_voices(page)
 credits_path = output / "audio-credits.html"
 credits = credits_path.read_text(encoding="utf-8")
 for before, after in [
-    ("The remaining 11 options", "The remaining 12 options"),
+    ("The remaining 11 options use individual simulated effects, not recordings of those breeds.",
+     "The other 12 options use individual sound effects created for these previews."),
+    ("Simulated effects: ", "Sound effects for "),
+    ("Simulated effects made with", "Sound effects made with"),
     ("Old English Sheepdog and Bernese Mountain Dog.", "Old English Sheepdog, Bernese Mountain Dog and Shetland Sheepdog."),
-    ("其餘 11 個選項", "其餘 12 個選項"),
-    ("古牧、伯恩山。", "古牧、伯恩山、喜樂蒂牧羊犬。"),
+    ("其餘 11 個選項暫用獨立模擬音效，不代表該品種的實錄。", "其餘 12 個選項使用為試聽而製作的獨立音效。"),
+    ("暫用模擬音效：", "使用音效的犬種包括"),
+    ("模擬音效使用", "音效使用"),
+    ("薩摩耶、日系秋田、古牧、伯恩山。", "薩摩耶、日系秋田、古牧、伯恩山、喜樂蒂牧羊犬。"),
 ]:
     credits = replace_once(credits, before, after)
+    # The storefront also embeds these translations for its policy viewer.
+    page = replace_once(page, before, after)
 credits_path.write_text(credits, encoding="utf-8")
 
 # Standalone SVG exports use these masks as inline images. Browsers disallow
@@ -673,6 +695,7 @@ def install_nfc_tour(page):
       if(openingReader||bookDialog.open)return;
       savedTop=gate.scrollTop;openingReader=true;seek=null;
       endHover(false);select(index,true,false);stopFlow();firstIndex=selected;
+      dogVoice.play(entries[selected].dog);
       gate.setAttribute('data-book-modal','');
       const faces=allButtons.filter(b=>Number(b.dataset.bookIndex)===selected).map(b=>b.querySelector('.ts-book-cover')).filter(Boolean);
       const duration=motion?.matches?0:380;
@@ -684,6 +707,11 @@ def install_nfc_tour(page):
     }
     function releaseReaderNavigation(){if(bookDialog.open)bookDialog.close()}
 """ + page[reader_end:]
+    # Moving tags, shelf covers and the reader button all open the same profile.
+    # Play once in that shared gesture, before the opening animation.
+    page = replace_once(page, "      dogVoice.play(entries[index].dog);\n", "")
+    page = replace_once(page, "()=>{dogVoice.play(entries[selected].dog);openSelectedProfile();}",
+                        "()=>openSelectedProfile()")
     page = replace_once(page, '</head>', """<style>#tsunEnterGate[data-book-modal]{overflow:hidden!important}
 #tsunProfileStory>.ts-profile-sheet,#tsunProfileStory .ts-book-reader-label,#tsunProfileReading,#tsunProfileStory .ts-profile-description{display:none!important}
 #tsunProfileStory .ts-profile-heading{min-height:0!important;height:auto!important;padding:32px 14px 12px!important;margin:0 auto!important}
