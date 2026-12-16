@@ -977,6 +977,23 @@ function demoOnly(event){
 document.querySelectorAll('a[href^="tel:"], #share-scan button').forEach(el=>el.addEventListener('click',demoOnly));"""
     scan = replace_once((output / 'lucky88.html').read_text(), "loadLockedProfile().catch(() => showStatus(profileCopy['zh-Hant'].unavailable));", sample_scan.replace('__DOG__',face))
     (output / 'scan-preview.html').write_text(scan.replace('</head>','<meta name="robots" content="noindex"></head>'),encoding='utf-8')
+    # Isolated preview only. Use the existing scan renderer and its inert actions.
+    for filename in ['owner-demo.html','owner-demo.js']:
+        shutil.copyfile(Path('scripts') / filename, output / filename)
+    (output / 'owner-face.webp').write_bytes(base64.b64decode(face.split(',')[1]))
+    saved_scan = replace_once(scan, 'applyProfile(demo);', """
+const saved = JSON.parse(localStorage.getItem('tsun.demo.public') || '{}');
+const prefs = localStorage.getItem('tsun.demo.lang') || 'zh-Hant';
+const sample = {pet_name:'Lucky',owner_name:'Simon',owner_phone:'+852 1234 5678',base_variant:'green1',photo_data:'/owner-face.webp',...saved};
+sample.profile_language = saved.profile_language || prefs;
+if (!('breed' in saved)) sample.breed = sample.profile_language==='en'?'Chinese Village Dog':'中華田園犬';
+applyProfile(sample);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('storage',e=>{if(e.key==='tsun.demo.public')location.reload()});
+""")
+    saved_scan = saved_scan.replace("const en = profileParams.get('lang')==='en';","const en = (JSON.parse(localStorage.getItem('tsun.demo.public')||'{}').profile_language||localStorage.getItem('tsun.demo.lang'))==='en';")
+    saved_scan = saved_scan.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
+    (output / 'lucky-nfc.html').write_text(saved_scan, encoding='utf-8')
     demo_entry = """<script>
 window.addEventListener('load',()=>{
  const en=tsunHomeEntry.searchParams.get('lang')==='en';
