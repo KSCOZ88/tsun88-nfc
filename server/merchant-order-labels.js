@@ -19,10 +19,10 @@ async function onlinePayments(id = '', databaseUrl = process.env.DATABASE_URL) {
     throw error;
   });
   const batches = await Promise.all([
-    existing(sql`select merchant_order_id, 'stripe' as provider, status, amount_cents, created_at,
+    existing(sql`select merchant_order_id, 'stripe' as provider, coalesce(to_jsonb(tsun_stripe_orders)->>'payment_method','stripe') as method, status, amount_cents, created_at,
       order_snapshot->'items'->0->>'petName' as pet_name
       from tsun_stripe_orders where status in ('paid', 'pending') and (${id} = '' or merchant_order_id = ${id})`),
-    existing(sql`select merchant_order_id, 'airwallex' as provider, status, amount_cents, created_at,
+    existing(sql`select merchant_order_id, 'airwallex' as provider, coalesce(to_jsonb(tsun_airwallex_orders)->>'payment_kind','airwallex') as method, status, amount_cents, created_at,
       order_snapshot->'items'->0->>'petName' as pet_name
       from tsun_airwallex_orders where status in ('paid', 'pending') and (${id} = '' or merchant_order_id = ${id})`),
     existing(sql`select merchant_order_id, 'paypal' as provider, payment_status as status, amount_cents, created_at,

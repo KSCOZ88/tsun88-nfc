@@ -416,6 +416,14 @@ function makeHandler({getConfig = configuration, getDb = postgres, getPayments =
         if (!['login','logout'].includes(req.body?.action)) throw failure(404,'not_available');
       }
       if (req.method === 'GET') {
+        if (req.query?.insights === '1') {
+          if (!authenticated) throw failure(401, 'sign_in_required');
+          if (preview) throw failure(404,'not_available');
+          const insights = require('./shop-insights');
+          const period = req.query.period || '7';
+          insights.bounds(period);
+          return res.status(200).json(await insights.report(getDb(config.connection),await payments(),period));
+        }
         if (req.query?.profile) {
           if (!authenticated) throw failure(401, 'sign_in_required');
           return res.status(200).json(await loadProfile(getDb(config.connection), req.query.profile));

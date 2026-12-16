@@ -1019,3 +1019,18 @@ install_nfc_tour(page)
 
 from customer_copy import apply as apply_customer_copy
 apply_customer_copy(output, preview)
+
+if preview:
+    shutil.copyfile("scripts/insights-preview.html", output / "insights-preview.html")
+else:
+    for target in ("index.html", "custom-pet-tags.html", "zh-hant/custom-pet-tags.html"):
+        dest = output / target
+        dest.write_text(replace_once(dest.read_text(), "</body>", '<script defer src="/assets/store-journey.js"></script></body>'))
+    policy = output / 'privacy.html'
+    body = policy.read_text()
+    for heading, note in [
+        ('5. Browser storage', 'We use a random tab identifier in session storage for shopping analytics. We measure the broad referral source, furthest step and whether a hashed order reference matches a payment. Visits restart after 30 minutes of inactivity on re-entry. Visit data is used for up to 90 days. We respect Global Privacy Control and Do Not Track for these measurements.'),
+        ('5. 瀏覽器本機儲存', '我們在分頁暫存隨機識別碼，統計到訪來源類別、最遠購買步驟，並以雜湊訂單編號比對付款結果。相隔 30 分鐘未操作後再次進入會另計訪問。訪問紀錄用於最多 90 天的分析。如啟用「全球私隱控制」或「請勿追蹤」，將不記錄這些瀏覽行為。')
+    ]:
+        body = replace_once(body, heading+'</h2>', heading+'</h2><p>'+note+'</p>')
+    policy.write_text(body)

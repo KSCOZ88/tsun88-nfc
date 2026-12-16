@@ -36,6 +36,8 @@
   const status = element('p');
   status.setAttribute('role', 'status');
   const content = element('div');
+  const insights = element('div');
+  let refreshInsights;
   let result;
   let previewMode = true;
   let statusMessage = ['', ''];
@@ -64,7 +66,7 @@
   }
 
   window.addEventListener('tsun-language-change', () => {
-    if (!page.hidden) render();
+    if (!page.hidden) {render();refreshInsights?.();}
   });
 
   function element(tag, label) {
@@ -974,6 +976,10 @@
   }
 
   async function load(afterSave = false) {
+    if (salesView && !previewMode && !refreshInsights && window.shopInsights) {
+      page.insertBefore(insights,content);
+      refreshInsights = window.shopInsights(insights, value=>request('&insights=1&period='+value),period==='all'?'90':period);
+    }
     if (salesView) report('正在讀取銷售資料…', 'Loading sales data…');
     else report('正在讀取訂單…', 'Loading orders…');
     try {
