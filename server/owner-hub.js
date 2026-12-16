@@ -81,6 +81,12 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   const cfg=config();ensure(cfg.preview===false,404,'missing');
   ensure(req.method==='POST'&&req.headers.origin==='https://'+req.headers.host&&/^application\/json\b/i.test(req.headers['content-type']||''),403,'denied');
   const b=req.body||{},id=b.id,action=b.action,admin=b.merchant===true;
+  if(action==='missingPublic'){
+   ensure(typeof b.slug==='string'&&/^[a-zA-Z0-9_-]{1,200}$/.test(b.slug));
+   const db=connect(cfg.connection);
+   const [report]=await db`select active,area,seen,note from tsun_hub.missing_pet where slug=${b.slug} and active`;
+   return res.json(report||{active:false});
+  }
   const clear=c=>res.setHeader('Set-Cookie',cookieName+'='+c+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(c?1800:0));
   if(action==='logout'){clear('');return res.json({ok:true})}
   ensure(typeof id==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(id));
@@ -110,6 +116,18 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   }
   const slug=b.slug||links[0]?.slug;
   if(slug)ensure(links.some(x=>x.slug===slug),403,'denied');
+  if(action==='missing'){
+   ensure(slug&&b.slug===slug&&!admin,403,'denied');
+   const d=b.data;
+   ensure(typeof d?.active==='boolean');
+   const area=d.active?clean(d.area,48):'',seen=d.active?clean(d.seen,16):'',note=d.active?clean(d.note,90):'';
+   ensure(!seen||/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(seen));
+   const [report]=await sql`insert into tsun_hub.missing_pet(slug,active,area,seen,note)
+    values(${slug},${d.active},${area},${seen},${note})
+    on conflict(slug) do update set active=excluded.active,area=excluded.area,seen=excluded.seen,note=excluded.note
+    returning active,area,seen,note`;
+   return res.json(report);
+  }
   if(['notify','save'].includes(action)){
    ensure(slug&&validMail(mail(b.email)));
    const target=mail(b.email),change=sign(secret,'notify',id,slug);
@@ -127,7 +145,8 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   const [order]=await sql`select stage,carrier,tracking as number,stamp as time from tsun_hub.shipping where oid=${id}`;
   const [pet]=slug?await sql`select public.get_pet_profile(${slug}) as data,tsun_hub.recipient(${id},${slug}) as address`:[];
   if(order&&!admin&&order.stage<4){order.carrier='';order.number=''}
-  return res.json({links,slug,offline,order:order||{stage:0,carrier:'',number:''},pet:pet?.data,email:pet?.address||email});
+  const [missing]=slug?await sql`select active,area,seen,note from tsun_hub.missing_pet where slug=${slug} and active`:[];
+  return res.json({missing,links,slug,offline,order:order||{stage:0,carrier:'',number:''},pet:pet?.data,email:pet?.address||email});
  }catch(e){if(!e.reason)console.error('Owner hub',String(e.code||'error').slice(0,30));
  return res.status(e.reason?e.status:503).json({error:e.reason||'unavailable'})}
  };

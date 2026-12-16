@@ -1,0 +1,127 @@
+'use strict';
+function mountRescue(demo){
+ const pet=state.pet, petName=pet.pet_name||name(), phone=pet.owner_phone||'', esc=escapeHtml;
+ const storage='rescue.lucky', box=document.createElement('div');
+ let report=(demo?JSON.parse(localStorage.getItem(storage)||'null'):state.missing)||{active:false};
+ let details={...report}, showPhone=false;
+ const link=()=>demo?new URL('/owner-result.html?lang='+locale()+'&lost='+Number(report.active),location.origin).href:
+   state.links.find(item=>item.slug===state.slug).url;
+ const qrTitle=t('檔案二維碼','Profile QR'),posterTitle=t('尋狗海報','Lost dog poster');
+ box.id='rescue';ui.append(box);
+ function draw(){
+  box.className=report.active?'active':'';
+  box.innerHTML='<div class="rtop"><div><strong>'+t('走失模式','Lost mode')+'</strong><small>'+
+   (report.active?t('已開啟 · 優先顯示求助資訊','On · Help shown first'):t('已關閉','Off'))+'</small></div>'+
+   '<button class="alarm" type="button">'+(report.active?t('已找回','Found safe'):t('開啟','Turn on'))+'</button></div>'+
+   '<div class="rgrid">'+[qrTitle,posterTitle].map((title,i)=>'<button type="button"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="'+(i?'M4 2h16v20H4zM7 6h10v7H7zM7 16h10M7 19h6':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 19v2h3M21 20v2')+'"/></svg>'+title+'</button>').join('')+'</div>'+
+   (report.active?'<button type="button" class="plain">'+t('修改求助資訊','Edit alert')+'</button>':'')+
+   (demo?'<small>'+t('Lucky 示範 · 僅在此瀏覽器儲存，請勿輸入真實資料。','Lucky demo · Saved in this browser only. Use sample details.')+'</small>':'');
+  box.querySelectorAll('button').forEach((b,i)=>b.onclick=[()=>report.active?found():editor(),()=>art(false),()=>art(true),()=>editor()][i]);
+  if(demo&&$('#scan'))$('#scan').href=link();
+ }
+ function modal(title){
+  const d=document.createElement('dialog');d.className='rbox';d.setAttribute('aria-label',title);
+  d.innerHTML='<div class="rtop"><strong>'+esc(title)+'</strong><button class="rclose" aria-label="'+t('關閉','Close')+'">×</button></div><div class="rbody"></div><div role="alert"></div>';
+  document.body.append(d);d.onclose=()=>d.remove();d.querySelector('button').onclick=()=>d.close();d.showModal();
+  return d;
+ }
+ function fields(d,poster){
+  const body=d.querySelector('.rbody');
+  body.innerHTML='<small>'+ (poster?t('只修改海報，不會更改公開檔案。','These edits affect only the poster.'):t('開啟後，掃描名牌會優先顯示求助資訊、致電及分享位置按鈕。以下選填資料會公開，請勿填寫住址。','Show the alert, call and location buttons first. Optional details below will be public. Avoid home addresses.'))+'</small>'+
+   '<label>'+t('最後出現地點','Last seen near')+'<input maxlength="48" id="rarea" placeholder="'+t('例如：九龍公園','e.g. Kowloon Park')+'"></label>'+
+   '<label>'+t('走失時間（當地）','Last seen (local time)')+'<input type="datetime-local" id="rseen"></label>'+
+   '<label>'+t('給拾獲者的留言','Message to finder')+'<textarea rows="2" maxlength="90" id="rnote"></textarea></label>'+
+   (poster&&phone?'<label><input type="checkbox" id="rphone"> '+t('在海報上印出 ','Print on poster ')+esc(phone)+'</label>':'')+
+   '<button class="go wide">'+(poster?t('更新海報','Update poster'):report.active?t('儲存求助資訊','Save alert'):t('確認開啟走失模式','Turn on lost mode'))+'</button>';
+  for(const k of ['area','seen','note'])d.querySelector('#r'+k).value=(poster?details:report)[k]||'';
+  if(d.querySelector('#rphone'))d.querySelector('#rphone').checked=showPhone;
+  body.querySelector('button').onclick=()=>{
+   const data={active:true};for(const k of ['area','seen','note'])data[k]=d.querySelector('#r'+k).value.trim();
+   if(!poster)return update(d,data);
+   showPhone=!!d.querySelector('#rphone')?.checked;details=data;d.close();art(true);
+  };
+ }
+ function editor(){fields(modal(t('走失模式','Lost mode')),false)}
+ function found(){
+  const d=modal(t('已經找到牠了嗎？','Back home safely?'));
+  d.querySelector('.rbody').innerHTML='<p>'+t('關閉後會清除求助資訊，原有檔案和二維碼繼續有效。已分享的海報需自行撤回。','Turning off clears the alert. The profile and QR still work. Remove any shared posters separately.')+'</p><button class="go wide">'+t('確認已找回','Turn off lost mode')+'</button>';
+  d.querySelector('.go').onclick=()=>update(d,{active:false});
+ }
+ async function update(d,data){
+  d.querySelectorAll('button').forEach(b=>b.disabled=true);d.oncancel=e=>e.preventDefault();
+  try{
+   if(demo)localStorage.setItem(storage,JSON.stringify(data));
+   report=demo?data:await request('missing',{data});
+   state.missing=report;details={...report};showPhone=false;draw();d.close();
+   toast(report.active?t('求助資訊已更新','Alert updated'):t('歡迎回家！','Welcome home!'));
+  }catch{
+   d.oncancel=null;d.querySelectorAll('button').forEach(b=>b.disabled=false);
+   d.querySelector('[role=alert]').textContent=t('未能儲存，請重新登入再試。','Could not save. Sign in again and retry.');
+  }
+ }
+ async function art(poster){
+  const title=poster?posterTitle:qrTitle,d=modal(title),body=d.querySelector('.rbody');
+  body.textContent=t('正在製作…','Preparing…');
+  try{
+   const url=link(),qr=qrcode(0,'M');qr.addData(url);qr.make();
+   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=poster?1440:1080;
+   const ctx=canvas.getContext('2d'),ink='#163e46',green='#146b5f';
+   function fill(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+   function code(x,y,w){
+    const n=qr.getModuleCount(),u=Math.floor(w/(n+8)),gap=Math.floor((w-n*u)/2);
+    fill('white',x,y,w,w);
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))fill('#102e35',x+gap+c*u,y+gap+r*u,u,u);
+   }
+   function line(str,y,size,color=ink,x=540,w=964,align='center'){
+    ctx.font='bold '+size+'px -apple-system,Arial,sans-serif';ctx.fillStyle=color;ctx.textAlign=align;
+    ctx.fillText(String(str||'').replace(/\s+/g,' '),x,y,w);
+   }
+   fill('#fffdf7',0,0,1080,canvas.height);
+   if(!poster){
+    fill('#e4f6f0',0,0,1080,1080);
+    line(petName,111,74);code(140,151,800);line('8TSUN8   •   '+t('寵物檔案','PET PROFILE'),1030,39,green);
+   }else{
+    fill('#b73237',0,0,1080,169);
+    line(t('尋 找 走 失 狗 狗','MISSING DOG'),117,92,'white');
+    const img=new Image();img.src=photo();await img.decode();
+    const scale=Math.min(966/img.naturalWidth,506/img.naturalHeight);
+    const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+    ctx.drawImage(img,(1080-w)/2,190+(506-h)/2,w,h);
+    line(petName,778,79);line(demo&&petName==='Lucky'?t('唐狗','Mixed breed'):pet.breed,833,39,green);
+    line(details.area||t('請幫我回家','Please help me get home'),906,49);
+    line(details.seen?.replace('T',' '),961,38);
+    const note=details.note||t('如有發現，請掃碼聯絡主人。','If you see me, please scan to contact my owner.');
+    const parts=Array.from(note.replace(/\s+/g,' '));
+    for(let i=0;i<3&&parts.length;i++)line(parts.splice(0,30).join(''),1014+i*40,35);
+    fill('#e4f6f0',0,1118,1080,322);code(49,1130,296);
+    line(t('掃碼聯絡主人','Scan to contact owner'),1218,46,ink,383,645,'left');
+    if(showPhone)line(phone,1301,55,green,383,645,'left');
+    line('8TSUN8'+(demo?t('   ·   示範','   ·   DEMO'):''),1381,34,green,383,635,'left');
+   }
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error();
+   if(!d.open)return;
+   const file=new File([blob],poster?'8TSUN8-missing.png':'8TSUN8-QR.png',{type:'image/png'});
+   const objectUrl=URL.createObjectURL(blob);
+   d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(objectUrl),30000));
+   body.innerHTML='<img alt="'+title+'">'+(poster?'<button class="wide">'+t('補充時間、地點及電話','Edit time, place & phone')+'</button>':'')+
+    '<small>'+t('掃碼可查看公開資料及聯絡電話。','Scanning reveals public details and contact numbers.')+
+    (demo?t(' 跨裝置只示範 Lucky 和產生時的模式。',' Other devices show sample Lucky and the mode at creation.'):t(' 開啟檔案可能觸發掃描通知。',' Opening may trigger a scan alert.'))+'</small>'+
+    '<div class="rgrid"><button>'+t('儲存圖片','Save image')+'</button><button class="go">'+(poster?t('分享海報','Share poster'):t('分享檔案','Share profile'))+'</button></div><a rel="noreferrer">'+t('查看公開檔案','View public profile')+' ↗</a>';
+   body.querySelector('img').src=objectUrl;
+   body.querySelector('a').href=url;
+   if(poster)body.querySelector('.wide').onclick=()=>{d.close();fields(modal(posterTitle),true)};
+   const [save,share]=body.querySelectorAll('.rgrid button');
+   function download(){const a=document.createElement('a');a.href=objectUrl;a.download=file.name;document.body.append(a);a.click();a.remove()}
+   const files={files:[file]};
+   save.onclick=()=>{download();d.querySelector('[role=alert]').textContent=t('也可長按圖片儲存到相簿。','You can also press and hold the image to save it.')};
+   share.onclick=async()=>{
+    try{
+     if(navigator.share&&(!poster||navigator.canShare?.(files)))await navigator.share(poster?files:{title:petName,url});
+     else if(poster)download();
+     else{await navigator.clipboard.writeText(url);d.querySelector('[role=alert]').textContent=t('已複製連結','Link copied')}
+    }catch(e){if(e.name!=='AbortError')d.querySelector('[role=alert]').textContent=t('請長按圖片或連結分享。','Press and hold the image or link to share.')}
+   };
+  }catch{body.textContent=t('製作失敗，請重新載入再試。','Could not create image. Reload and retry.')}
+ }
+ draw();
+}
