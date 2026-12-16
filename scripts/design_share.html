@@ -26,7 +26,10 @@ dialog.tagDialog:not([open]){display:none}
 <img id="exportImage" alt="8TSUN8" hidden><p id="exportNote" role="status"></p><a id="exportLink" class="exportLink" hidden download="8TSUN8.png"></a></dialog>
 <script id="design-sharing">
 (()=>{
- const by=id=>document.getElementById(id), price=by('priceContents'), details=by('contentsDialog'), modal=by('imageDialog'), image=by('exportImage'), link=by('exportLink');
+ const by=id=>document.getElementById(id), price=document.createElement('button'), details=by('contentsDialog'), modal=by('imageDialog'), image=by('exportImage'), link=by('exportLink');
+ price.type='button';price.id='priceContents';price.setAttribute('aria-haspopup','dialog');price.setAttribute('aria-controls','contentsDialog');
+ price.append(document.createElement('span'));
+ document.querySelector('.ts-home-tag-price strong')?.after(price);
  const save=by('designSave'),share=by('designShare'),page=by('confirm'),board=by('confirmFront');
  const t=(zh,en)=>document.documentElement.lang.startsWith('zh')?zh:en;
  function labels(){

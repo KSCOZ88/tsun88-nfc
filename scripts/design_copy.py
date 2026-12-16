@@ -111,8 +111,6 @@ def install_copy(page, replace):
     anchor = 'id="tsun-locale-data">{"en":{'
     page = replace(page, anchor, anchor+json.dumps(copy, ensure_ascii=False)[1:-1]+',')
     from pathlib import Path
-    price_button = '<button type="button" id="priceContents" translate="no" aria-haspopup="dialog" aria-controls="contentsDialog"><span></span></button>'
-    page = replace(page, '</strong><button type="button" class="tag-includes"', '</strong>'+price_button+'<button type="button" class="tag-includes"')
     actions = """<div id="designExports" translate="no">
 <button type="button" id="designSave" aria-haspopup="dialog" aria-controls="imageDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span></span></button>
 <button type="button" id="designShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg><span></span></button>
