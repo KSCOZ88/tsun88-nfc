@@ -37,7 +37,7 @@ function demoRender(){
   $('#noticeTip').insertAdjacentHTML('afterend','<p>'+t('此處只供模擬，請使用虛構資料。','Simulation only. Use sample data.')+'</p>');
  }else{
   if(o.stage<4){ui.innerHTML='<section>'+t('在商家頁選擇「已寄出」並儲存，即可預覽電郵。','Save Shipped under Merchant to preview the email.')+'</section>';return}
-  ui.innerHTML=ParcelView.message({id,carrier:o.carrier,number:o.number,en,image:'/size-lucky.svg',demo:true}).html;
+  ui.innerHTML=ParcelView.message({id,carrier:o.carrier,number:o.number,en,image:'/assets/lucky-custom-pet-tag-front.webp',demo:true}).html;
   ui.querySelectorAll('a').forEach(a=>a.onclick=a.hash==='#demo-track'?demoTrack:e=>{e.preventDefault();tab=1;render();scrollTo(0,0)});
  }
 }
