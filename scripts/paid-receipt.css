@@ -29,4 +29,10 @@
 .paid-receipt .pr-links{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 12px}
 .paid-receipt .pr-links:before{content:'';height:14px;width:1px;background:#cedee5;order:1}
 .paid-receipt .pr-links button:last-child{order:2}
+.paid-receipt .pr-another{display:flex;align-items:center;justify-content:center;gap:7px;
+ min-height:48px;margin:0 0 14px;padding:10px 8px;border-radius:26px;background:#e5f3ee;color:#215750;
+ text-decoration:none;font-size:15px;font-weight:650;line-height:1.4}
+.paid-receipt .pr-another:before{content:"";width:13px;height:13px;flex:none;
+ background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+.paid-receipt .pr-another:hover{background:#d6ece5}
 .paid-receipt .pr-home{width:100%;border-radius:0;border-top:1px solid #e1eaec;padding:16px 0 0;color:#536e79;font-weight:550}

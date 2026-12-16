@@ -84,6 +84,8 @@ function renderPaidReceipt(root,mode,order,copy){
     find('view').href=order.cloudProfile.publicUrl;
     set('edit','修改寵物資料','Edit pet details');
     set('copy','複製連結','Copy link');
+    set('another','為另一隻毛孩訂製','Customise a tag for another pet');
+    find('another').href='/?design=pet-tag&newOrder=1&lang='+copy('zh-Hant','en');
     set('home','返回首頁','Back to home');
   }else if(retry){
     set('title','已付款，訂單尚待確認','Payment received');

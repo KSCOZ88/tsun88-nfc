@@ -197,7 +197,9 @@
     event.stopImmediatePropagation();
     offer(draft, false);
   }, true);
-  if (directTagDesign && window.HTMLDialogElement?.prototype.showModal) {
+  // The receipt explicitly starts a separate design. Leave unrelated drafts alone.
+  if (directTagDesign && tsunHomeEntry.searchParams.get('newOrder') !== '1' &&
+      window.HTMLDialogElement?.prototype.showModal) {
     const draft = read();
     if (draft) offer(draft, true);
   }
