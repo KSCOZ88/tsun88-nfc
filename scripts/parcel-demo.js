@@ -26,7 +26,7 @@ function demoRender(){
   ui.innerHTML='<section style="margin-top:14px"><h2>'+t('HK$388 包括甚麼？','What’s included for HK$388?')+'</h2><details><summary>'+t('查看包含項目','View included items')+'</summary><div id="included"></div></details></section>';
   const tList=__LIST__;
   $('#included').innerHTML=tList.map(pair=>'<p>✓ '+t(...pair)+'</p>').join('');
-  tagSize(ui.querySelector('section'),en,true);
+  ui.querySelector('section').insertAdjacentHTML('beforeend','<h2>'+t('常見問題 · 狗牌有多大？','FAQ · How big is the tag?')+'</h2>'+__SIZE_FAQ__);
  }else if(tab===1){
   progress(o);
   $('#goProfile').textContent=t('預覽發貨電郵','Preview shipping email');
