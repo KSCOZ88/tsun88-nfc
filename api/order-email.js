@@ -27,6 +27,7 @@ function pngAttachments(list,inline=false){
 module.exports=async function handler(req,res){
   if(req.query?.family==='1')return require('../server/family')(req,res);
   if(req.query?.trail==='1')return process.env.VERCEL_ENV==='production'?require('../server/lost-pets').handler(req,res):require('../server/trail')(req,res);
+  if(req.query?.care==='1')return require('../server/care').handler(req,res);
   if(req.query?.hub==='1')return require('../server/owner-hub').handler(req,res);
   if(req.query?.journey==='1')return require('../server/shop-insights').track(req,res);
   if(req.query?.profileScan==='1')return require('../server/profile-scan-alerts').handler(req,res);

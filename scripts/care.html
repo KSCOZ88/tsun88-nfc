@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>8TSUN8 Care</title>
+<style>/*OWNER*/
+.demo{background:#fff1d9;color:#774516;text-align:center;border-radius:12px;font-size:13px;padding:8px 9px}
+.hero img{width:24%;max-width:90px}.hero{padding:16px 21px}.hero p{font-size:13px}
+.pick{width:100%;border-radius:0;background:transparent;display:grid;grid-template-columns:1fr auto 10px;gap:10px;text-align:left;padding:15px 0;align-items:center;border-top:1px solid var(--line);color:#193f48}
+.pick small{display:block;font-weight:400;margin-top:3px;line-height:1.35}.pick strong{white-space:nowrap;color:#106559;font-size:15px}.pick i{font:24px system-ui;color:#648583}
+.pick:first-of-type{border-top:0}.choices{padding:15px 16px 5px}.choices h2{margin:0 0 3px}
+.notice{background:#eef6f5;color:#355c61;font-size:14px;padding:12px;border-radius:12px;margin:10px 0}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.item b{text-align:right;overflow-wrap:anywhere}.check{display:flex;gap:9px;align-items:flex-start;font-weight:500}.check input{appearance:auto;width:20px;height:20px;min-height:20px;flex:none;margin:1px 0;accent-color:#106559}
+.back{padding:0 2px;background:transparent;font-size:14px}.error{color:#a33025;font-size:14px}.ok{font-size:32px;color:#106559}
+footer{text-align:center;padding:2px 6px}.plain{color:#106559}
+.demo{margin-bottom:14px}.samples{padding:0 12px 14px;background:#e6f2f0;border-radius:16px;display:flow-root}
+#links{display:flex;justify-content:space-between;gap:6px;margin-top:14px}#links a{color:#195e55}
+#alert:not(:empty){padding:12px;background:#fff0df;border-radius:12px;margin-bottom:12px}
+#view .plain.full{margin-top:6px}#view .access{padding-bottom:12px}
+button.pick:disabled{opacity:.7}button.pick:disabled strong{color:#6a6255}
+</style></head><body><main><header><strong>8TSUN8</strong><button id="lang"></button></header><div id="alert" role="alert" class="error"></div><div id="view"></div><footer id="links"></footer></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),q=new URLSearchParams(location.search),desk=location.pathname.includes('care-desk');
+let en=q.get('lang')==='en',id=q.get('order')||'',email='',forgot=false,otp=false,orders=null,data=null,busy=false,kind='',slug='',phone='',pause=false,review=false,filter='all';
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const t=(z,e)=>en?e:z,lang=()=>t('zh-Hant','en'),btn=(a,s,c='primary full')=>'<button class="'+c+'" data-a="'+a+'">'+s+'</button>';
+const note=s=>'<p class="notice">'+s+'</p>',fee={phone:168,lost:228,again:388};
+const names=()=>({phone:t('更改牌上電話','Reprint with a new number'),again:t('原款加購','Order another identical tag'),lost:t('遺失補購','Replace a lost tag')});
+const stages=()=>en?['Submitted','Processing','Completed','Cancelled']:['已提交','處理中','已完成','已取消'];
+const owner=view=>'/owner.html?order='+encodeURIComponent(id)+'&lang='+lang()+'&view='+view;
+const input=(n,label,type,value='',attrs='')=>'<label>'+label+'<input id="'+n+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
+async function call(action,fields={},hub=false){
+ const r=await fetch('/api/order-email?'+(hub?'hub':'care')+'=1',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,email,lang:lang(),...fields})});
+ const result=await r.json();if(!r.ok)throw Error(result.error);return result;
+}
+function record(c){
+ const stamp=v=>esc(new Date(v).toLocaleString(t('zh-HK','en-GB'),{timeZone:'Asia/Hong_Kong'}));
+ return '<section style="overflow-wrap:anywhere"><div class="over">CARE · '+esc(c.ref.slice(0,8).toUpperCase())+'</div><h2>'+names()[c.kind]+' · HK$'+c.price+'</h2><p>'+esc(c.oid)+' · '+esc(c.slug)+'</p>'+(desk?'<p>'+esc(c.email)+'</p>':'')+(c.phone?'<p>'+t('新電話','New phone')+' '+esc(c.phone)+'</p>':'')+(c.pause?note(t('已要求停用舊牌，須另行確認','Old link deactivation requested. Confirm separately.')):'')+'<b>'+stages()[c.stage]+'</b>'+[c.created,c.started,c.closed].map((v,i)=>v?'<p class="sub">'+stages()[i===2?c.stage:i]+' · '+stamp(v)+' HKT</p>':'').join('')+(desk&&c.stage<2?btn('move:'+c.ref+':'+(c.stage+1),c.stage?t('標記為已完成','Mark complete'):t('開始處理','Start processing'))+btn('move:'+c.ref+':3',t('取消申請','Cancel request'),'plain full'):'')+'</section>';
+}
+function body(){
+ if(desk){
+ if(!data)return '<section><a href="/merchant/orders">'+t('登入商家後台','Sign in to the merchant dashboard')+'</a></section>';
+ const rows=data.cases.filter(c=>filter==='all'||c.stage===Number(filter));
+ return '<section><h2>'+t('售後管理','Care requests')+'</h2><select id="filter">'+['all',0,1,2,3].map(v=>'<option value="'+v+'" '+(String(v)===filter?'selected':'')+'>'+(v==='all'?t('全部','All'):stages()[v])+'</option>').join('')+'</select>'+btn('refresh',t('重新整理','Refresh'),'plain full')+'</section>'+(rows.map(record).join('')||note(t('暫無申請','No requests')));
+ }
+ if(orders)return '<section><h2>'+t('選擇訂單','Select an order')+'</h2>'+(orders.map((o,i)=>btn('choose:'+i,esc(o.id))).join('')||note(t('找不到訂單，請聯絡客服。','No matching orders. Contact support.')))+btn('reset',t('返回','Back'),'plain full')+'</section>';
+ if(!data)return '<section><h1>'+(forgot?t('找回訂單編號','Find your orders'):'8TSUN8 Care')+'</h1>'+note(otp?t('如資料相符，驗證碼將寄到下單電郵，10 分鐘內有效。','If the details match, check your order email for a code valid for 10 minutes.'):t('驗證下單電郵，查看售後服務。','Verify your order email to access Care.'))+(otp?input('code',t('8 位驗證碼','8-digit code'),'text','','inputmode="numeric" maxlength="8" autocomplete="one-time-code"')+btn('verify',t('驗證並開啟','Verify and open'))+btn('send',t('重新發送','Resend'),'plain full'):(forgot?'':input('oid',t('訂單編號','Order ID'),'text',id))+input('mail',t('下單電郵','Order email'),'email',email)+btn('send',t('發送驗證碼','Send code')))+btn(otp||forgot?'reset':'forgot',otp||forgot?t('返回','Back'):t('忘記訂單編號？','Forgot your order number?'),'plain full')+'</section>';
+ const links=data.links;
+ if(kind)return '<section><h2>'+names()[kind]+' · HK$'+fee[kind]+'</h2><p>'+esc(id)+' · '+esc(links.find(x=>x.slug===slug)?.name)+'</p>'+(kind==='phone'?(review?'<b>'+esc(phone)+'</b>':input('phone',t('新電話（連國碼）','New phone including country code'),'tel',phone))+note(t('只更改新牌印字，NFC 資料請另行更新。','Printed number only. Update NFC separately.')):'')+(kind==='lost'?note(t('每張原訂單限一次優惠。若毛孩也走失，請保留舊牌連結。','One discount per original order. Keep the old link active if your pet is missing.'))+'<label class="check"><input type="checkbox" id="pause" '+(pause?'checked ':'')+(review?'disabled':'')+'>'+t('申請停用舊牌連結，待客服確認','Request deactivation of the old link after support confirms')+'</label>':'')+note(t('沿用原設計。提交後由客服聯絡你確認運費、送貨地址及付款，現在不會扣款。','Same design. Support will confirm shipping, address and payment with you. No charge now.'))+btn(review?'submit':'next',review?t('確認提交申請','Submit request'):t('核對資料','Review details'))+btn('back',t('返回','Back'),'plain full')+'</section>';
+ return (data.created?note(t('申請已提交，請留意電郵。','Request received. Watch your email.')+' CARE · '+esc(data.created.slice(0,8).toUpperCase())):'')+'<section class="choices"><div class="over">'+esc(id)+'</div><h1>8TSUN8 Care</h1>'+(links.length>1?'<select id="tag">'+links.map(x=>'<option value="'+esc(x.slug)+'" '+(x.slug===slug?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':'<h2>'+esc(links[0]?.name)+'</h2>')+'<a class="pick" href="'+owner('profile')+'">'+t('更新 NFC 檔案','Update NFC profile')+'<strong>'+t('免費','Free')+'</strong> ›</a>'+(data.ok?Object.keys(fee).map(k=>{
+ const blocked=data.cases.some(c=>c.kind===k&&(k==='lost'?c.stage!==3:c.slug===slug&&c.stage<2));
+ return '<button class="pick" data-a="'+k+'" '+(blocked?'disabled':'')+'><span>'+names()[k]+'</span><strong>'+(blocked?(k==='lost'?t('優惠已用','Used'):t('已申請','Requested')):'HK$'+fee[k])+'</strong> ›</button>';
+ }).join(''):note(t('此訂單暫不符合補購資格。線下訂單需確認付款並啟用。如有疑問請聯絡客服。','This order is not eligible. Offline purchases need confirmed payment and activation. Contact support for help.')))+'</section><p><a href="'+owner('order')+'">'+t('查看訂單','View order')+'</a></p>'+note(t('收到錯貨或印製有誤？請備妥相片及訂單編號，聯絡客服免費更正。','Wrong item or printing error? Contact support with a photo and order ID for a free correction.'))+'<h2>'+t('售後紀錄','Care history')+'</h2>'+(data.cases.map(record).join('')||note(t('暫無申請','No requests')))+btn('logout',t('登出','Sign out'),'plain full');
+}
+function show(){
+ document.documentElement.lang=lang();$('#lang').textContent=t('English','中文');$('#alert').textContent='';
+ $('#view').innerHTML=body();$('#links').innerHTML='<a href="/?lang='+lang()+'">'+t('返回首頁','Home')+'</a>'+(desk?'<a href="/merchant/orders">'+t('商家後台','Dashboard')+'</a>':'<a href="https://wa.me/85295114233">WhatsApp '+t('客服','support')+'</a>');
+}
+async function act(a){
+ if(a==='lang'){en=!en;return}
+ if(a==='refresh'){data=await call('list');return}
+ if(a.startsWith('move:')){
+ const [,ref,n]=a.split(':');if(confirm(t('確認更改為','Change status to')+' '+stages()[n]+'?'))data=await call('move',{ref,stage:+n});return}
+ if(a==='forgot'){forgot=true;return}
+ if(a==='logout')await call('logout',{},true);
+ if(a==='reset'||a==='logout'){forgot=otp=false;orders=data=null;id=email='';return}
+ if(a==='send'){
+ if(!email||(!forgot&&!id))throw Error('invalid');
+ await call(forgot?'recover':'request',{},!forgot);otp=true;return}
+ if(a==='verify'){
+ const code=$('#code').value.trim();
+ if(forgot){orders=(await call('find',{code})).orders;return}
+ await call('verify',{code},true);otp=false;
+ }
+ if(a.startsWith('choose:')){const o=orders[+a.split(':')[1]];await call('choose',o);id=o.id;orders=null;otp=false}
+ if(Object.hasOwn(fee,a)){kind=a;review=pause=false;phone='';return}
+ if(a==='back'){if(review)review=false;else kind='';return}
+ if(a==='next'){if(kind==='phone'&&!/^\+?\d{6,15}$/.test(phone.replace(/[ ()-]/g,'')))throw Error('invalid');review=true;return}
+ if(a==='submit'){data=await call('submit',{kind,slug,phone,pause});kind='';return}
+ data=await call('read');slug=data.links[0]?.slug;
+}
+async function run(a){
+ if(busy)return;busy=true;$('main').inert=true;
+ try{await act(a);show();window.scrollTo(0,0)}
+ catch(e){
+ if(e.message==='login'){data=orders=null;kind='';otp=false;show();if(a==='init')return}
+ const error={login:t('請重新驗證。','Please verify again.'),merchant:t('請登入商家後台。','Sign in to the merchant dashboard.'),missing:t('請核對訂單編號及電郵。','Check the order ID and email.'),code:t('驗證碼錯誤或已過期。','Incorrect or expired code.'),slow:t('請稍後再試，每小時最多 5 次。','Try later. Limit of 5 codes per hour.'),invalid:t('請檢查輸入資料。','Check your entries.'),duplicate:t('已有申請，請重新整理。','Already requested. Refresh to check.')};
+ $('#alert').textContent=error[e.message]||t('未能完成，請重新整理或聯絡客服。','Unable to complete. Refresh or contact support.');$('#alert').scrollIntoView()
+ }finally{busy=false;$('main').inert=false}
+}
+$('#lang').onclick=()=>run('lang');
+$('#view').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a)run(a)};
+$('#view').oninput=e=>{const x=e.target;if(x.id==='oid')id=x.value.trim();if(x.id==='mail')email=x.value.trim();if(x.id==='phone')phone=x.value.trim()};
+$('#view').onchange=e=>{const x=e.target;if(x.id==='pause')pause=x.checked;if(x.id==='tag'){slug=x.value;show()}if(x.id==='filter'){filter=x.value;show()}};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+show();if(desk)run('refresh');else if(id)run('init');
+</script></body></html>
