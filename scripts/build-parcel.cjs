@@ -23,3 +23,46 @@ if(process.env.VERCEL_ENV==='preview'){
  write('parcel-demo.js',demo);
  write('parcel-preview.html',owner.replace('</head>','<style>html:lang(zh) .ts-start-en,html:not(:lang(zh)) .ts-start-zh{display:none}</style></head>').replace('/owner.js','/parcel-demo.js').replace('<title>8TSUN8</title>','<title>8TSUN8 · Preview</title>'));
 }
+
+// Only the storefront gets the interactive sample. No owner data or live requests.
+{
+ let page=read('dist/index.html');
+ function swap(anchor,value){
+  if(page.split(anchor).length!==2)throw Error('Home anchor: '+anchor.slice(0,48));
+  page=page.replace(anchor,()=>value);
+ }
+ function part(file,a,b){
+  const source=read('scripts/'+file),start=source.indexOf(a),end=source.indexOf(b,start);
+  if(start<0||end<0)throw Error(file);
+  return source.slice(start,end);
+ }
+ swap("let locale=explicit?requested:savedLocale()==='zh-Hant'?'zh-Hant':'en';",
+  "const priorLocale=savedLocale();\n let locale=explicit?requested:['en','zh-Hant'].includes(priorLocale)?priorLocale:/^(zh|yue)([-_]|$)/i.test(navigator.languages?.[0]||navigator.language||'')?'zh-Hant':'en';");
+ const start=page.indexOf("details.querySelector('ul').replaceChildren(");
+ const end=page.indexOf('details.showModal()',start);
+ if(start<0||end<0)throw Error('Missing price list');
+ swap(page.slice(start,end),`details.querySelector('ul').replaceChildren(...[
+    ['你的專屬名牌','Your personalised tag',true],
+    ['專屬立體寵物頭像','Personalised 3D pet portrait'],
+    ['雙色訂製名牌','Custom two-tone tag'],
+    ['6 個背面配飾','6 back charms'],
+    ['智能安全功能','Smart safety features',true],
+    ['NFC 寵物檔案','NFC pet profile'],
+    ['掃描電郵通知','Email alerts when the tag is scanned'],
+    ['拾獲者可選擇分享大概位置','Optional approximate location sharing'],
+    ['走失模式','Lost Mode'],
+    ['專屬檔案二維碼','Personal profile QR code'],
+    ['一鍵生成尋狗海報','One-tap lost dog poster'],
+    ['後續服務','Ongoing support',true],
+    ['免費無限次更新寵物檔案','Unlimited free pet profile updates']
+   ].map(([zh,en,heading])=>{const li=document.createElement('li');li.textContent=t(zh,en);if(heading)li.className='includedHeading';return li}));
+   `);
+ const sample=read('scripts/home-lucky.js')
+  .replace('__ALERT__',()=>part('rescue-scan.js','card.before(placeholder);','\n  }'))
+  .replace('__CANVAS__',()=>part('rescue.js',"qr=qrcode(0,'M')",'const blob=await'));
+ new Function(sample);
+ const anchor="q('.ts-journey-opening').after(demo);";
+ swap(anchor,anchor+'\n'+sample+'\n');
+ swap('#lt-demo{padding:48px',read('scripts/home-lucky.css')+'\n#lt-demo{padding:48px');
+ write('index.html',page);
+}

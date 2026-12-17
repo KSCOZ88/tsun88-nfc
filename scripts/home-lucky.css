@@ -1,0 +1,24 @@
+#contentsDialog .includedHeading{display:block;border:0;padding:12px 0 5px;color:#246459;font-weight:750;font-size:16px}
+#contentsDialog .includedHeading:before{display:none}
+#contentsDialog li:not(.includedHeading){padding:6px 0;font-size:14px;border:0}
+#contentsDialog h2{margin-bottom:4px}
+#luckyTry{display:flex;align-items:center;justify-content:center;gap:16px;max-width:560px;width:calc(100% - 28px);box-sizing:border-box;margin:0 auto 28px;background:#edf6f5;color:#203f4d;padding:20px 14px;border-radius:24px;text-align:left}
+#luckyTry img{object-fit:contain;flex:none;width:clamp(54px,17vw,76px)}
+#luckyTry h2{font-size:clamp(17px,4vw,21px);line-height:1.3;margin:0}
+#luckyTry button,#luckyView button:not(.tagClose){font:inherit;font-weight:650;cursor:pointer;color:#22665a;border:0;background:transparent;min-height:44px;padding:0}
+#luckyTry button{font-size:15px}
+dialog#luckyView{padding:0;max-height:88dvh;width:min(440px,94vw)}
+#luckyView .luckyTop{position:sticky;top:0;z-index:10;background:white;padding:16px 16px 10px;box-shadow:0 3px 12px #1638440c}
+#luckyView small{letter-spacing:1px;color:#486668;font:700 11px system-ui}
+#luckyView h2{margin:3px 0}
+#luckyView .luckySwitch{display:flex;width:100%;align-items:center;justify-content:space-between}
+#luckyView i{background:#70868d;border-radius:20px;width:48px;padding:3px;box-sizing:border-box}
+#luckyView i:before{display:block;content:'';background:white;width:24px;height:24px;border-radius:50%}
+#luckyView [aria-checked=true] i{background:#c54343}
+#luckyView [aria-checked=true] i:before{margin-left:auto}
+#luckyView .luckyTabs{display:flex;background:#edf5f5;border-radius:15px;padding:3px}
+#luckyView .luckyTabs button{flex:1;font-size:13px;line-height:1.25;border-radius:13px}
+#luckyView button[aria-pressed=true]{background:white;color:#163e46;box-shadow:0 1px 4px #16384423}
+#luckyView .luckyContent{min-height:180px;text-align:center;overflow-wrap:anywhere}
+#luckyView .luckyContent>img{display:block;width:100%;height:auto;max-height:51dvh;object-fit:contain}
+#luckyView p{font-size:13px;margin:12px}
