@@ -121,3 +121,10 @@ progress.before(controls);controls.append(progress,pause);
  }
  write('index.html',page);
 }
+if(process.env.VERCEL_ENV==='preview'){
+ for(const f of ['family-preview.html','family-preview.js'])write(f,read('scripts/'+f));
+ const html=read('dist/index.html'),pos=html.lastIndexOf('</body>');
+ write('index.html',html.slice(0,pos)+'<script src="/family-preview.js"></script>'+html.slice(pos));
+ const sample=read('dist/owner-sample.js');
+ write('owner-sample.js',sample.replace('||demoPet,email:',"||{...demoPet,...JSON.parse(sessionStorage.getItem('family.pet')||'{}')},email:"));
+}
