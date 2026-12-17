@@ -90,3 +90,13 @@ html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑
 
 #luckyView .dogInfo{min-width:0;overflow-wrap:anywhere}
 #luckyView .dogInfo>span{display:block}
+
+#luckyView .lWalk .roleBar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:12px;text-align:left;font:650 15px/1.35 system-ui;letter-spacing:0;margin-bottom:8px}
+#luckyView .roleBar.owner{background:#d6f0e7;color:#16594b}
+#luckyView .roleBar.neighbour{background:#dcecff;color:#1d4771}
+#luckyView .roleBar.finder{background:#ffebc5;color:#70410d}
+#luckyView .roleBar span{font-size:12px;white-space:nowrap}
+#luckyView .roleBar.neighbour+.track .done{background:#356699}
+#luckyView .lWalk .messageAuthor{font:650 14px/1.4 system-ui;color:#16594b;margin-top:7px}
+#luckyView .lWalk .messageAuthor+p{margin-top:3px}
+@media(max-width:365px){#luckyView .lWalk .roleBar{font-size:14px;flex-wrap:wrap}}
