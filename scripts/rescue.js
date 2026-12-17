@@ -17,6 +17,22 @@ function mountRescue(demo){
    (report.active?'<button type="button" class="plain">'+t('修改求助資訊','Edit alert')+'</button>':'')+
    (demo?'<small>'+t('Lucky 示範 · 僅在此瀏覽器儲存，請勿輸入真實資料。','Lucky demo · Saved in this browser only. Use sample details.')+'</small>':'');
   box.querySelectorAll('button').forEach((b,i)=>b.onclick=[()=>report.active?found():editor(),()=>art(false),()=>art(true),()=>editor()][i]);
+  const help=document.createElement('button');help.type='button';help.className='rescueHelp';
+  help.textContent=t('如何使用？','How to use');help.setAttribute('aria-haspopup','dialog');
+  box.querySelector('.rtop strong').after(help);
+  help.onclick=()=>{
+   const dialog=modal(t('如何使用走失模式？','How to use Lost Mode'));
+   const body=dialog.querySelector('.rbody');
+   const list=document.createElement('ol');list.className='rescueSteps';body.append(list);
+   for(const [title,copy] of [
+    [t('開啟走失模式','Turn on Lost mode'),t('點「開啟」，可填寫最後出現地點、時間及留言，再點「確認開啟走失模式」。資料會公開，請勿填寫住址。','Tap Turn on. Add the last known location, time and a note if you wish. Select Turn on lost mode to confirm. These details are public. Omit your home address.')],
+    [t('生成尋狗海報','Create a poster'),t('點「尋狗海報」即可生成。需要修改時，點「補充時間、地點及電話」。這些修改只影響海報。','Tap Lost dog poster. Use Edit time, place & phone to change just the poster.')],
+    [t('分享或儲存','Share or save'),t('點「分享海報」，或用「儲存圖片」下載，再發佈到 WhatsApp、Instagram 或 Facebook。','Tap Share poster, or choose Save image and post it on WhatsApp, Instagram or Facebook.')],
+    [t('找回毛孩後','Once your pet is home'),t('點「已找回」再確認，並自行撤回已分享的海報。','Tap Found safe and confirm. Remove any posters you shared separately.')]
+   ]){
+    const item=document.createElement('li'),heading=document.createElement('b');heading.textContent=title;item.append(heading,document.createTextNode(copy));list.append(item);
+   }
+  };
   if(demo&&$('#scan'))$('#scan').href=link();
  }
  function modal(title){

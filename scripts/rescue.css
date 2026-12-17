@@ -21,3 +21,8 @@
 .rbox [role=alert]{color:#a72e30}
 .rbox a{color:#106559;font-weight:600;display:block;text-align:center;padding:10px}
 body:has(.rbox[open]){overflow:hidden}
+
+#rescue button.rescueHelp{display:inline-flex;margin-left:5px;padding:6px 3px;min-height:36px;width:auto;vertical-align:middle;background:transparent;color:#22665a;font-size:13px;text-decoration:underline;text-underline-offset:3px;border:0;box-shadow:none}
+.rbox .rescueSteps{padding-left:22px;font-size:15px;line-height:1.55;margin:12px 0}
+.rbox .rescueSteps li{margin-top:12px;padding-left:3px}
+.rbox .rescueSteps b{display:block;color:#22665a;margin-bottom:3px}

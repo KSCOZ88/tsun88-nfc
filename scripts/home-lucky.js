@@ -6,11 +6,57 @@
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  let active=false,version=0,ready;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let step=0,playing=!reduced.matches,inView=false,timer,frames;
+ const pick=s=>card.querySelector(s);
  function label(){
-  card.innerHTML='<img loading="lazy" alt="" width="76" height="76" src="'+faceURL+'"><div><h2>'+t('如果有一天，牠走失了……','What if your pet goes missing?')+'</h2><button type="button">'+t('體驗走失模式','Try Lost Mode')+' →</button></div>';
-  card.querySelector('button').onclick=()=>openDemo(false);
+  const name=t('管理 NFC 檔案','Manage NFC Profile'),lost=t('走失模式','Lost mode'),poster=t('尋狗海報','Lost dog poster'),share=t('分享海報','Share poster');
+  const face='<img alt="" width="56" height="56" src="'+faceURL+'">';
+  const pet='<div class="lgPet">'+face+'<b>Lucky</b></div>';
+  const mock='<div class="lgPoster"><b>'+t('尋找走失狗狗','MISSING DOG')+'</b>'+face+'<strong>Lucky</strong><span>'+t('九龍公園','Kowloon Park')+'</span></div>';
+  const focus=x=>'<span class="lgTap">'+x+'</span>';
+  const area=t('九龍公園','Kowloon Park');
+  frames=[
+   [t('點右上角頭像，選「管理 NFC 檔案」。','Tap the profile icon, then Manage NFC Profile.'),
+    '<div class="lgHead">8 TSUN 8 <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="10" r="5"/><path d="M6 27c0-12 20-12 20 0"/></svg></div>'+focus(name)+'<span>'+t('查詢訂單進度','Track My Order')+'</span>'],
+   [t('登入後，打開毛孩的檔案。','Sign in and open your pet’s profile.'),'<b>'+name+'</b>'+face+focus('Lucky &nbsp; ›')],
+   [t('在「走失模式」旁點「開啟」。','Tap Turn on next to Lost mode.'),pet+'<div class="lgHead">'+lost+focus(t('開啟','Turn on'))+'</div>'],
+   [t('可填寫地點、時間和留言，再確認開啟。','Add a place, time and note if you like, then confirm.'),'<div class="lgEntry">'+area+' · 15:30</div><div class="lgEntry">'+t('牠有點膽小，請別追牠。','Lucky is shy. Please don’t chase him.')+'</div>'+focus(t('確認開啟走失模式','Turn on lost mode'))],
+   [t('點「尋狗海報」，自動生成海報。','Tap Lost dog poster to create one.'),'<div class="lgPair">'+mock+focus(poster)+'</div>'],
+   [t('點「分享海報」，或儲存圖片再發佈。','Share the poster or save it to post later.'),'<div class="lgPair">'+mock+'<div class="lgStack">'+focus(share)+'<span>WhatsApp</span><span>Instagram</span><span>Facebook</span></div></div>']
+  ];
+  card.innerHTML='<small>'+t('走失模式教學 · 示範','LOST MODE · DEMO')+'</small><h2>'+t('如果有一天，牠走失了……','What if your pet goes missing?')+'</h2><div class="lgStage" aria-hidden="true"></div><div class="lgCaption"></div><div class="lgBar"><div class="lgDots"></div><button type="button" class="lgPlay"></button></div><button type="button" class="lgTry">'+t('體驗走失模式','Try Lost Mode')+' →</button>';
+  frames.forEach(([caption],i)=>{
+   const b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label',(i+1)+' · '+caption);
+   b.onclick=()=>{playing=false;step=i;paint()};pick('.lgDots').append(b);
+  });
+  pick('.lgTry').onclick=()=>openDemo(false);
+  pick('.lgPlay').onclick=()=>{
+   if(!playing&&step===5){step=0;playing=true;paint();return}
+   playing=!playing;scheduleGuide();
+  };
+  paint();
+ }
+ function paint(){
+  pick('.lgStage').innerHTML='<div class="lgSheet">'+frames[step][1]+'</div>';
+  pick('.lgCaption').textContent=frames[step][0];
+  [...pick('.lgDots').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
+  scheduleGuide();
+ }
+ function scheduleGuide(){
+  clearTimeout(timer);
+  const running=playing&&inView&&!document.hidden&&!win.open;
+  card.classList.toggle('lgPaused',!running);
+  const play=pick('.lgPlay');
+  play.textContent=playing?'Ⅱ':step===5?'↻':'▶';
+  play.setAttribute('aria-label',playing?t('暫停教學','Pause tutorial'):step===5?t('重播教學','Replay tutorial'):t('播放教學','Play tutorial'));
+  if(running)timer=setTimeout(()=>{if(step===5){playing=false;scheduleGuide()}else{step++;paint()}},3100);
  }
  label();window.addEventListener('tsun-language-change',label);
+ new IntersectionObserver(([entry])=>{inView=entry.intersectionRatio>=.45;scheduleGuide()},{threshold:[0,.45]}).observe(card);
+ document.addEventListener('visibilitychange',scheduleGuide);
+ win.addEventListener('close',scheduleGuide);
+ if(tsunHomeEntry.searchParams.get('show')==='lost-guide')window.addEventListener('load',()=>requestAnimationFrame(()=>card.scrollIntoView({block:'center'})),{once:true});
  function openDemo(on){
   active=on;
   win.innerHTML='<div class="luckyTop"><button type="button" class="tagClose" aria-label="'+t('關閉','Close')+'">×</button><small>'+t('示範 · 樣本資料','DEMO · SAMPLE DATA')+'</small><h2 id="luckyTitle">Lucky</h2><button type="button" role="switch" class="luckySwitch"><span>'+t('走失模式','Lost Mode')+'</span><i aria-hidden="true"></i></button><div class="luckyTabs"></div></div><div class="luckyContent"></div>';
@@ -21,7 +67,7 @@
   [t('拾獲者畫面','Finder view'),t('生成海報','Make poster'),t('檔案二維碼','Profile QR')].forEach((name,i)=>{
     const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>show(i);tabs.append(b);
   });
-  win.showModal();show(0);
+  win.showModal();scheduleGuide();show(0);
  }
  win.onclose=()=>{version++;win.replaceChildren()};
  function show(index){

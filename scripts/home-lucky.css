@@ -22,3 +22,40 @@ dialog#luckyView{padding:0;max-height:88dvh;width:min(440px,94vw)}
 #luckyView .luckyContent{min-height:180px;text-align:center;overflow-wrap:anywhere}
 #luckyView .luckyContent>img{display:block;width:100%;height:auto;max-height:51dvh;object-fit:contain}
 #luckyView p{font-size:13px;margin:12px}
+#luckyTry{display:block;padding:22px 10px 14px;text-align:center;background:linear-gradient(155deg,#e3f5ef,#e2effa);border-radius:24px;line-height:1.4}
+#luckyTry small{font:700 11px system-ui;letter-spacing:1.6px;color:#356660}
+#luckyTry h2{margin:8px 0 16px;font-size:clamp(20px,4vw,26px)}
+#luckyTry .lgStage{height:196px;display:grid;place-items:center}
+#luckyTry .lgSheet{background:white;border-radius:20px;box-shadow:0 7px 18px #24465912;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:10px;padding:14px;width:min(100%,310px);box-sizing:border-box;min-height:174px;color:#284857;font-size:14px}
+#luckyTry .lgSheet img{display:block;width:56px;height:56px;margin:0 auto}
+#luckyTry .lgHead,#luckyTry .lgPet,#luckyTry .lgPair{display:flex;align-items:center;justify-content:space-between;font-weight:700;gap:8px}
+#luckyTry .lgHead svg{border:1px solid #cfe2e5;border-radius:50%;padding:5px;box-sizing:border-box;background:#e7f4fa}
+#luckyTry .lgPet,#luckyTry .lgPair{justify-content:center;gap:16px}
+#luckyTry .lgPet img{margin:0}
+#luckyTry .lgTap{position:relative;background:#286961;color:#fff;padding:10px 12px;border-radius:12px;font-weight:650}
+#luckyTry .lgTap:after{content:"";position:absolute;width:22px;height:22px;bottom:-5px;right:5px;border:3px solid white;border-radius:50%;background:#f4b647;box-shadow:0 2px 6px #254e6833;opacity:0}
+#luckyTry .lgEntry{background:#f3f9fa;border-radius:8px;font-size:13px;text-align:left;padding:7px}
+#luckyTry .lgPoster{display:grid;gap:4px;justify-items:center;flex:none;background:#fffaf1;border:1px solid #f4e2ce;border-radius:7px;overflow:hidden;font-size:11px;padding-bottom:7px;transform:rotate(-4deg)}
+#luckyTry .lgPoster b{color:white;background:#b73237;padding:5px 9px;width:100%;box-sizing:border-box}
+#luckyTry .lgPoster strong{font-size:17px}
+#luckyTry .lgStack{display:grid;gap:6px;font-size:13px}
+#luckyTry .lgCaption{font-size:16px;font-weight:600;max-width:360px;min-height:3em;margin:10px auto 0;line-height:1.5;text-wrap:balance}
+#luckyTry .lgBar,#luckyTry .lgDots{display:flex;align-items:center;justify-content:center}
+#luckyTry .lgBar button{font-size:14px;width:clamp(35px,10vw,44px);position:relative;isolation:isolate}
+#luckyTry .lgBar button:before{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#ffffffac;z-index:-1}
+#luckyTry .lgBar button[aria-pressed=true]{color:white}
+#luckyTry .lgBar button[aria-pressed=true]:before{background:#225b63}
+#luckyTry .lgBar .lgPlay{font-size:18px;margin-left:5px}
+#luckyTry .lgTry{padding:0 22px;margin-top:9px;color:white;background:#286961;border-radius:24px}
+@keyframes lgSlideIn{from{opacity:.35;transform:translateY(9px)}}
+@keyframes lgPress{0%,100%{opacity:0;transform:scale(1.6)}30%,65%{opacity:1;transform:scale(.85)}}
+@keyframes lgReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+ #luckyTry .lgSheet,#luckyTry .lgStack>span{animation:lgSlideIn .38s ease-out both}
+ #luckyTry .lgTap:after{animation:lgPress 1.3s .95s ease-in-out}
+ #luckyTry .lgEntry{animation:lgReveal .65s ease-out both}
+ #luckyTry .lgEntry+.lgEntry,#luckyTry .lgStack>span:nth-child(2){animation-delay:.55s}
+ #luckyTry .lgStack>span:nth-child(3){animation-delay:.75s}
+ #luckyTry .lgStack>span:nth-child(4){animation-delay:.95s}
+ #luckyTry.lgPaused .lgSheet *,#luckyTry.lgPaused .lgSheet,#luckyTry.lgPaused .lgTap:after{animation:none}
+}
