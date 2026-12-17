@@ -97,4 +97,4 @@ async function handler(req,res) {
   }
 }
 
-module.exports={handler, retryPending, makeMessage};
+module.exports={handler, retryPending, makeMessage, resolveOwner};

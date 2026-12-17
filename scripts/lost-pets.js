@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
  const el=id=>document.getElementById(id);
+ const trial=document.documentElement.hasAttribute('data-trial');
  const params=new URLSearchParams(location.search);
  const en=params.get('lang')==='en',lang=en?'en':'zh-Hant';
  const t=(zh,english)=>en?english:zh;
@@ -10,14 +11,17 @@
  document.documentElement.lang=lang;
  document.title=heading+' · 8TSUN8';
  el('heading').textContent=heading;
- el('demo').textContent=t('預覽 · 模擬資料','Preview · Sample data');
- el('lead').textContent=t('看見熟悉的毛孩？點選照片，告訴主人你在哪裡見過牠。','Recognise a pet? Tap their photo to tell the owner where you saw them.');
+ if(trial){
+  el('demo').hidden=false;
+  el('demo').textContent=t('預覽 · 模擬資料','Preview · Sample data');
+ }
+ el('lead').textContent=t('見過牠嗎？點選尋寵啟事，告訴主人你在哪裡見過牠。','Recognise a pet? Tap the listing to tell the owner where you saw them.');
  el('language').textContent=t('EN','中文');
  el('language').lang=t('en','zh-Hant');
  el('home').href=el('back').href='/?lang='+lang;
  el('home').setAttribute('aria-label',t('8TSUN8 首頁','8TSUN8 home'));
  el('back').textContent=t('返回首頁','Back to home');
- el('manage').href='/owner-sample.html?lang='+lang+'#rescue';
+ el('manage').href=trial?'/owner-sample.html?lang='+lang+'#rescue':'/owner.html?lang='+lang+'&view=profile';
  el('manage').textContent=t('主人專區 · 管理走失模式 →','Owner · Manage Lost Mode →');
  el('reset').textContent=t('清除篩選','Clear filters');
  el('retry').textContent=t('重新載入','Retry');
@@ -31,12 +35,19 @@
  query.value=history.state?.lostQuery||'';
  let pets=null,failed=false,pending=false;
  const normal=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
- const breed=p=>['唐狗','Mixed breed'].includes(p.breed)?t('唐狗','Mixed breed'):p.breed;
+ const breed=p=>trial&&['唐狗','Mixed breed'].includes(p.breed)?t('唐狗','Mixed breed'):p.breed;
  function makeCard(p){
   const card=el('entry').content.firstElementChild.cloneNode(true);
   card.href='/trail.html?'+new URLSearchParams({id:p.id,lang,from:'directory'});
   const img=card.querySelector('img');
-  const fallback=()=>{img.onerror=null;img.className='sample';img.src='/owner-face.webp'};
+  const fallback=()=>{
+   img.onerror=null;
+   if(trial){img.className='sample';img.src='/owner-face.webp';return}
+   const placeholder=document.createElement('span');
+   placeholder.className='no-photo';
+   placeholder.append(el('home').querySelector('svg').cloneNode(true),t('暫無照片','No photo'));
+   img.replaceWith(placeholder);
+  };
   if(p.photo?.startsWith('data:image/jpeg;base64,')){img.onerror=fallback;img.src=p.photo}else fallback();
   card.querySelector('h3').textContent=p.name;
   card.querySelector('.breed').textContent=breed(p)||'';
@@ -76,22 +87,38 @@
  }
  el('reset').onclick=()=>{area.value='';query.value='';change();area.focus()};
  area.onchange=query.oninput=change;
+ let timer;
  async function refresh(){
-  if(pending||document.hidden)return;
+  if(document.hidden){clearTimeout(timer);return}
+  if(pending)return;
+  clearTimeout(timer);
   pending=true;
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
+  let page=0;
   try{
-   const r=await fetch('/api/order-email?trail=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'directory'}),cache:'no-store',signal:ctrl.signal});
-   if(!r.ok)throw Error();
-   const next=(await r.json()).pets;
-   if(!Array.isArray(next))throw Error();
-   if(failed||JSON.stringify(next)!==JSON.stringify(pets)){failed=false;pets=next;render()}
+   const unique=new Map();
+   for(;;){
+    const r=await fetch('/api/order-email?trail=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'directory',page}),cache:'no-store',signal:ctrl.signal});
+    if(!r.ok)throw Error();
+    const batch=await r.json();
+    if(!Array.isArray(batch.pets))throw Error();
+    for(const p of batch.pets)unique.set(p.id,p);
+    if(batch.more!==true)break;
+    if(!batch.pets.length||++page>=50)throw Error();
+   }
+   const next=[...unique.values()];
+   if(!pets||next.length!==pets.length||next.some((p,i)=>['id','name','breed','district','area','seen','photo'].some(key=>p[key]!==pets[i][key]))){
+    failed=false;pets=next;render();
+   }
   }catch{failed=true;pets=null;render()}
-  finally{clearTimeout(timer);pending=false}
+  finally{
+   clearTimeout(timeout);pending=false;
+   if(!document.hidden)timer=setTimeout(refresh,Math.min(120000,15000*(page+1)));
+  }
  }
  el('retry').onclick=refresh;
- window.addEventListener('pageshow',refresh);
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
  document.addEventListener('visibilitychange',refresh);
- setInterval(refresh,15000);
  render();refresh();
 })();
+

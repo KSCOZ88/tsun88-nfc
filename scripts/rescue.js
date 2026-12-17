@@ -7,6 +7,7 @@ function mountRescue(demo){
  let details={...report}, showPhone=false;
  const link=()=>demo?new URL('/owner-result.html?lang='+locale()+'&lost='+Number(report.active),location.origin).href:
    state.links.find(item=>item.slug===state.slug).url;
+ const alertId=()=>demo?window.Trail?.read()?.id:report.id;
  const qrTitle=t('檔案二維碼','Profile QR'),posterTitle=t('尋狗海報','Lost dog poster');
  box.id='rescue';ui.append(box);
  function draw(){
@@ -17,7 +18,7 @@ function mountRescue(demo){
    '<div class="rgrid">'+[qrTitle,posterTitle].map((title,i)=>'<button type="button"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="'+(i?'M4 2h16v20H4zM7 6h10v7H7zM7 16h10M7 19h6':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 19v2h3M21 20v2')+'"/></svg>'+title+'</button>').join('')+'</div>'+
    (report.active?'<button type="button" class="plain">'+t('修改求助資訊','Edit alert')+'</button>':'')+
    (demo?'<small>'+t('Lucky 示範 · 預覽有效期最多 48 小時，請使用模擬資料。','Lucky demo · Preview available up to 48 hours. Use sample details.')+'</small>':'');
-  box.querySelectorAll('button').forEach((b,i)=>b.onclick=[()=>report.active?found():editor(),()=>art(false),()=>art(true),()=>editor()][i]);
+  box.querySelectorAll('button').forEach((b,i)=>b.onclick=[()=>report.active?found():editor(),()=>art(false),()=>{showPhone=false;art(true)},()=>editor()][i]);
   const help=document.createElement('button');help.type='button';help.className='rescueHelp';
   help.textContent=t('如何使用？','How to use');help.setAttribute('aria-haspopup','dialog');
   box.querySelector('.rtop strong').after(help);
@@ -34,8 +35,8 @@ function mountRescue(demo){
     const item=document.createElement('li'),heading=document.createElement('b');heading.textContent=title;item.append(heading,document.createTextNode(copy));list.append(item);
    }
   };
-  if(demo&&window.Trail){
-   Trail.mount({box,modal,t,locale,pet,report});
+  if(window.Trail){
+   Trail.mount({box,modal,t,locale,pet,report,demo});
    if(location.hash==='#rescue')requestAnimationFrame(()=>box.scrollIntoView({block:'center'}));
   }
   if(demo&&$('#scan'))$('#scan').href=link();
@@ -52,13 +53,14 @@ function mountRescue(demo){
    '<label>'+t('最後出現地點','Last seen near')+'<input maxlength="48" id="rarea" placeholder="'+t('例如：九龍公園','e.g. Kowloon Park')+'"></label>'+
    '<label>'+t('走失時間（當地）','Last seen (local time)')+'<input type="datetime-local" id="rseen"></label>'+
    '<label>'+t('給拾獲者的留言','Message to finder')+'<textarea rows="2" maxlength="90" id="rnote"></textarea></label>'+
-   (poster&&phone?'<label><input type="checkbox" id="rphone"> '+t('在海報上印出 ','Print on poster ')+esc(phone)+'</label>':'')+
+   (poster&&phone?'<div class="posterPrivacy"><label class="rescueCheck"><input type="checkbox" id="rphone" aria-describedby="rphoneHint" autocomplete="off"><span>'+t('在尋狗海報上顯示我的電話號碼','Show my phone number on the poster')+'</span></label>'+
+    '<small id="rphoneHint">'+t('勾選後，任何看到海報的人都能看到你的電話號碼。','If selected, anyone who sees the poster can see your phone number.')+'</small></div>':'')+
    '<button class="go wide">'+(poster?t('更新海報','Update poster'):report.active?t('儲存求助資訊','Save alert'):t('確認開啟走失模式','Turn on lost mode'))+'</button>';
   for(const k of ['area','seen','note'])d.querySelector('#r'+k).value=(poster?details:report)[k]||'';
-  if(!poster&&demo&&window.Trail&&window.LostDistricts){
+  if(!poster&&window.Trail&&window.LostDistricts){
    const block=document.createElement('div');block.className='listingChoice';
-   block.innerHTML='<label><input type="checkbox" id="rlisted"> '+t('我同意在「尋找走失毛孩」公開展示','List my dog publicly in Lost Pets')+'</label>'+
-    '<small>'+t('訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言。請勿填寫私人資料。','Visitors can see the pet photo, name, breed, district, place, time and note. Omit personal details.')+'</small>'+
+   block.innerHTML='<label class="rescueCheck"><input type="checkbox" id="rlisted" autocomplete="off"><span>'+t('我同意在「尋找走失毛孩」公開展示','List my dog publicly in Lost Pets')+'</span></label>'+
+    '<small>'+t('訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言，也可在詳情頁查看你的電話號碼並致電給你。請勿填寫住址。','Visitors can see the photo, name, breed, district, place, time and note. They can also see your phone number on the detail page and call you. Omit your home address.')+'</small>'+
     '<label id="listRegion">'+t('最後出現的地區','Last seen in')+'<select id="rdistrict"><option value="">'+t('選擇地區','Choose a district')+'</option>'+
       window.LostDistricts.map(([code,zh,en])=>'<option value="'+code+'">'+t(zh,en)+'</option>').join('')+'</select></label>'+
     '<small>'+t('取消勾選並儲存即可下架，已分享的連結仍然有效。','Untick and save to unlist. Shared links will still work.')+'</small>';
@@ -91,13 +93,15 @@ function mountRescue(demo){
  async function update(d,data){
   d.querySelectorAll('button').forEach(b=>b.disabled=true);d.oncancel=e=>e.preventDefault();
   try{
-   if(demo&&window.Trail&&Trail.read()&&!data.active)localStorage.lastTrail=Trail.read().id;
+   const previousId=!data.active&&report.active?alertId():null;
    if(demo&&window.Trail)await Trail.update(data,pet,report.active);
    if(demo)localStorage.setItem(storage,JSON.stringify(data));
+   if(!demo&&data.active&&window.Trail)data=await Trail.prepare(data,pet);
+   if(!demo&&report.active&&report.id)data.id=report.id;
    report=demo?data:await request('missing',{data});
    state.missing=report;details={...report};showPhone=false;draw();d.close();
-   if(demo&&window.Trail&&!report.active&&localStorage.lastTrail){
-    const a=document.createElement('a');a.className='button';a.textContent=t('查看平安回家感謝頁','View thank-you page');a.href=Trail.url(localStorage.lastTrail,locale());a.target='_blank';a.rel='noopener';box.append(a);
+   if(window.Trail&&!report.active&&previousId){
+    const a=document.createElement('a');a.className='button';a.textContent=t('查看平安回家感謝頁','View thank-you page');a.href=Trail.url(previousId,locale());a.target='_blank';a.rel='noopener noreferrer';box.append(a);
    }
    toast(report.active?t('求助資訊已更新','Alert updated'):t('歡迎回家！','Welcome home!'));
   }catch{
@@ -109,7 +113,8 @@ function mountRescue(demo){
   const title=poster?posterTitle:qrTitle,d=modal(title),body=d.querySelector('.rbody');
   body.textContent=t('正在製作…','Preparing…');
   try{
-   const url=demo&&poster&&report.active&&window.Trail&&Trail.read()?Trail.url(Trail.read().id,locale()):link(),qr=qrcode(0,'M');qr.addData(url);qr.make();
+   const publicId=poster&&report.active&&window.Trail&&alertId();
+   const url=publicId?Trail.url(publicId,locale()):link(),qr=qrcode(0,'M');qr.addData(url);qr.make();
    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=poster?1440:1080;
    const ctx=canvas.getContext('2d'),ink='#163e46',green='#146b5f';
    function fill(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -165,9 +170,9 @@ function mountRescue(demo){
    const objectUrl=URL.createObjectURL(blob);
    d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(objectUrl),30000));
    body.innerHTML='<img alt="'+title+'">'+(poster?'<button class="wide">'+t('補充時間、地點及電話','Edit time, place & phone')+'</button>':'')+
-    '<small>'+t('掃碼可查看公開資料及聯絡電話。','Scanning reveals public details and contact numbers.')+
-    (demo?t(' 示範連結需要預覽權限。',' Demo links require preview access.'):t(' 開啟檔案可能觸發掃描通知。',' Opening may trigger a scan alert.'))+'</small>'+
-    '<div class="rgrid"><button>'+t('儲存圖片','Save image')+'</button><button class="go">'+(poster?t('分享海報','Share poster'):t('分享檔案','Share profile'))+'</button></div><a rel="noreferrer">'+t('查看公開檔案','View public profile')+' ↗</a>';
+    '<small>'+(publicId?t('掃碼可查看尋狗資訊、提供線索或致電主人。','Scan to see the alert, report a sighting or call the owner.'):t('掃碼可查看公開檔案及聯絡電話。','Scan to see the public profile and contact numbers.'))+
+    (demo?t(' 示範連結需要預覽權限。',' Demo links require preview access.'):publicId?'':t(' 開啟檔案可能觸發掃描通知。',' Opening may trigger a scan alert.'))+'</small>'+
+    '<div class="rgrid"><button>'+t('儲存圖片','Save image')+'</button><button class="go">'+(poster?t('分享海報','Share poster'):t('分享檔案','Share profile'))+'</button></div><a rel="noreferrer" target="_blank">'+(publicId?t('預覽尋狗頁面','Preview lost dog page'):t('查看公開檔案','View public profile'))+' ↗</a>';
    body.querySelector('img').src=objectUrl;
    body.querySelector('a').href=url;
    if(poster)body.querySelector('.wide').onclick=()=>{d.close();fields(modal(posterTitle),true)};
@@ -186,3 +191,4 @@ function mountRescue(demo){
  }
  draw();
 }
+

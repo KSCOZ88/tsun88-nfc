@@ -38,10 +38,10 @@ window.rescueScan=async function(pet,slug){
     sub.style.cssText='white-space:pre-line;font-size:15px;color:#773533;margin:8px 0;line-height:1.5';
     sub.textContent=[report.area,report.seen?.replace('T',' '),report.note ||
       (en?'Please help me get home.':'請幫我回家。'),demo?(en?'Demo only':'僅供示範'):''].filter(Boolean).join('\n');
-    if(demo){
-     const own=JSON.parse(localStorage.getItem('tsun.trail.v1')||'null');
-     if(own){
-      const a=document.createElement('a');a.href='/trail.html?id='+encodeURIComponent(own.id)+'&lang='+(en?'en':'zh-Hant');
+    if(!demo||location.pathname==='/owner-result.html'){
+     const instance=demo?JSON.parse(localStorage.getItem('tsun.trail.v1')||'null'):report;
+     if(instance?.id){
+      const a=document.createElement('a');a.href='/trail.html?id='+encodeURIComponent(instance.id)+'&lang='+(en?'en':'zh-Hant');
       a.style.cssText='display:block;text-align:center;padding:14px;background:#24645c;color:white;font-weight:bold;border-radius:22px;margin:10px auto';
       a.textContent=en?'Report a sighting or contact the owner':'提供線索或聯絡主人';panel.append(a);
      }

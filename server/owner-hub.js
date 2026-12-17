@@ -85,7 +85,7 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   if(action==='missingPublic'){
    ensure(typeof b.slug==='string'&&/^[a-zA-Z0-9_-]{1,200}$/.test(b.slug));
    const db=connect(cfg.connection);
-   const [report]=await db`select active,area,seen,note from tsun_hub.missing_pet where slug=${b.slug} and active`;
+   const [report]=await db`select active,area,seen,note,trail_id as id from tsun_hub.missing_pet where slug=${b.slug} and active`;
    return res.json(report||{active:false});
   }
   const clear=c=>res.setHeader('Set-Cookie',cookieName+'='+c+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(c?1800:0));
@@ -116,16 +116,38 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   }
   const slug=b.slug||links[0]?.slug;
   if(slug)ensure(links.some(x=>x.slug===slug),403,'denied');
+  if(['sightingCount','sightingList'].includes(action)){
+   ensure(slug&&b.slug===slug&&!admin&&typeof b.trail==='string'&&/^[0-9a-f]{48}$/.test(b.trail),403,'denied');
+   const [summary]=await sql`select m.active,(select count(*)::int from tsun_hub.lost_tips t where t.trail_id=m.trail_id) as total
+    from tsun_hub.missing_pet m where m.slug=${slug} and m.trail_id=${b.trail} and m.active`;
+   if(!summary)return res.json({active:false,total:0,tips:[]});
+   if(action==='sightingCount')return res.json(summary);
+   const page=b.page??0;ensure(Number.isInteger(page)&&page>=0&&page<1000);
+   const rows=await sql`select t.content from tsun_hub.lost_tips t join tsun_hub.missing_pet m on m.trail_id=t.trail_id
+    where m.slug=${slug} and m.active and t.trail_id=${b.trail}
+    order by t.created desc,t.tip_id limit 16 offset ${page*16}`;
+   return res.json({...summary,tips:rows.map(x=>x.content)});
+  }
   if(action==='missing'){
    ensure(slug&&b.slug===slug&&!admin,403,'denied');
    const d=b.data;
    ensure(typeof d?.active==='boolean');
    const area=d.active?clean(d.area,48):'',seen=d.active?clean(d.seen,16):'',note=d.active?clean(d.note,90):'';
-   ensure(!seen||/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(seen));
-   const [report]=await sql`insert into tsun_hub.missing_pet(slug,active,area,seen,note)
-    values(${slug},${d.active},${area},${seen},${note})
-    on conflict(slug) do update set active=excluded.active,area=excluded.area,seen=excluded.seen,note=excluded.note
-    returning active,area,seen,note`;
+   ensure(!seen||/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(seen)&&Number.isFinite(Date.parse(seen)));
+   const listed=d.active&&d.listed===true,district=listed?clean(d.district,32):'',thumb=listed?clean(d.thumb||'',11500):'';
+   ensure(!listed||require('../scripts/lost-districts.js').some(([code])=>code===district));
+   ensure(!thumb||/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(thumb));
+   if(d.id!=null)ensure(typeof d.id==='string'&&/^[0-9a-f]{48}$/.test(d.id));
+   const newId=require('node:crypto').randomBytes(24).toString('hex');
+   const [report]=d.id?await sql`update tsun_hub.missing_pet set active=${d.active},area=${area},seen=${seen},note=${note},
+    listed=${listed},district=${district},thumbnail=${thumb} where slug=${slug} and active and trail_id=${d.id}
+    returning active,area,seen,note,listed,district,trail_id as id`:
+    d.active?await sql`insert into tsun_hub.missing_pet as m(slug,active,area,seen,note,listed,district,thumbnail,trail_id)
+    values(${slug},true,${area},${seen},${note},${listed},${district},${thumb},${newId})
+    on conflict(slug) do update set active=true,area=excluded.area,seen=excluded.seen,note=excluded.note,
+    listed=excluded.listed,district=excluded.district,thumbnail=excluded.thumbnail,trail_id=excluded.trail_id,opened_at=now()
+    where not m.active returning active,area,seen,note,listed,district,trail_id as id`:[];
+   ensure(report,409,'stale');
    return res.json(report);
   }
   if(['notify','save'].includes(action)){
@@ -146,7 +168,7 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   const [pet]=slug?await sql`select public.get_pet_profile(${slug}) as data,tsun_hub.recipient(${id},${slug}) as address`:[];
   if(order)await require('./dispatch').annotate(sql,id,order,admin);
   if(order&&!admin&&order.stage<4){order.carrier='';order.number=''}
-  const [missing]=slug?await sql`select active,area,seen,note from tsun_hub.missing_pet where slug=${slug} and active`:[];
+  const [missing]=slug?await sql`select active,area,seen,note,listed,district,trail_id as id from tsun_hub.missing_pet where slug=${slug} and active`:[];
   return res.json({missing,links,slug,offline,order:order||{stage:0,carrier:'',number:''},pet:pet?.data,email:pet?.address||email});
  }catch(e){if(!e.reason)console.error('Owner hub',String(e.code||'error').slice(0,30));
  return res.status(e.reason?e.status:503).json({error:e.reason||'unavailable'})}

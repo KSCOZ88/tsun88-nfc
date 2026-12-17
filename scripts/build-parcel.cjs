@@ -105,13 +105,14 @@ const progress=demo.querySelector('.lt-dots');
 progress.before(controls);controls.append(progress,pause);
 `);
  const sample=read('scripts/home-lucky.js')
+  .replace("if(location.hostname.endsWith('.vercel.app')){",process.env.VERCEL_ENV==='preview'?'if(true){':'if(false){')
   .replace('__ALERT__',()=>part('rescue-scan.js','card.before(placeholder);','\n  }'))
   .replace('__CANVAS__',()=>part('rescue.js',"qr=qrcode(0,'M')",'const blob=await'));
  new Function(sample);
  const anchor="q('.ts-journey-opening').after(demo);";
  swap(anchor,anchor+'\n'+sample+'\n');
  swap('#lt-demo{padding:48px',read('scripts/home-lucky.css')+'\n#lt-demo{padding:48px');
- if(process.env.VERCEL_ENV==='preview'){
+ {
   const directory=read('scripts/lost-home.js');
   new Function(directory);
   const pos=page.lastIndexOf('</body>');

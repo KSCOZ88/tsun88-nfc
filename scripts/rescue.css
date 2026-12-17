@@ -15,6 +15,10 @@
 .rbox label{display:block;margin:9px 0;font-size:14px;font-weight:600}
 .rbox input:not([type=checkbox]),.rbox textarea{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;appearance:none;padding:10px;border:1px solid #cddfdf;border-radius:12px;background:#f9fcfc;font-size:16px;min-height:45px;margin:4px 0}
 .rbox input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#106559}
+.rbox .posterPrivacy{margin:10px 0 4px}
+.rbox label.rescueCheck{display:flex;align-items:center;gap:9px;min-height:44px;line-height:1.4;cursor:pointer;margin:0}
+.rbox label.rescueCheck input[type=checkbox]{display:block;appearance:auto;-webkit-appearance:checkbox;flex:0 0 19px;width:19px;height:19px;min-height:19px;margin:0;padding:0;cursor:pointer}
+.rbox .posterPrivacy small{margin:0 0 6px 28px;font-size:13px;line-height:1.45;color:#45616b}
 .rbox img{display:block;margin:9px auto;max-width:100%;max-height:49dvh;object-fit:contain;border-radius:12px}
 .rbox .go{background:#106559;color:white}
 .rbox .wide{width:100%;margin-top:10px}
@@ -26,3 +30,4 @@ body:has(.rbox[open]){overflow:hidden}
 .rbox .rescueSteps{padding-left:22px;font-size:15px;line-height:1.55;margin:12px 0}
 .rbox .rescueSteps li{margin-top:12px;padding-left:3px}
 .rbox .rescueSteps b{display:block;color:#22665a;margin-bottom:3px}
+
