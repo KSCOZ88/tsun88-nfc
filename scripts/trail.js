@@ -38,7 +38,7 @@ window.Trail=(()=>{
   return details;
  };
  function map(root,points,t,selectable=false){
-  let center=points.at(-1)||{lat:22.3004,lng:114.1691},zoom=15,selected=center;
+  let center=points.at(-1)||{lat:0,lng:0},zoom=points.length?15:0,selected=center;
   root.innerHTML='<div class="geo"></div><div class="duo"><button type="button">−</button><button type="button">+</button></div><small></small>';
   const pane=root.querySelector('.geo'),note=root.querySelector('small');
   const project=({lat,lng},n)=>[(lng+180)/360*n,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n];
@@ -59,13 +59,15 @@ window.Trail=(()=>{
    }
    pane.insertAdjacentHTML('beforeend','<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>');
   }
-  root.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',i?t('放大','Zoom in'):t('縮小','Zoom out'));b.onclick=()=>{zoom=Math.min(18,Math.max(2,zoom+(i?1:-1)));draw()}});
+  root.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',i?t('放大','Zoom in'):t('縮小','Zoom out'));b.onclick=()=>{zoom=Math.min(18,Math.max(0,zoom+(i?1:-1)));draw()}});
   if(selectable)pane.onclick=e=>{
    if(e.target.closest('a'))return;
    const r=pane.getBoundingClientRect(),n=2**zoom,[x,y]=project(center,n);
    const lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(e.clientY-r.top-r.height/2)/256)/n)))*180/Math.PI;
    const lng=((x+(e.clientX-r.left-r.width/2)/256)/n*360+360)%360-180;
-   if(Math.abs(lat)<=85)selectable({lat,lng});
+   if(Math.abs(lat)>85)return;
+   if(zoom<13){center={lat,lng};zoom=Math.min(15,zoom+3);draw();return}
+   selectable({lat,lng});
   };
   draw();return p=>{center=selected=p;draw()};
  }
@@ -199,7 +201,7 @@ window.Trail=(()=>{
     const breed=demo&&['唐狗','Mixed breed'].includes(info.breed)?t('唐狗','Mixed breed'):info.breed;
     root.innerHTML=portrait+'<h1>'+t('請幫忙尋找 '+name,'Help find '+name)+'</h1><p>'+[breed,district,info.area&&'📍 '+info.area,info.seen&&info.seen.replace('T',' ')].filter(Boolean).map(esc).join(' · ')+'</p>'+
      (info.note?'<p class="notice">'+esc(info.note)+'</p>':'')+
-     '<div id="choices"><p class="gentle">'+t('即使只是遠遠看見牠，也可以告訴我們。請勿追趕牠。','Even a brief sighting can help. Please don’t chase.')+'</p>'+
+     '<div id="choices"><p class="gentle">'+t('遠遠看見牠？不用靠近或掃狗牌。點「我見過牠」，填寫目擊時間和地點，送給主人。請勿追趕。','No need to approach or scan a tag. Tap “I’ve spotted this dog” to send the time and place to the owner. Please don’t chase.')+'</p>'+
      '<button class="primary" id="start">'+t('我見過牠','I’ve spotted this dog')+'<span>'+t('告訴主人在哪裡、何時見過牠','Tell the owner where and when')+'</span></button>'+
      '<button id="found">'+t('我已找到牠','I’ve found this dog')+'<span>'+t('牠在我身邊，我想聯絡主人','The dog is with me. Contact the owner')+'</span></button></div>'+trial;
     root.querySelector('#start').onclick=()=>form(false);
@@ -230,7 +232,7 @@ window.Trail=(()=>{
    }
    const f=document.createElement('form');
    f.innerHTML='<label>'+(found?t('找到牠的時間（當地）','Time found (local)'):t('目擊時間（當地）','Time seen (local)'))+'<input name="seen" type="datetime-local" required></label>'+
-    '<label>'+(found?t('你和牠現在在哪裡？','Where are you with the dog?'):t('目擊地點','Where did you see them?'))+'<input name="area" maxlength="48" placeholder="'+t('例如：九龍公園北門','e.g. Kowloon Park, north gate')+'"></label>'+
+    '<label>'+(found?t('你和牠現在在哪裡？','Where are you with the dog?'):t('目擊地點','Where did you see them?'))+'<input name="area" maxlength="48" placeholder="'+t('城市、街道或附近地標','City, street or nearby landmark')+'"></label>'+
     '<small>'+t('可直接填寫地點。選用地圖會從 OpenStreetMap 載入該區地圖。','You can type a place instead. The map loads the selected area from OpenStreetMap.')+'</small>'+
     '<div class="duo"><button type="button">'+t('地圖選點','Drop a pin')+'</button><button type="button">'+t('用目前位置','Use my location')+'</button></div><div id="map"></div><small role="status"></small><button hidden type="button">'+t('移除位置','Remove pin')+'</button>'+
     '<label>'+t('補充留言（選填）','Note (optional)')+'<textarea name="note" maxlength="260" rows="2" placeholder="'+(found?t('例如：我和牠在入口等候。','We’re waiting by the entrance.'):t('牠往哪個方向走？','Which way did they go?'))+'"></textarea></label>'+
@@ -242,7 +244,7 @@ window.Trail=(()=>{
    let point=null,photo='',version=0;
    function choose(p){
     if(!f.isConnected||mode!=='open')return;
-    point=p;remove.hidden=!p;msg.textContent=p?t('已標記，點地圖可調整。','Pinned. Tap the map to adjust.')+(p.accuracy?' ±'+Math.round(p.accuracy)+' m':''):t('輕點地圖選擇位置。','Tap the map to select a location.');
+    point=p;remove.hidden=!p;msg.textContent=p?t('已標記，點地圖可調整。','Pinned. Tap the map to adjust.')+(p.accuracy?' ±'+Math.round(p.accuracy)+' m':''):t('點選地區逐步放大，再點目擊地點放置標記。','Tap to zoom into the area, then tap the sighting location to pin it.');
     map(pane,p?[p]:[],t,choose);
    }
    pin.onclick=()=>choose(point);remove.onclick=()=>{point=null;pane.replaceChildren();msg.textContent='';remove.hidden=true};

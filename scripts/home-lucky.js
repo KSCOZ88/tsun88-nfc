@@ -6,12 +6,7 @@
  card.append(eyebrow,heading,win);demo.querySelector('.lt-show').after(card);
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
- const districts=[
- ['central-western','中西區','Central and Western'],['eastern','東區','Eastern'],['southern','南區','Southern'],['wan-chai','灣仔區','Wan Chai'],
- ['kowloon-city','九龍城區','Kowloon City'],['kwun-tong','觀塘區','Kwun Tong'],['sham-shui-po','深水埗區','Sham Shui Po'],['wong-tai-sin','黃大仙區','Wong Tai Sin'],['yau-tsim-mong','油尖旺區','Yau Tsim Mong'],
- ['islands','離島區','Islands'],['kwai-tsing','葵青區','Kwai Tsing'],['north','北區','North'],['sai-kung','西貢區','Sai Kung'],['sha-tin','沙田區','Sha Tin'],['tai-po','大埔區','Tai Po'],['tsuen-wan','荃灣區','Tsuen Wan'],['tuen-mun','屯門區','Tuen Mun'],['yuen-long','元朗區','Yuen Long'],
- ['other','其他地區','Other areas']
-];
+ const districts=/*__REGIONS__*/[];
  const view=tsunHomeEntry.searchParams.get('show');
  let active=false,version=0,ready,stage='intro',back='intro',via='poster';
  let listed=false,district='',shot='',place='',time='',note='',wasPublic=false;
@@ -154,7 +149,7 @@
   }else if(stage==='edit'){
    hint(t('可修改示例。請勿填寫住址或私人資料。','Try editing these examples. Leave out personal details.'));
    const fields=add('div','','lastSeen');
-   const area=field(fields,t('最後出現地點','Last seen near'),report.area,'text',48,v=>draft.area=v);
+   const area=field(fields,t('城市及最後出現地點','City and landmark'),report.area,'text',48,v=>draft.area=v);
    const seen=field(fields,t('當地時間','Local time'),report.seen,'time',5,v=>draft.seen=v);
    const message=field(panel,t('給拾獲者的留言','Message to finder'),report.note,'text',90,v=>draft.note=v);
    const block=add('div','','consentBox');
@@ -162,22 +157,28 @@
    box.type='checkbox';box.autocomplete='off';box.checked=listed;
    add('span',t('同時在 8TSUN8 官網發佈尋狗啟事','Also post on the 8TSUN8 website'),'',label);
    const explain=add('div','','smallCopy',block);
-   const row=add('label',t('最後出現的地區','Last seen in'),'',block);
+   const row=add('label',t('國家或地區','Country or region'),'',block);
    const select=add('select','','',row);
-   for(const [key,zh,name] of [['','選擇地區','Choose a district'],...districts]){
+   for(const [key,zh,name] of [['','請選擇','Select'],...districts]){
     add('option',t(zh,name),'',select).value=key;
    }
    select.value=district;
    const error=add('div','','error');error.setAttribute('role','alert');
    const refresh=()=>{
     row.hidden=!box.checked;select.required=box.checked;error.textContent='';
-    explain.textContent=box.checked?t('請選擇地區（九龍公園屬油尖旺區）。官網訪客可查看走失資訊及主人電話。','Choose a district (Yau Tsim Mong for Kowloon Park). Visitors can see the alert and your phone number.'):t('想讓街坊在官網找到 Lucky？勾選後選擇地區。不勾選也能分享連結和海報。','Tick and select a district to appear in Lost Pets. You can still share a link or poster without listing.');
+    explain.textContent=box.checked?t('選擇走失地區，並在上方填寫城市和地標。官網訪客可查看啟事和主人電話。','Choose a region and enter the city and landmark above. Visitors can see the alert and your phone number.'):t('想讓街坊在官網找到 Lucky？勾選後選擇地區。不勾選也能分享連結和海報。','Tick and select a region to appear in Lost Pets. You can still share a link or poster without listing.');
    };
    box.onchange=()=>{listed=box.checked;refresh()};
-   select.onchange=()=>{district=select.value;error.textContent=''};
+   select.onchange=()=>{
+    district=select.value;error.textContent='';
+    if(draft.area===undefined&&district&&district!=='yau-tsim-mong'&&district!=='geo-HK'){
+     area.value=draft.area='';area.placeholder=t('城市、街道或地標','City, street or landmark');
+    }
+   };
    refresh();
    action(active?t('儲存求助資訊','Save alert'):t('確認開啟走失模式','Turn on lost mode'),()=>{
-    if(box.checked&&!select.value){error.textContent=t('請選擇地區。九龍公園位於油尖旺區。','Select a district. Kowloon Park is in Yau Tsim Mong.');select.focus();return}
+    if(box.checked&&!select.value){error.textContent=t('請選擇國家或地區。','Choose a country or region.');select.focus();return}
+    if(box.checked&&!area.value.trim()){error.textContent=t('請填寫城市及地標。','Enter the city and landmark.');area.focus();return}
     listed=box.checked;district=listed?select.value:'';
     for(const [key,input] of Object.entries({area,seen,note:message})){
      if(input.value.trim()!==report[key])draft[key]=input.value.trim();
@@ -188,7 +189,7 @@
    if(active)minor(t('取消修改','Cancel changes'),()=>{listed=before.listed;district=before.district;draft=before.draft;go('live')});else minor(t('取消','Cancel'),clean);
   }else if(stage==='live'){
    dog();
-   info(listed?t('街坊可在官網按地區找到 Lucky。掃描名牌的人也會先看到求助訊息。','Neighbours can find Lucky by district on the website. Anyone scanning the tag sees the alert first.'):t('掃描名牌的人會先看到求助訊息。Lucky 仍有專屬尋狗頁，你可以主動分享連結或海報。','People scanning the tag see the alert first. Lucky still has an alert page you can share directly.'));
+   info(listed?t('街坊可在官網按地區找到 Lucky。掃描名牌的人也會先看到求助訊息。','Neighbours can find Lucky by region on the website. Anyone scanning the tag sees the alert first.'):t('掃描名牌的人會先看到求助訊息。Lucky 仍有專屬尋狗頁，你可以主動分享連結或海報。','People scanning the tag see the alert first. Lucky still has an alert page you can share directly.'));
    result(t('下一步，讓附近的人知道。點「尋狗海報」，剛才的資料會自動填入。掃碼就能打開同一個尋狗頁。','Next, reach people nearby. Tap Lost dog poster to use the details you entered. Its QR opens the same alert page.'));
    action(t('尋狗海報 →','Lost dog poster →'),()=>go('poster'));
    hint(t('由你決定分享給誰，系統不會代發。','You choose who to share with. Nothing is sent automatically.'));
@@ -238,21 +239,21 @@
    previous('link',t('返回主人畫面','Back to owner'));
   }else if(stage==='directory'){
    add('div',t('尋找走失毛孩 · ','Lost Pets · ')+region(),'status');
-   info(t('街坊在官網選擇這個地區，就會看到 Lucky 的啟事。','A neighbour selects this district and sees Lucky’s listing.'));
+   info(t('街坊在官網選擇這個地區，就會看到 Lucky 的啟事。','A neighbour selects this region and sees Lucky’s listing.'));
    previewDogLink();
    previous('live',t('返回主人畫面','Back to owner'));
   }else if(stage==='detail'){
    dog();
    info(t('主人電話 · 1234 5678（示範）','Owner · 1234 5678 (sample)'));
-   info(t('即使只在遠處見過 Lucky，也可以告訴主人時間和地點。','Even a glimpse helps. Tell the owner when and where you saw Lucky.'));
+   info(t('遠遠看到 Lucky？不用靠近或掃狗牌。點「我見過牠」，填寫目擊時間和地點，送出後主人就能查看。','No need to approach Lucky or scan his tag. Tap “I’ve spotted this dog” and send the time and place to his owner.'));
    action(t('我見過牠 →','I’ve spotted this dog →'),()=>go('report'));
    if(via!=='direct')previous(via);
    else minor(t('從主人開啟走失模式開始','Start from the owner’s view'),clean);
   }else if(stage==='report'){
-   const where=field(panel,t('目擊地點','Where'),tip.area??(report.area?report.area+t('附近',' (nearby)'):t('公園東門','Park entrance')),'text',48,v=>tip.area=v);
+   const where=field(panel,t('目擊地點（城市、地標）','Where (city, landmark)'),tip.area??(report.area?report.area+t('附近',' (nearby)'):t('公園東門','Park entrance')),'text',48,v=>tip.area=v);
    const minutes=report.seen?Number(report.seen.slice(0,2))*60+Number(report.seen.slice(3,5))+15:945;
    const when=field(panel,t('目擊時間','Time'),tip.time??String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),'time',5,v=>tip.time=v);
-   const msg=field(panel,t('補充說明（選填）','Note (optional)'),tip.note??t('牠正往東門方向走。','Heading towards the east gate.'),'text',160,v=>tip.note=v);
+   const msg=field(panel,t('往哪個方向走？（選填）','Which way did Lucky go? (optional)'),tip.note??t('牠正往東門方向走。','Heading towards the east gate.'),'text',160,v=>tip.note=v);
    const upload=add('label',t('加入相片（選填，僅在本頁預覽）','Add photo (optional, stays on this page)'));
    const file=add('input','','',upload);file.type='file';file.accept='image/jpeg,image/png,image/webp';
    const photo=add('img','','shot');photo.hidden=!shot;if(shot)photo.src=shot;
@@ -271,7 +272,7 @@
    });
    previous('detail');
   }else if(stage==='sent'){
-   result(t('街坊已提交目擊時間和地點。只有主人可查看這則線索。','A neighbour submitted a time and place. Only the owner can view the report.'));
+   result(t('街坊已送出線索。系統會向主人發出電郵提醒，只有主人能查看詳情。','A neighbour sent a sighting. The system emails the owner a reminder. Only the owner can see the details.'));
    info(t('現在回到主人畫面。登入「管理 NFC 檔案」，選擇 Lucky，再點「線索與地圖」。','Back as the owner, sign in to Manage NFC Profile, choose Lucky and tap Tips & map.'));
    action(t('線索與地圖 · 1 則新線索 →','Tips & map · 1 new sighting →'),()=>go('inbox'));
   }else if(stage==='inbox'){
