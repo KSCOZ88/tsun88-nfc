@@ -76,10 +76,9 @@ module.exports=(()=>{
   function ownerLinks(id,lang){
     const en=lang==='en';
     const root='https://www.8tsun8.com/owner.html?order='+encodeURIComponent(id)+'&lang='+(en?'en':'zh-Hant')+'&view=';
-    const links=[[en?'Manage NFC profile':'管理 NFC 檔案','profile'],[en?'Track my order':'查詢訂單進度','order'],[en?'8TSUN8 Care':'8TSUN8 Care · 售後服務','care']];
-    const destination=view=>view==='care'?root.replace('/owner.html','/care.html')+view:root+view;
-    return {html:links.map(([title,view])=>`<a style="display:inline-block;margin:5px;padding:12px 16px;background:#106559;color:white;text-decoration:none;border-radius:22px" href="${escape(destination(view))}">${title}</a>`).join(''),
-      text:links.map(([title,view])=>title+' '+destination(view)).join('\n')};
+    const links=[[en?'Manage NFC profile':'管理 NFC 檔案','profile'],[en?'Track my order':'查詢訂單進度','order']];
+    return {html:links.map(([title,view])=>`<a style="display:inline-block;margin:5px;padding:12px 16px;background:#106559;color:white;text-decoration:none;border-radius:22px" href="${escape(root+view)}">${title}</a>`).join(''),
+      text:links.map(([title,view])=>title+' '+root+view).join('\n')};
   }
   function merchantReviewLink(orderId, locale) {
     const configured = typeof process === 'undefined' ? '' : safeUrl(process.env.MERCHANT_ORDER_REVIEW_URL);
