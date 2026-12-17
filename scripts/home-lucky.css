@@ -65,3 +65,17 @@ html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑
 #luckyView .lWalk .dog img{flex:none}
 #luckyView .lWalk input[type=file]{font-size:13px}
 @media(max-width:380px){#luckyView .lWalk{padding:12px}#luckyView .lWalk .dog{padding:9px;gap:8px}}
+
+#luckyView .lWalk button.route,#luckyView .lWalk button.listing{
+ display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;
+ background:#fff;border:1px solid #c5e2de;border-radius:14px;color:#194b4c;
+ padding:10px 12px;margin:8px 0;text-align:left;gap:8px;font:15px/1.4 system-ui;
+}
+#luckyView .route strong+span{display:block;color:#49656b;font-size:13px;margin-top:2px}
+#luckyView .route .next{font-size:24px;color:#24685e}
+#luckyView .lWalk button.listing{display:block;padding:6px;text-align:center}
+#luckyView .listing .dog{text-align:left}
+#luckyView .listing>span{display:block;padding:8px;color:#176357;font-weight:650}
+#luckyView .sharedCard{padding:14px;background:#d8f3e6;border-radius:15px 15px 15px 3px}
+#luckyView .lWalk .sharedCard p{margin-bottom:0}
+#luckyView .lWalk .samplePrint:not([hidden]){display:block;width:150px;max-width:90%;height:auto;aspect-ratio:3/4;margin:auto;border-radius:8px;box-shadow:0 4px 12px #183c4822}
