@@ -2,15 +2,6 @@
 #contentsDialog .includedHeading:before{display:none}
 #contentsDialog li:not(.includedHeading){padding:6px 0;font-size:14px;border:0}
 #contentsDialog h2{margin-bottom:4px}
-#luckyView i{background:#70868d;border-radius:20px;width:48px;padding:3px;box-sizing:border-box}
-#luckyView i:before{display:block;content:'';background:white;width:24px;height:24px;border-radius:50%}
-#luckyView [aria-checked=true] i{background:#c54343}
-#luckyView [aria-checked=true] i:before{margin-left:auto}
-#luckyView .luckyTabs{display:flex;background:#edf5f5;border-radius:15px;padding:3px}
-#luckyView .luckyTabs button{flex:1;font-size:13px;line-height:1.25;border-radius:13px}
-#luckyView button[aria-pressed=true]{background:white;color:#163e46;box-shadow:0 1px 4px #16384423}
-#luckyView .luckyContent{min-height:180px;text-align:center;overflow-wrap:anywhere}
-#luckyView .luckyContent>img{display:block;width:100%;height:auto;max-height:51dvh;object-fit:contain}
 #luckyView p{font-size:13px;margin:12px}
 #luckyTry{display:block;padding:22px 10px 14px;text-align:center;background:linear-gradient(155deg,#e3f5ef,#e2effa);border-radius:24px;line-height:1.4}
 #luckyTry small{font:700 11px system-ui;letter-spacing:1.6px;color:#356660}
@@ -25,7 +16,6 @@
 #lt-demo #luckyTry h2{font-size:clamp(18px,5vw,27px)}
 #lt-demo .lessonHint .lessonControls:before{content:"← Swipe to explore →";position:absolute;bottom:calc(100% + 68px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:5px 14px;border-radius:22px;font:600 13px/1.5 system-ui;color:white;background:#224859;z-index:4}
 html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑動查看 →"}
-#luckyView .luckyTabs button{min-width:0;font-size:clamp(12px,3.4vw,14px);padding:3px;line-height:1.3}
 #luckyView .lWalk{padding:16px 18px;text-align:left;background:linear-gradient(#effaf8,#edf5fb);color:#193e4a;outline:none;font:15px/1.5 system-ui}
 #luckyView .lWalk .phase{color:#21675f;font-weight:700;font-size:13px}
 #luckyView .lWalk .track{display:flex;gap:5px;margin:7px 0 14px}
@@ -50,32 +40,53 @@ html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑
 #lt-demo #luckyView{max-width:460px;margin:auto;scroll-margin-top:78px;border-radius:19px;overflow:hidden;background:#f3faf9;box-shadow:0 6px 18px #1638440d}
 #luckyView .luckyTop{background:linear-gradient(115deg,#c7efe3,#cbe7fa);padding:10px}
 #lt-demo #luckyView button{min-height:44px;cursor:pointer}
-#lt-demo #luckyView .luckySwitch{display:flex;align-items:center;gap:12px;width:100%;padding:2px 6px;text-align:left;color:#1c414c}
-#luckyView .luckySwitch img{display:block;width:62px;height:62px;object-fit:contain;border-radius:0}
-#luckyView .luckySwitch strong{display:block;font-size:20px}
-#luckyView .luckySwitch span span{font:650 14px system-ui}
-#luckyView .luckySwitch i{margin-left:auto;flex:none}
-#luckyView .luckyTabs[hidden]{display:none}
-#luckyView .luckyTabs{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#luckyView .luckyContent{min-height:0;font:15px/1.5 system-ui;color:#1c414c}
-#luckyView .luckyContent>p{font-size:14px;margin:14px 16px;text-wrap:balance}
-#luckyView .luckyContent>a,#luckyView .luckyContent>button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:650;color:#185d54;margin:6px 10px}
-#luckyView .luckyContent>.lWalk .shot[hidden]{display:none}
 #luckyView .lWalk button.minor{color:#205e58}
 #luckyView .lWalk .dog img{flex:none}
 #luckyView .lWalk input[type=file]{font-size:13px}
 @media(max-width:380px){#luckyView .lWalk{padding:12px}#luckyView .lWalk .dog{padding:9px;gap:8px}}
 
-#luckyView .lWalk button.route,#luckyView .lWalk button.listing{
+#luckyView .lWalk button.listing{
  display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;
  background:#fff;border:1px solid #c5e2de;border-radius:14px;color:#194b4c;
  padding:10px 12px;margin:8px 0;text-align:left;gap:8px;font:15px/1.4 system-ui;
 }
-#luckyView .route strong+span{display:block;color:#49656b;font-size:13px;margin-top:2px}
-#luckyView .route .next{font-size:24px;color:#24685e}
 #luckyView .lWalk button.listing{display:block;padding:6px;text-align:center}
 #luckyView .listing .dog{text-align:left}
 #luckyView .listing>span{display:block;padding:8px;color:#176357;font-weight:650}
 #luckyView .sharedCard{padding:14px;background:#d8f3e6;border-radius:15px 15px 15px 3px}
 #luckyView .lWalk .sharedCard p{margin-bottom:0}
 #luckyView .lWalk .samplePrint:not([hidden]){display:block;width:150px;max-width:90%;height:auto;aspect-ratio:3/4;margin:auto;border-radius:8px;box-shadow:0 4px 12px #183c4822}
+
+#luckyView .lWalk{padding:16px;background:linear-gradient(155deg,#f9fffd,#f3f9ff);border:1px solid #cce5e6;border-radius:19px}
+#luckyView .lWalk .phase{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#luckyView .lWalk .demoFlag{font-size:12px;color:#4b6767;font-weight:500}
+#luckyView .lWalk .track{margin-bottom:10px}
+#luckyView .lWalk h3{font-size:clamp(17px,4.9vw,20px);margin:6px 0;line-height:1.4;letter-spacing:0}
+#luckyView .lWalk .compactDog{margin:14px 0 12px;gap:9px;text-align:left;padding:12px}
+#luckyView .compactDog img{width:52px;height:52px}
+#luckyView .compactDog strong{font-size:15px}
+#luckyView .lWalk button.turnOn{margin-left:auto;background:#20685e;color:white;padding:8px 14px;flex:none;font:650 15px/1.4 system-ui;border-radius:13px}
+#luckyView .lWalk .hint{text-align:left;line-height:1.55;margin-top:7px}
+#luckyView .lWalk .lastSeen{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,38%);gap:9px}
+#luckyView .lWalk .lastSeen label{min-width:0;margin-bottom:0}
+#luckyView .lWalk .lastSeen input{height:45px;max-width:100%}
+#luckyView .lWalk .lastSeen input[type=time]{padding:6px;text-align:left}
+#luckyView .lWalk .consentBox,#luckyView .lWalk .receipt{margin:10px 0;padding:11px 12px;background:#e1f4ef;border-radius:14px;color:#1a494c;font:500 14px/1.5 system-ui}
+#luckyView .lWalk .consentBox label{margin:0}
+#luckyView .lWalk .consentBox .agree{gap:9px;font-size:14px}
+#luckyView .lWalk .consentBox .smallCopy{font-size:13px;line-height:1.5;margin:5px 0;color:#32595a}
+#luckyView .lWalk [hidden]{display:none!important}
+#luckyView .consentBox select{display:block;margin:4px 0 0;padding:8px;width:100%;font-size:16px;color:#143e49;background:white;border:1px solid #aacbc8;min-height:44px;border-radius:10px}
+#luckyView .lWalk .quickLinks{display:flex;gap:12px;justify-content:space-around;flex-wrap:wrap}
+#luckyView .lWalk .textLink,#luckyView .lWalk .saveDemo{font:650 14px/1.4 system-ui;color:#1e635e;text-decoration:underline;text-underline-offset:3px}
+#luckyView .lWalk details.more{margin:0;border-top:1px solid #cfdfdf;padding:0;text-align:center;background:transparent}
+#luckyView .lWalk details.more summary{font:600 14px/44px system-ui;color:#375665;cursor:pointer}
+#luckyView .lWalk .printPreview{text-align:center}
+#luckyView .lWalk .saveDemo{display:inline-flex;min-height:44px;align-items:center;margin:0 6px}
+#luckyView .lWalk .finderBody>img{width:min(220px,100%);display:block;margin:auto}
+#luckyView .lWalk .safeDog{display:block;width:82px;height:82px;margin:10px auto;object-fit:contain}
+#luckyView .lWalk .samplePrint:not([hidden]){width:clamp(140px,42vw,182px);margin:10px auto 5px}
+@media(max-width:380px){#luckyView .lWalk{padding:12px}#luckyView .lWalk .compactDog{padding:8px;gap:6px}#luckyView .compactDog img{width:40px;height:40px}#luckyView .compactDog strong{font-size:14px}#luckyView .lWalk button.turnOn{padding:6px 9px}}
+
+#luckyView .dogInfo{min-width:0;overflow-wrap:anywhere}
+#luckyView .dogInfo>span{display:block}
