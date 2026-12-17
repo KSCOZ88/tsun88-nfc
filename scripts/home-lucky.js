@@ -25,9 +25,9 @@
    [t('點「尋狗海報」，自動生成海報。','Tap Lost dog poster to create one.'),'<div class="lgPair">'+mock+focus(poster)+'</div>'],
    [t('點「分享海報」，或儲存圖片再發佈。','Share the poster or save it to post later.'),'<div class="lgPair">'+mock+'<div class="lgStack">'+focus(share)+'<span>WhatsApp</span><span>Instagram</span><span>Facebook</span></div></div>']
   ];
-  card.innerHTML='<small>'+t('走失模式教學 · 示範','LOST MODE · DEMO')+'</small><h2>'+t('如果有一天，牠走失了……','What if your pet goes missing?')+'</h2><div class="lgStage" aria-hidden="true"></div><div class="lgCaption"></div><div class="lgBar"><div class="lgDots"></div><button type="button" class="lgPlay"></button></div><button type="button" class="lgTry">'+t('體驗走失模式','Try Lost Mode')+' →</button>';
+  card.innerHTML='<small>'+t('走失模式教學 · 示範','LOST MODE · DEMO')+'</small><h2>'+t('希望永遠用不上，<br>但我們為你準備好了。','We hope you’ll never need it.<br>But it’s here if you do.')+'</h2><div class="lgStage" aria-hidden="true"></div><div class="lgCaption"></div><div class="lgBar"><div class="lgDots"></div><button type="button" class="lgPlay"></button></div><button type="button" class="lgTry">'+t('體驗走失模式','Try Lost Mode')+' →</button>';
   frames.forEach(([caption],i)=>{
-   const b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label',(i+1)+' · '+caption);
+   const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(i+1)+' · '+caption);
    b.onclick=()=>{playing=false;step=i;paint()};pick('.lgDots').append(b);
   });
   pick('.lgTry').onclick=()=>openDemo(false);
