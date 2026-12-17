@@ -151,3 +151,78 @@ if(fs.existsSync('dist/privacy.html') && read('dist/index.html').includes('/asse
   .replace('We measure the broad referral source', 'For tagged Instagram ads, we also use a random browser ID per ad, valid for up to 90 days in local storage, to count visitors, design starts and matched paid orders by ad code. We measure the broad referral source')
   .replace('我們在分頁暫存隨機識別碼','對附有廣告代碼的 Instagram 連結，我們亦會在本機儲存每則廣告專用的隨機瀏覽器識別碼，有效期最長 90 天，用於按廣告統計訪客、開始設計人數及已配對的付款訂單。我們在分頁暫存隨機識別碼'));
 }
+
+// Calculate the quote from the same catalogue used to validate payments.
+{
+ const page=read('dist/index.html');
+ const {tagCents,destinations}=JSON.parse(read('server/shipping-rates.json'));
+ const priority='HK CN MO TW US CA GB DE FR JP KR SG MY AU'.split(' ');
+ const catalog=Object.entries(destinations).map(([key,{zh,en,cents}])=>{
+  if(!Number.isSafeInteger(cents)||cents<0||!zh||!en)throw Error('Missing delivery rate '+key);
+  return [key,zh,en,cents];
+ });
+ const css=`<style>
+ #contentsDialog .shipQuote{margin:14px 0 4px;padding:13px 14px;background:#edf7f5;border-radius:16px;color:#214b49;font-size:14px;line-height:1.42;letter-spacing:0}
+ #contentsDialog .shipQuote label{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:650;white-space:nowrap}
+ #contentsDialog .shipQuote select{box-sizing:border-box;min-width:0;flex:1;width:0;max-width:100%;font:inherit;font-size:16px;color:#194c48;background:white;border:1px solid #c9dfda;border-radius:11px;height:42px;padding:0 8px;text-overflow:ellipsis;cursor:pointer}
+ #contentsDialog .shipQuote select:focus-visible{outline:2px solid #247c71}
+ #contentsDialog .shipQuote .sqAmounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:11px 0;padding-bottom:10px;border-bottom:1px solid #d0e5e0}
+ #contentsDialog .shipQuote .sqAmounts div+div{border-left:1px solid #c9dfda;padding-left:14px}
+ #contentsDialog .shipQuote span{font-size:13px;color:#456763;display:block}
+ #contentsDialog .shipQuote strong{display:block;font-size:19px;font-weight:750;line-height:1.35;color:#155f55}
+ #contentsDialog .shipQuote b{display:block;font-size:14px;margin-bottom:3px}
+ #contentsDialog .shipQuote a{color:#145d53;text-decoration:underline;text-underline-offset:3px}
+ #contentsDialog .shipQuote [hidden]{display:none!important}
+ #contentsDialog .tagClose{z-index:2}
+ @media(max-width:380px){#contentsDialog{padding-inline:16px}#contentsDialog .shipQuote{padding:12px}}
+ </style>`;
+ const markup=`<section class="shipQuote" id="shipQuote" translate="no">
+ <label><span id="sqTo"></span><select id="sqCountry"></select></label>
+ <div aria-live="polite" aria-atomic="true">
+ <div class="sqAmounts"><div><span id="sqFee"></span><strong id="sqCost"></strong></div><div><span id="sqTotal"></span><strong id="sqPrice"></strong></div></div>
+ <b id="sqEta"></b><span id="sqNote"></span>
+ <a id="sqAsk" href="https://wa.me/85295114233" target="_blank" rel="noopener" hidden></a>
+ </div></section>`;
+ function quote(catalog,priority,tagCents){
+  const by=id=>document.getElementById(id);
+  const select=by('sqCountry');
+  const zh=document.documentElement.lang.startsWith('zh');
+  const t=(z,e)=>zh?z:e;
+  const money=c=>'HK$'+(c/100).toLocaleString('en-HK',{maximumFractionDigits:2});
+  if(select.lang!==document.documentElement.lang||!select.options.length){
+   const current=select.value||'HK',field=zh?1:2;
+   const rank=k=>priority.includes(k)?priority.indexOf(k):priority.length;
+   catalog.sort((a,b)=>rank(a[0])-rank(b[0])||a[field].localeCompare(b[field],zh?'zh-HK':'en'));
+   select.replaceChildren(...catalog.map(row=>new Option(row[field],row[0])));
+   select.value=current;
+   select.lang=document.documentElement.lang;
+  }
+  by('sqTo').textContent=t('配送至','Ship to');
+  by('sqFee').textContent=t('標準運費','Shipping');
+  by('sqTotal').textContent=t('連運費合計','Total incl. shipping');
+  select.onchange=()=>{
+   const key=select.value,entry=catalog.find(x=>x[0]===key);
+   const hk=key==='HK',target=priority.includes(key);
+   by('sqCost').textContent=entry[3]?money(entry[3]):t('免費','Free');
+   by('sqPrice').textContent=money(tagCents+entry[3]);
+   by('sqEta').textContent=hk?t('預計約一星期內送達','Estimated arrival in about a week'):
+    target?t('寄出後目標 5–7 個工作天送達','Delivery target: 5–7 business days after dispatch'):
+    t('送達時間需按地址確認','Delivery time depends on your address');
+   by('sqNote').textContent=hk?t('付款及資料確認後製作 1–3 天，配送 1–3 天。','After confirmation, allow 1–3 days to make your tag and 1–3 days for delivery.'):
+    target?t('另需製作 1–3 天。實際時效視配送地區而定。','Add 1–3 days for production. Transit times vary by location.'):
+    t('製作約需 1–3 天。下單前可查詢配送時間。','Production takes 1–3 days. Check transit time before ordering.');
+   const ask=by('sqAsk');
+   ask.hidden=target;
+   if(!target){
+    ask.textContent=t('WhatsApp 查詢時效','Ask on WhatsApp');
+    ask.href='https://wa.me/85295114233?text='+encodeURIComponent(t('你好，請問狗牌送到'+entry[1]+'大約要多久？','Hi, how long would delivery to '+entry[2]+' take?'));
+   }
+  };
+  select.onchange();
+ }
+ const anchor='<h2 id="contentsTitle"></h2>',open='details.showModal();';
+ if(page.split(anchor).length!==2||page.split(open).length!==2)throw Error('Inclusions markup changed');
+ const args=JSON.stringify([catalog,priority,tagCents]).replaceAll('<','\\u003c');
+ write('index.html',page.replace('</head>',css+'</head>').replace(anchor,anchor+markup)
+  .replace(open,()=>`(${quote})(...${args});details.showModal();details.scrollTop=0;`));
+}
