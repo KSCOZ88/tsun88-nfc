@@ -69,20 +69,22 @@ dialog#luckyView{padding:0;max-height:88dvh;width:min(440px,94vw)}
 #lt-demo .lessonHint .lessonControls:before,#lt-demo #luckyTry.lessonHint .lgBar:before{content:"← Swipe to explore →";position:absolute;bottom:calc(100% + 68px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:5px 14px;border-radius:22px;font:600 13px/1.5 system-ui;color:white;background:#224859;z-index:4}
 html:lang(zh) #lt-demo .lessonHint .lessonControls:before,html:lang(zh) #lt-demo #luckyTry.lessonHint .lgBar:before{content:"← 左右滑動查看 →"}
 
-/* Lost mode tutorial, pet header */
-#lt-demo #luckyTry .lgPet{
+/* Only the two Lucky portrait scenes in the Lost Mode tutorial. */
+#lt-demo #luckyTry .lgSheet:has(> b + img, > .lgPet){
   background:linear-gradient(115deg,#c7efe3,#cbe7fa);
   color:#183f4e;
-  border-radius:15px;
-  gap:12px;
-  padding:10px 12px;
-  font-size:18px;
+  box-shadow:inset 0 0 0 1px #29766f22,0 7px 18px #24465912;
 }
+#lt-demo #luckyTry .lgSheet > b + img,
 #lt-demo #luckyTry .lgPet img{
-  margin:0;
-  padding:4px;
-  box-sizing:content-box;
-  background:#fff3d8;
-  border-radius:50%;
+  object-fit:contain;
+  background:transparent;
+  border-radius:0;
+  padding:0;
+}
+#lt-demo #luckyTry .lgPet{
+  gap:12px;
+  padding:12px;
+  font-size:18px;
 }
 #lt-demo #luckyTry .lgPet + .lgHead{padding:0 4px}
