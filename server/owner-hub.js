@@ -36,7 +36,13 @@ async function lookup(sql,id,paid=loadPaidProduction){
  const [r]=m?[]:await sql`select payment_provider,profiles from public.tsun_order_reviews where merchant_order_id=${id}`;
  let provider=r?.payment_provider||tags[0]?.provider,language=m?.order_details?.language;
  let email=mail(m?.email||m?.order_details.customerEmail),urls=[];
- if(m)urls=profileLinks(m,'https://www.8tsun8.com',false);
+ if(m){
+  urls=profileLinks(m,'https://www.8tsun8.com',false);
+  if(m.profile_slugs.length===1&&tags.some(x=>x.slug===m.profile_slugs[0])){
+   const [claim]=await sql`select target from tsun_hub.family where oid=${id} and slug=${m.profile_slugs[0]} and activated is not null`;
+   if(claim)email=claim.target;
+  }
+ }
  else if(r||!tags.length){
   provider=r?.payment_provider||(await onlinePayments(id)).find(x=>x.status==='paid')?.provider;
   ensure(provider,404,'missing');
@@ -174,4 +180,8 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
  return res.status(e.reason?e.status:503).json({error:e.reason||'unavailable'})}
  };
 }
-module.exports={make,handler:make(),profile,shipping,lookup,authorized,issue,verify};
+function ownerCookie(secret,id,email){
+ const expiry=String(Date.now()+1800000);
+ return cookieName+'='+expiry+'.'+sign(secret,'session',id,email,expiry)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=1800';
+}
+module.exports={ownerCookie,make,handler:make(),profile,shipping,lookup,authorized,issue,verify};

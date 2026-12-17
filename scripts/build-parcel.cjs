@@ -121,3 +121,25 @@ progress.before(controls);controls.append(progress,pause);
  }
  write('index.html',page);
 }
+{
+ const template=read('scripts/family.html');
+ write('family.js',read('scripts/family.js'));
+ for(const [path,view] of [['invite.html','customer'],['family.html','gallery'],['merchant-family.html','merchant']]){
+  write(path,template.replace('<body>','<body data-view="'+view+'">'));
+ }
+ const portal=read('dist/merchant-portal.html');
+ if(!portal.includes('<a id="merchantPortalSales"'))throw Error('Missing merchant menu');
+ write('merchant-portal.html',portal.replace('<a id="merchantPortalSales"', '<a id="familyDesk" href="/merchant-family.html">客戶邀請及評價</a><a id="merchantPortalSales"').replace('</body>',`<script>
+ (()=>{const el=document.getElementById('familyDesk');function localize(){const en=document.documentElement.lang==='en';el.href='/merchant-family.html?lang='+(en?'en':'zh-Hant');el.textContent=en?'Invitations & reviews':'客戶邀請及評價'}localize();window.addEventListener('tsun-language-change',localize)})();
+ </script></body>`));
+ write('owner.js',read('dist/owner.js').replace('if(id)run(()=>refresh());',"if(id)run(()=>refresh(query.get('tag')||undefined));"));
+ const page=read('dist/index.html'),pos=page.lastIndexOf('</body>');
+ if(pos===-1)throw Error('Missing home');
+ write('index.html',page.slice(0,pos)+`<script>
+ (()=>{const target=document.querySelector('.lostPetsEntry')||document.querySelector('#luckyTry')||document.querySelector('.ts-journey-opening');if(!target)return;
+ const a=document.createElement('a');a.translate=false;
+ a.style.cssText='display:block;width:fit-content;max-width:95%;margin:16px auto 22px;padding:12px 16px;color:#245f5b;font-size:16px;text-align:center;font-weight:650;position:relative;z-index:1';
+ function sync(){const en=document.documentElement.lang.startsWith('en');a.textContent=en?'8TSUN8 Family · Customer reviews →':'8TSUN8 Family · 毛孩用家評價 →';a.href='/family.html?lang='+(en?'en':'zh-Hant')}
+ sync();window.addEventListener('tsun-language-change',sync);target.after(a)})();
+ </script>`+page.slice(pos));
+}
