@@ -252,7 +252,7 @@ if(fs.existsSync('dist/privacy.html') && read('dist/index.html').includes('/asse
  </style>`;
  function initFit(direct){
   const breeds=[
-   ['小型犬','Small','貴賓犬','Poodle',4,266,738,180],
+   ['小型犬','Small','貴賓犬','Poodle',4,266,738,116],
    ['中型犬','Medium','唐狗','Mixed breed',15,771,748,124],
    ['大型犬','Large','金毛尋回犬','Golden Retriever',30,1299,755,99]
   ];
