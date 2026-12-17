@@ -2,7 +2,7 @@
  const card=document.createElement('section'), win=document.createElement('dialog');
  card.id='luckyTry'; win.id='luckyView';win.className='tagDialog';win.setAttribute('aria-labelledby','luckyTitle');
  card.translate=false;win.translate=false;
- demo.after(card);document.body.append(win);
+ demo.querySelector('.lt-show').after(card);document.body.append(win);
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  let active=false,version=0,ready;
@@ -13,7 +13,7 @@
   const name=t('管理 NFC 檔案','Manage NFC Profile'),lost=t('走失模式','Lost mode'),poster=t('尋狗海報','Lost dog poster'),share=t('分享海報','Share poster');
   const face='<img alt="" width="56" height="56" src="'+faceURL+'">';
   const pet='<div class="lgPet">'+face+'<b>Lucky</b></div>';
-  const mock='<div class="lgPoster"><b>'+t('尋找走失狗狗','MISSING DOG')+'</b>'+face+'<strong>Lucky</strong><span>'+t('九龍公園','Kowloon Park')+'</span></div>';
+  const mock='<img class="lgPrint" alt="" width="120" height="160">';
   const focus=x=>'<span class="lgTap">'+x+'</span>';
   const area=t('九龍公園','Kowloon Park');
   frames=[
@@ -41,6 +41,13 @@
   pick('.lgStage').innerHTML='<div class="lgSheet">'+frames[step][1]+'</div>';
   pick('.lgCaption').textContent=frames[step][0];
   [...pick('.lgDots').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
+  const preview=pick('.lgPrint');
+  if(preview){
+   const lang=english()?'en':'zh-Hant';
+   const url=location.origin+'/?lang='+lang+'&show=lucky-lost';
+   const data=sampleReport();
+   loadQR().then(()=>art(true,url,data)).then(src=>{preview.src=src}).catch(()=>{preview.src=faceURL});
+  }
   scheduleGuide();
  }
  function scheduleGuide(){
@@ -53,6 +60,10 @@
   if(running)timer=setTimeout(()=>{if(step===5){playing=false;scheduleGuide()}else{step++;paint()}},3100);
  }
  label();window.addEventListener('tsun-language-change',label);
+ bindLessonSwipe(card,()=>clearTimeout(timer),scheduleGuide,dir=>{
+  playing=false;step=(step+dir+frames.length)%frames.length;paint();
+ });
+ lessonHint(card);
  new IntersectionObserver(([entry])=>{inView=entry.intersectionRatio>=.45;scheduleGuide()},{threshold:[0,.45]}).observe(card);
  document.addEventListener('visibilitychange',scheduleGuide);
  win.addEventListener('close',scheduleGuide);
@@ -70,19 +81,25 @@
   win.showModal();scheduleGuide();show(0);
  }
  win.onclose=()=>{version++;win.replaceChildren()};
+ function loadQR(){
+   if(!ready)ready=new Promise((ok,fail)=>{
+    const script=document.createElement('script');script.src='/pet-qr.js';script.onload=ok;script.onerror=()=>{ready=null;fail()};document.head.append(script);
+   });
+   return ready;
+ }
+ function sampleReport(){
+  return {area:t('九龍公園','Kowloon Park'),seen:'15:30',note:t('牠有點膽小，請別追牠。','Lucky is shy. Please don’t chase him.')};
+ }
  function show(index){
   const id=++version,en=english(),lang=en?'en':'zh-Hant',body=win.querySelector('.luckyContent');
   win.querySelector('.luckySwitch').setAttribute('aria-checked',String(active));
   [...win.querySelector('.luckyTabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
   win.scrollTop=0;
-  const report={area:t('最後出現地點 · 九龍公園','Last seen · Kowloon Park'),note:t('牠有點膽小，請別追牠。','Lucky is shy. Please don’t chase him.')};
+  const report=sampleReport();
   if(index){
    body.textContent=t('正在製作…','Preparing…');
-   if(!ready)ready=new Promise((ok,fail)=>{
-    const script=document.createElement('script');script.src='/pet-qr.js';script.onload=ok;script.onerror=()=>{ready=null;fail()};document.head.append(script);
-   });
    const url=location.origin+'/?lang='+lang+'&show='+(active?'lucky-lost':'lucky-profile');
-   ready.then(()=>art(index===1,url,report)).then(src=>{
+   loadQR().then(()=>art(index===1,url,report)).then(src=>{
     if(version!==id)return;
     const img=new Image();img.src=src;img.alt=index===1?t('Lucky 尋狗海報示範','Sample Lucky poster'):t('Lucky 示範檔案二維碼','Lucky demo profile QR');
     const note=document.createElement('p');note.textContent=t('掃碼只會開啟 Lucky 示範檔案。','Scan to open Lucky’s demo profile only.');

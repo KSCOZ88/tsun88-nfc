@@ -97,22 +97,36 @@ function mountRescue(demo){
     fill('#e4f6f0',0,0,1080,1080);
     line(petName,111,74);code(140,151,800);line('8TSUN8   •   '+t('寵物檔案','PET PROFILE'),1030,39,green);
    }else{
-    fill('#b73237',0,0,1080,169);
-    line(t('尋 找 走 失 狗 狗','MISSING DOG'),117,92,'white');
-    const img=new Image();img.src=photo();await img.decode();
-    const scale=Math.min(966/img.naturalWidth,506/img.naturalHeight);
+    const red='#cc2834',navy='#122f42',sun='#ffd354';
+    fill(red,0,0,1080,166);
+    line(t('尋 狗 啟 事','MISSING DOG'),121,106,'white');
+    fill(sun,0,166,1080,10);
+    const img=new Image();img.src=photo();
+    try{await img.decode()}catch{img.src='/assets/8tsun8-icon.png';await img.decode()}
+    const scale=Math.min(1080/img.naturalWidth,534/img.naturalHeight);
     const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
-    ctx.drawImage(img,(1080-w)/2,190+(506-h)/2,w,h);
-    line(petName,778,79);line(demo&&petName==='Lucky'?t('唐狗','Mixed breed'):pet.breed,833,39,green);
-    line(details.area||t('請幫我回家','Please help me get home'),906,49);
-    line(details.seen?.replace('T',' '),961,38);
-    const note=details.note||t('如有發現，請掃碼聯絡主人。','If you see me, please scan to contact my owner.');
-    const parts=Array.from(note.replace(/\s+/g,' '));
-    for(let i=0;i<3&&parts.length;i++)line(parts.splice(0,30).join(''),1014+i*40,35);
-    fill('#e4f6f0',0,1118,1080,322);code(49,1130,296);
-    line(t('掃碼聯絡主人','Scan to contact owner'),1218,46,ink,383,645,'left');
-    if(showPhone)line(phone,1301,55,green,383,645,'left');
-    line('8TSUN8'+(demo?t('   ·   示範','   ·   DEMO'):''),1381,34,green,383,635,'left');
+    ctx.drawImage(img,(1080-w)/2,176+(534-h)/2,w,h);
+    line(petName,793,88,navy);
+    const breed=demo&&petName==='Lucky'?t('唐狗','Mixed breed'):pet.breed;
+    line(breed||t('請幫我回家','Please help me get home'),842,36,navy);
+    fill(sun,0,864,1080,132);
+    const seen=details.seen?.replace('T',' ');
+    const area=details.area||t('請幫忙留意','Please keep a lookout');
+    line(area,seen?927:949,56,navy);
+    if(seen)line(seen,974,36,navy);
+    const note=details.note||t('如有發現，請掃碼聯絡主人。','If spotted, please scan to contact my owner.');
+    const rows=[];let row='';
+    ctx.font='bold 34px Arial,sans-serif';
+    for(const unit of note.replace(/\s+/g,' ').match(/[a-zA-Z0-9’']{1,15}|./gu)||[]){
+     if(row&&ctx.measureText(row+unit).width>986&&rows.length<2){rows.push(row.trim());row=''}
+     row+=unit;
+    }
+    rows.push(row.trim());
+    rows.forEach((str,j)=>line(str,1078+(j-(rows.length-1)/2)*40,34,navy));
+    fill(navy,0,1134,1080,306);code(34,1152,270);
+    line(t('掃碼聯絡主人','Scan to contact owner'),showPhone?1229:1263,54,'white',346,697,'left');
+    if(showPhone)line(phone,1312,58,sun,346,697,'left');
+    line('8TSUN8'+(demo?t('   ·   示範','   ·   DEMO'):''),showPhone?1386:1350,34,sun,346,684,'left');
    }
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error();
    if(!d.open)return;

@@ -57,6 +57,53 @@ if(process.env.VERCEL_ENV==='preview'){
     ['免費無限次更新寵物檔案','Unlimited free pet profile updates']
    ].map(([zh,en,heading])=>{const li=document.createElement('li');li.textContent=t(zh,en);if(heading)li.className='includedHeading';return li}));
    `);
+ swap("主人會收到甚麼？','What reaches you?","當有人掃描牠的名牌，你會收到電郵通知','Get notified when someone scans their tag");
+ swap("有人查看了你家寵物的檔案','Someone viewed your pet’s profile","有人查看了牠的檔案','Someone opened your pet’s profile");
+ swap("有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.","有人透過名牌開啟寵物檔案，你便會收到電郵通知。','You’ll get an email when someone opens your pet’s profile via the tag.");
+ swap("有人分享了大概位置','A finder shared a location","有人分享了位置','Someone shared their location");
+ swap("對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.","拾獲者同意分享大概位置後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','If the finder shares their approximate location, a second email includes a map link, time and estimated accuracy.");
+ swap("<br><h2>'+bi('當有人掃描牠的名牌","<h2 class=\"ltNotify\">'+bi('當有人掃描牠的名牌");
+ const swipe=page.indexOf("swipePanel.style.scrollMarginTop='76px'");
+ const control=page.indexOf('pause.onclick=',swipe);
+ if(swipe<0||control<0)throw Error('NFC controls');
+ swap(page.slice(swipe,control),`function bindLessonSwipe(panel,hold,release,move){
+ panel.style.touchAction='pan-y pinch-zoom';
+ let start=null;
+ panel.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||e.target.closest('input,textarea,select,[contenteditable]')){start=null;release();return}
+  const t=e.touches[0];start={x:t.clientX,y:t.clientY,id:t.identifier};
+  hold();
+ },{passive:true});
+ panel.addEventListener('touchcancel',()=>{start=null;release()},{passive:true});
+ panel.addEventListener('touchend',e=>{
+  const s=start;start=null;
+  const t=e.changedTouches[0];
+  if(!s||!t||t.identifier!==s.id||e.touches.length){release();return}
+  const dx=t.clientX-s.x,dy=t.clientY-s.y;
+  if(Math.abs(dx)<28||Math.abs(dx)<1.35*Math.abs(dy)){release();return}
+  if(e.cancelable)e.preventDefault();
+  move(dx<0?1:-1);
+ },{passive:false});
+}
+function lessonHint(panel){
+ const observer=new IntersectionObserver(([e])=>{
+  if(e.intersectionRatio<.43)return;
+  observer.disconnect();
+  panel.classList.add('lessonHint');
+  setTimeout(()=>panel.classList.remove('lessonHint'),3000);
+ },{threshold:[0,.43]});
+ observer.observe(panel);
+}
+swipePanel.style.scrollMarginTop='76px';
+bindLessonSwipe(swipePanel,()=>clearTimeout(timer),scheduleTour,dir=>{
+ paused=true;draw((i+dir+steps.length)%steps.length);
+});
+lessonHint(swipePanel);
+const controls=document.createElement('div');
+controls.className='lessonControls';
+const progress=demo.querySelector('.lt-dots');
+progress.before(controls);controls.append(progress,pause);
+`);
  const sample=read('scripts/home-lucky.js')
   .replace('__ALERT__',()=>part('rescue-scan.js','card.before(placeholder);','\n  }'))
   .replace('__CANVAS__',()=>part('rescue.js',"qr=qrcode(0,'M')",'const blob=await'));

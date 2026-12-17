@@ -35,9 +35,6 @@ dialog#luckyView{padding:0;max-height:88dvh;width:min(440px,94vw)}
 #luckyTry .lgTap{position:relative;background:#286961;color:#fff;padding:10px 12px;border-radius:12px;font-weight:650}
 #luckyTry .lgTap:after{content:"";position:absolute;width:22px;height:22px;bottom:-5px;right:5px;border:3px solid white;border-radius:50%;background:#f4b647;box-shadow:0 2px 6px #254e6833;opacity:0}
 #luckyTry .lgEntry{background:#f3f9fa;border-radius:8px;font-size:13px;text-align:left;padding:7px}
-#luckyTry .lgPoster{display:grid;gap:4px;justify-items:center;flex:none;background:#fffaf1;border:1px solid #f4e2ce;border-radius:7px;overflow:hidden;font-size:11px;padding-bottom:7px;transform:rotate(-4deg)}
-#luckyTry .lgPoster b{color:white;background:#b73237;padding:5px 9px;width:100%;box-sizing:border-box}
-#luckyTry .lgPoster strong{font-size:17px}
 #luckyTry .lgStack{display:grid;gap:6px;font-size:13px}
 #luckyTry .lgCaption{font-size:16px;font-weight:600;max-width:360px;min-height:3em;margin:10px auto 0;line-height:1.5;text-wrap:balance}
 #luckyTry .lgBar,#luckyTry .lgDots{display:flex;align-items:center;justify-content:center}
@@ -59,3 +56,20 @@ dialog#luckyView{padding:0;max-height:88dvh;width:min(440px,94vw)}
  #luckyTry .lgStack>span:nth-child(4){animation-delay:.95s}
  #luckyTry.lgPaused .lgSheet *,#luckyTry.lgPaused .lgSheet,#luckyTry.lgPaused .lgTap:after{animation:none}
 }
+#lt-demo #luckyTry{margin:24px auto 30px;width:100%;max-width:620px}
+#lt-demo #luckyTry h2,#lt-demo h2.ltNotify{font-size:clamp(20px,4vw,27px);line-height:1.35;text-wrap:balance}
+#lt-demo #luckyTry .lgSheet img.lgPrint{display:block;width:min(35vw,120px);height:auto;max-width:45%;flex:none;margin:0;box-shadow:0 3px 9px #163e4621;border-radius:4px;aspect-ratio:3/4;object-fit:contain}
+#lt-demo #luckyTry .lgPair{gap:12px}
+#lt-demo #luckyTry .lgSheet{padding:12px}
+#lt-demo #luckyTry .lgHead svg{margin:0}
+#lt-demo .lessonControls{display:flex;justify-content:center;align-items:center;gap:6px;max-width:378px;margin:0 auto 5px;position:relative}
+#lt-demo .lessonControls .lt-dots{display:flex;align-items:center;margin:0;flex:1;gap:0;max-width:306px}
+#lt-demo .lessonControls .lt-dots button{display:grid;place-items:center;flex:1;min-width:0;height:46px;padding:0 3px}
+#lt-demo .lessonControls .lt-dots button:before{width:100%;max-width:29px;height:6px}
+#lt-demo .lessonControls button.lt-pause,#lt-demo #luckyTry button.lgPlay{position:static;display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:50%;background:white;color:#214e5a;font:bold 18px/1 system-ui;touch-action:manipulation;box-shadow:0 2px 5px #22495914}
+#lt-demo #luckyTry button.lgPlay:before{display:none}
+#lt-demo #luckyTry .lgDots{flex:1;max-width:264px}
+#lt-demo #luckyTry .lgDots button{flex:1;min-width:0}
+#lt-demo #luckyTry .lgBar{position:relative;max-width:350px;margin:auto}
+#lt-demo .lessonHint .lessonControls:before,#lt-demo #luckyTry.lessonHint .lgBar:before{content:"← Swipe to explore →";position:absolute;bottom:calc(100% + 68px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:5px 14px;border-radius:22px;font:600 13px/1.5 system-ui;color:white;background:#224859;z-index:4}
+html:lang(zh) #lt-demo .lessonHint .lessonControls:before,html:lang(zh) #lt-demo #luckyTry.lessonHint .lgBar:before{content:"← 左右滑動查看 →"}
