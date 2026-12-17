@@ -143,3 +143,11 @@ progress.before(controls);controls.append(progress,pause);
  sync();window.addEventListener('tsun-language-change',sync);target.after(a)})();
  </script>`+page.slice(pos));
 }
+
+// Disclose the additional first-party measurement wherever the tracking script is enabled.
+if(fs.existsSync('dist/privacy.html') && read('dist/index.html').includes('/assets/store-journey.js')){
+ const policy=read('dist/privacy.html');
+ write('privacy.html',policy
+  .replace('We measure the broad referral source', 'For tagged Instagram ads, we also use a random browser ID per ad, valid for up to 90 days in local storage, to count visitors, design starts and matched paid orders by ad code. We measure the broad referral source')
+  .replace('我們在分頁暫存隨機識別碼','對附有廣告代碼的 Instagram 連結，我們亦會在本機儲存每則廣告專用的隨機瀏覽器識別碼，有效期最長 90 天，用於按廣告統計訪客、開始設計人數及已配對的付款訂單。我們在分頁暫存隨機識別碼'));
+}

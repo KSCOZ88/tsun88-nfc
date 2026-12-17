@@ -26,3 +26,41 @@ test('Pre-launch test payments stay in history but are excluded from online repo
  assert.deepEqual(result.map(x=>x.merchant_order_id),['1']);
  assert.equal(rows.length,2);
 });
+const vm=require('node:vm');
+const script=require('node:fs').readFileSync(require.resolve('../assets/store-journey.js'),'utf8');
+function browser(){
+ const events=[],store=new Map(),session=new Map();
+ function page(q,step='home',dnt=false){
+  const storage=m=>({getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
+  const location=new URL('https://www.8tsun8.com/'+q);
+  const noop=()=>{};
+  vm.runInNewContext(script,{URL,location,crypto,window:{crypto,addEventListener:noop},navigator:{userAgent:'Safari',doNotTrack:dnt?'1':'0'},
+   document:{getElementById:()=>({dataset:{step:'name'}}),querySelector:()=>({id:step}),querySelectorAll:()=>[],addEventListener:noop},
+   sessionStorage:storage(session),localStorage:storage(store),MutationObserver:class{},fetch:async(_,o)=>events.push(JSON.parse(o.body))});
+ }
+ return {page,events,session};
+}
+test('IG attribution persists on internal pages, deduplicates browsers and separates ads',()=>{
+ const {page,events,session}=browser(),q='?utm_source=instagram&utm_medium=paid_social&utm_content=';
+ page(q+'lucky-01');page('','customize');page('','customize');session.clear();page(q+'lucky-01');page(q+'nfc-02');
+ assert.equal(events.length,4);assert.ok(events.every(a.valid));
+ assert.equal(events[0].visitor,events[2].visitor);assert.notEqual(events[0].id,events[2].id);
+ assert.equal(events[1].stage,2);assert.equal(events[1].ad,'lucky-01');
+ assert.equal(events[3].ad,'nfc-02');assert.notEqual(events[3].visitor,events[2].visitor);
+});
+test('Opt out, untagged traffic, bad codes and unexpected fields',()=>{
+ const {page,events}=browser();
+ page('?utm_source=ig&ad_id=1','home',true);page('?utm_source=ig&ad_id={{ad.id}}');
+ assert.equal(events.length,1);assert.equal(events[0].ad,undefined);
+ const e={...events[0],visitor:crypto.randomUUID(),ad:'12345'};
+ assert.ok(a.valid(e));
+ for(const delta of [{ad:'a@b'},{visitor:null},{source:'google'},{ad:'a'.repeat(65)},{extra:1}])assert.ok(!a.valid({...e,...delta}));
+});
+test('Only hashes reach database for ad visitors, verified orders use distinct tokens',async()=>{
+ const sqls=[],sql=async(s,...values)=>sqls.push([s.join('?'),values]);
+ const visitor=crypto.randomUUID();
+ await a.save(sql,{visitor,ad:'a',source:'instagram',id:crypto.randomUUID(),stage:2,order:''});
+ assert.ok(!JSON.stringify(sqls).includes(visitor));
+ await a.adReport(sql,'2026-12-01',[]);
+ assert.match(sqls[1][0],/count\(distinct token\)/);assert.match(sqls[1][0],/count\(distinct ad_visitor\) filter/);
+});

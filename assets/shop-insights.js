@@ -15,7 +15,7 @@
    const t=(zh,en)=>lang?en:zh;
    const ticket=++serial;
    const row=el('div','sr-head'),intro=el('div');
-   intro.append(el('span','sr-label',demo?t('預覽 · 尚未接入實時數據','PREVIEW · NO LIVE DATA'):'8TSUN8   /   ONLINE'),el('h2','',t('網店轉化分析','Store performance')));
+   intro.append(el('span','sr-label',demo?t('預覽 · 全部為示例數據','PREVIEW · SAMPLE DATA ONLY'):'8TSUN8   /   ONLINE'),el('h2','',t('網店轉化分析','Store performance')));
    const filter=el('select');filter.setAttribute('aria-label',t('分析時段','Reporting period'));
    for(const [k,z,e] of [['1','今日','Today'],['7','近 7 天','Last 7 days'],['30','近 30 天','Last 30 days'],['month','本月','This month'],['90','近 90 天','Last 90 days']])filter.add(new Option(t(z,e),k,false,k===period));
    filter.onchange=()=>{period=filter.value;update()};
@@ -36,6 +36,53 @@
     const box=el('div');box.append(el('span','',label),el('strong','',value));stats.append(box);
    }
    body.append(stats);
+   const ig=el('section','sr-panel ig-performance'),top=el('div','sr-head');
+   top.append(el('h3','',t('Instagram 廣告','Instagram ads')),el('span','ig-badge',demo?t('示例數據','Sample data'):t('已標記連結','Tagged links')));
+   ig.append(top);
+   const ads=data.ads||[];
+   const list=el('div','ig-list');
+   const line=(values,cls='')=>{
+    const r=el('div','ig-line '+cls);
+    values.forEach((v,i)=>r.append(typeof v==='string'?el(i?'b':'span','',v):v));
+    list.append(r);
+   };
+   function renderAds(){
+    list.replaceChildren();
+    line([t('廣告','Ad'),t('訪客人數','Visitors'),t('開始定制','Started'),t('成交訂單','Paid orders')],'ig-columns');
+    const max=Math.max(1,...ads.map(x=>x.orders));
+    for(const ad of ads){
+     const name=el('div','ig-name');
+     name.append(el('b','',ad.label||ad.code));
+     if(ad.label)name.append(el('small','',ad.code));
+     const meter=el('div','ig-meter'),fill=el('div');
+     fill.style.width=(ad.orders/max*100)+'%';meter.append(fill);
+     const count=el('div','ig-orders');count.append(el('b','',fmt(ad.orders)),meter);
+     line([name,fmt(ad.visitors),fmt(ad.starts),count]);
+    }
+   }
+   if(ads.length){renderAds();ig.append(list)}
+   else ig.append(el('p','sr-muted',t('所選時段未有已標記廣告的訪問。可在下方建立專屬連結。','No tagged visits in this period. Create a link below.')));
+   ig.append(el('p','sr-muted',t('每則廣告按瀏覽器去重。成交只計已付款的網店訂單。','Visitors and starts are unique per browser per ad. Only paid online orders count.')));
+   const links=el('details'),summary=el('summary','',t('建立廣告追蹤連結','Create a tracking link'));
+   const label=el('label','',t('每則廣告用不同代碼，例如 lucky-01','Use a different code for each ad, e.g. lucky-01'));
+   const code=el('input');code.maxLength=64;code.placeholder='lucky-01';code.autocapitalize='none';code.spellcheck=false;label.append(code);
+   const output=el('input');output.readOnly=true;output.setAttribute('aria-label',t('廣告連結','Ad link'));
+   const copy=el('button','',t('複製連結','Copy link'));copy.type='button';
+   const note=el('p','sr-muted');note.setAttribute('role','status');
+   function generate(){
+    const id=code.value.trim(),ok=/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id);
+    output.hidden=copy.hidden=!ok;
+    output.value=ok?'https://www.8tsun8.com/?utm_source=instagram&utm_medium=paid_social&utm_content='+id:'';
+    note.textContent=!id?'':!ok?t('請以英文字母或數字開頭，只可使用英文、數字、短橫線及底線。','Start with a letter or number. Use only letters, digits, hyphens and underscores.'):
+    ads.some(a=>a.code===id)?t('此代碼已在使用，重用會合併數據。','Already in use. Reusing it combines results.'):
+    demo?t('預覽只示範連結格式，正式版尚未記錄廣告。','Preview only. Live ad tracking is not enabled yet.'):t('貼到 Instagram 廣告的網站網址欄。','Paste into the ad’s website URL field.');
+   }
+   code.oninput=generate;generate();
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.value);note.textContent=t('已複製連結','Link copied')}catch{output.focus();output.select();note.textContent=t('請手動複製選取的網址。','Copy the selected URL manually.')}};
+   links.append(summary,label,output,copy,note);
+   const help=el('details');
+   help.append(el('summary','',t('如何計算？','How it works')),el('p','',t('按香港時間篩選到訪及下單日期。進入定制流程即計開始。重複瀏覽同一廣告只計一人，轉換裝置、清除儲存或限制儲存可能重計。同一人可出現在多則廣告。訂單歸入首次配對結帳的訪問，付款後才計算。未標記、拒絕追蹤或未能配對的紀錄不會補算。','Both visit and order dates must be in the selected HKT period. Entering the designer counts as a start. Each browser counts once per ad. Device changes and limited or cleared storage may increase counts. Each paid order goes to its first matched checkout visit. Untagged, opted-out and unmatched activity cannot be recovered.')));
+   ig.append(links,help);body.append(ig);
    const chart=el('section','sr-panel'),head=el('div','sr-head');
    head.append(el('h3','',t('每日收款','Daily payments')));
    const days=[];

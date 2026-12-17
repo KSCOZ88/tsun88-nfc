@@ -11,6 +11,7 @@ async function init(sql){
   await sql`create table if not exists tsun_shop_visits(
     visit text primary key, channel text not null, step smallint not null check(step between 1 and 8),
     started timestamptz not null default now())`;
+  await sql`alter table tsun_shop_visits add column if not exists ad_code text, add column if not exists ad_visitor text`;
   await sql`create index if not exists tsun_visits_time on tsun_shop_visits(started)`;
   await sql`create table if not exists tsun_shop_links(
     token text primary key, visit text not null references tsun_shop_visits(visit) on delete cascade)`;
@@ -21,11 +22,15 @@ async function init(sql){
 function valid(b){
  return b&&typeof b.id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(b.id)&&
  sources.includes(b.source)&&Number.isInteger(b.stage)&&b.stage>=1&&b.stage<=8&&
- (b.order===''||(b.stage===8&&typeof b.order==='string'&&/^[0-9a-f]{64}$/.test(b.order)))&&Object.keys(b).length===4;
+ (b.order===''||(b.stage===8&&typeof b.order==='string'&&/^[0-9a-f]{64}$/.test(b.order)))&&
+ Object.keys(b).every(k=>['id','source','stage','order','ad','visitor'].includes(k))&&
+ ((!('ad' in b)&&!('visitor' in b))||(b.source==='instagram'&&typeof b.ad==='string'&&
+ /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(b.ad)&&typeof b.visitor==='string'&&
+ /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(b.visitor)));
 }
 async function save(sql,b){
  const visit=digest(b.id);
- await sql`insert into tsun_shop_visits(visit,channel,step) values(${visit},${b.source},${b.stage})
+ await sql`insert into tsun_shop_visits(visit,channel,step,ad_code,ad_visitor) values(${visit},${b.source},${b.stage},${b.ad||null},${b.ad?digest(b.ad+":"+b.visitor):null})
  on conflict(visit) do update set step=excluded.step where tsun_shop_visits.step<excluded.step`;
  if(b.order)await sql`insert into tsun_shop_links(token,visit) values(${b.order},${visit}) on conflict do nothing`;
 }
@@ -64,6 +69,20 @@ async function visits(sql,from,paid){
  from tsun_shop_visits s left join verified v using(visit)
  where started >= (${from}::date::timestamp at time zone 'Asia/Hong_Kong') group by 1,2`;
 }
+async function adReport(sql,from,paid){
+ // One link per order token. Multiple orders by one shopper count separately.
+ return sql`with confirmed as (
+  select visit,count(distinct token)::int as orders from tsun_shop_links
+  where token in (select jsonb_array_elements_text(${JSON.stringify(paid)}::jsonb)) group by visit
+ )
+ select ad_code as code,count(distinct ad_visitor)::int as visitors,
+ (count(distinct ad_visitor) filter(where step>=2))::int as starts,
+ coalesce(sum(c.orders),0)::int as orders
+ from tsun_shop_visits s left join confirmed c using(visit)
+ where channel='instagram' and ad_code is not null
+ and started >= (${from}::date::timestamp at time zone 'Asia/Hong_Kong')
+ group by ad_code order by orders desc, visitors desc, ad_code`;
+}
 function aggregate(range,rows,orders){
  const stages=Array(9).fill(0),channels={},methods={},daily={};
  for(const row of rows){
@@ -85,7 +104,8 @@ function aggregate(range,rows,orders){
 async function report(db,records,period){
  const range=bounds(period),orders=await eligible(db,records,range.from);
  const sql=neon(process.env.DATABASE_URL);await init(sql);
- const rows=await visits(sql,range.from,orders.filter(o=>o.status==='paid').map(o=>digest(o.merchant_order_id)));
- return aggregate(range,rows,orders);
+ const paid=orders.filter(o=>o.status==='paid').map(o=>digest(o.merchant_order_id));
+ const [rows,ads]=await Promise.all([visits(sql,range.from,paid),adReport(sql,range.from,paid)]);
+ return {...aggregate(range,rows,orders),ads};
 }
-module.exports={track,report,valid,bounds,init,save,visits,eligible,aggregate};
+module.exports={track,report,valid,bounds,init,save,visits,adReport,eligible,aggregate};

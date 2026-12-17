@@ -9,7 +9,20 @@ function example(period){
  const to=new Date(Date.now()+28800000).toISOString().slice(0,10);
  const days=period==='month'?Number(to.slice(8)):Number(period);
  const from=new Date(Date.parse(to)-(days-1)*86400000).toISOString().slice(0,10);
- return {daily:{},amount:0,paid:0,stages:Array(9).fill(0),channels:{},methods:{},to,from};
+ const en=html.lang==='en',daily={};
+ const ads=[['lucky-01','Lucky 故事','Lucky story'],['nfc-02','NFC 尋狗','NFC rescue'],['wear-03','實物佩戴','On collar']].map(([code,z,e])=>({code,label:en?e:z,visitors:0,starts:0,orders:0}));
+ let paid=0,visits=0,starts=0;
+ for(let i=0;i<days;i++){
+  let orders=0;
+  ads.forEach((a,j)=>{
+   const v=[87,63,52][j]+(i*13+j*3)%31,b=[16,22,20][j]+i%8,o=[2,4,3][j]+(i+j)%3;
+   a.visitors+=v;a.starts+=b;a.orders+=o;visits+=v;starts+=b;orders+=o;
+  });
+  paid+=orders;daily[new Date(Date.parse(to)-i*86400000).toISOString().slice(0,10)]=orders*38800;
+ }
+ ads.sort((a,b)=>b.orders-a.orders);
+ const amount=paid*38800;
+ return {ads,daily,amount,paid,stages:[visits,starts,...[.88,.76,.63,.54,.46,.36].map(k=>Math.round(k*starts)),paid],channels:{instagram:{visits,paid}},methods:{stripe:{total:Math.round(.36*starts),paid,amount}},to,from};
 }
 const redraw=shopInsights(document.querySelector('main'),example,'7',true);
 lang.onclick=()=>{html.lang=html.lang==='en'?'zh-Hant':'en';lang.textContent=html.lang==='en'?'中文':'English';redraw()};
