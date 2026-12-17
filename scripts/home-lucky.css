@@ -53,7 +53,8 @@ dialog#luckyView{padding:0;max-height:88dvh;width:min(440px,94vw)}
  #luckyTry .lgStack>span:nth-child(4){animation-delay:.95s}
  #luckyTry.lgPaused .lgSheet *,#luckyTry.lgPaused .lgSheet,#luckyTry.lgPaused .lgTap:after{animation:none}
 }
-#lt-demo #luckyTry{margin:24px auto 30px;width:100%;max-width:620px}
+#lt-demo .lt-show + h2.ltNotify{margin-top:28px}
+#lt-demo #luckyTry{margin:32px auto 12px;width:100%;max-width:620px}
 #lt-demo #luckyTry h2,#lt-demo h2.ltNotify{font-size:clamp(20px,4vw,27px);line-height:1.35;text-wrap:balance}
 #lt-demo #luckyTry .lgSheet img.lgPrint{display:block;width:min(35vw,120px);height:auto;max-width:45%;flex:none;margin:0;box-shadow:0 3px 9px #163e4621;border-radius:4px;aspect-ratio:3/4;object-fit:contain}
 #lt-demo #luckyTry .lgPair{gap:12px}

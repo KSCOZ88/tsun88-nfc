@@ -2,7 +2,7 @@
  const card=document.createElement('section'), win=document.createElement('dialog');
  card.id='luckyTry'; win.id='luckyView';win.className='tagDialog';win.setAttribute('aria-labelledby','luckyTitle');
  card.translate=false;win.translate=false;
- demo.querySelector('.lt-show').after(card);document.body.append(win);
+ demo.querySelector('.lt-fine').after(card);document.body.append(win);
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  let active=false,version=0,ready;

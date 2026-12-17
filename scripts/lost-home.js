@@ -7,7 +7,8 @@
  a.innerHTML=icon+'<span></span>'+arrow;a.setAttribute('data-directory','');menu?.append(a);
  const main=a.cloneNode(true);main.className='lostPetsEntry';
  main.style.cssText='display:flex;align-items:center;justify-content:center;gap:10px;margin:20px auto 0;width:fit-content;max-width:94%;min-height:46px;padding:0 20px;border-radius:26px;background:#e4f4f1;color:#1e5a55;font-size:16px;font-weight:650;text-decoration:none;box-sizing:border-box;position:relative;z-index:1;touch-action:manipulation';
- opening?.after(main);
+ const guide=document.getElementById('luckyTry');
+ (guide||opening)?.after(main);
  function sync(){
   const en=document.documentElement.lang.startsWith('en');
   for(const link of [main,a]){
