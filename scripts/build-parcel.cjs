@@ -226,3 +226,91 @@ if(fs.existsSync('dist/privacy.html') && read('dist/index.html').includes('/asse
  write('index.html',page.replace('</head>',css+'</head>').replace(anchor,anchor+markup)
   .replace(open,()=>`(${quote})(...${args});details.showModal();details.scrollTop=0;`));
 }
+
+// The fitting examples are a visual guide only. Preserve the dimensioned Lucky drawing.
+{
+ const page=read('dist/index.html');
+ const css=`<style>
+ .fitGuide{max-width:360px;margin:18px auto 20px;scroll-margin-top:88px;letter-spacing:0;color:#203f4d}
+ .fitGuide .fitTop{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:16px}
+ .fitGuide .fitTop small{font-size:13px;font-weight:550;color:#446563}
+ .fitGuide .fitButtons{padding:4px;display:flex;border-radius:24px;background:#e1edeb;margin:12px 0}
+ .fitGuide .fitButtons button{display:block;min-width:0;flex:1;border:0;color:#355657;background:none;border-radius:21px;min-height:40px;font:600 14px/1.3 system-ui;padding:5px 2px;cursor:pointer;box-shadow:none;letter-spacing:0}
+ .fitGuide .fitButtons button[aria-pressed=true]{background:#225e56;color:white}
+ .fitGuide .fitRail{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;border-radius:18px}
+ .fitGuide .fitRail::-webkit-scrollbar{display:none}
+ .fitGuide .fitCard{flex:0 0 min(69%,222px,29svh);overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always;border-radius:17px;position:relative;background:#fff}
+ .fitGuide .fitCard:first-child{margin-left:calc((100% - min(69%,222px,29svh))/2)}
+ .fitGuide .fitCard:last-child{margin-right:calc((100% - min(69%,222px,29svh))/2)}
+ .fitGuide .fitScene{position:relative;overflow:hidden;aspect-ratio:506/1024}
+ .fitGuide .fitScene img{display:block;position:absolute;max-width:none;top:0;left:0;margin:0;padding:0;height:auto;border-radius:0;pointer-events:none}
+ .fitGuide .fitScene .fitDogs{width:303.5574%;transform:translateX(var(--offset))}
+ .fitGuide .fitScene .fitTag{filter:drop-shadow(1px 3px 2px #41261855);transform:translate(-50%,-8.5%)}
+ .fitGuide .fitCaption{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);background:#fffffff2;padding:6px 10px;border-radius:16px;text-align:center;font:600 12px/1.4 system-ui;white-space:nowrap;color:#203f4d}
+ .fitGuide .fitFoot{font:400 12px/1.5 system-ui;color:#526c74;text-align:center;display:block;margin:10px 0}
+ @media(max-height:540px){.fitGuide .fitCard{flex-basis:155px}.fitGuide .fitCard:first-child{margin-left:calc(50% - 77.5px)}.fitGuide .fitCard:last-child{margin-right:calc(50% - 77.5px)}}
+ </style>`;
+ function initFit(direct){
+  const breeds=[
+   ['小型犬','Small','貴賓犬','Poodle',4,266,738,180],
+   ['中型犬','Medium','唐狗','Mixed breed',15,771,748,124],
+   ['大型犬','Large','金毛尋回犬','Golden Retriever',30,1299,755,99]
+  ];
+  const t=(a,b)=>document.documentElement.lang.startsWith('zh')?a:b;
+  const guides=[];
+  for(const box of document.querySelectorAll('.lucky-faq-size')){
+   const host=document.createElement('div');host.className='fitGuide';host.translate=false;
+   host.innerHTML='<div class="fitTop"><b></b><small></small></div><div class="fitButtons" role="group"></div><div class="fitRail"></div><span class="fitFoot"></span>';
+   const buttons=host.querySelector('.fitButtons'),rail=host.querySelector('.fitRail');
+   let active=0;
+   function mark(i){
+    active=i;
+    Array.from(buttons.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+   }
+   function go(i,smooth){
+    const card=rail.children[i];
+    const left=card.getBoundingClientRect().left-rail.getBoundingClientRect().left+rail.scrollLeft+(card.offsetWidth-rail.clientWidth)/2;
+    rail.scrollTo({left,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
+    mark(i);
+   }
+   breeds.forEach(([z,e,bz,be,kg,x,y,h],i)=>{
+    const b=document.createElement('button');b.type='button';b.onclick=()=>go(i,true);buttons.append(b);
+    const card=document.createElement('div');card.className='fitCard';
+    card.innerHTML='<div class="fitScene"><img class="fitDogs" loading="lazy" alt="" src="/assets/fit-dogs.webp"><img loading="lazy" class="fitTag" alt="" src="/assets/lucky-custom-pet-tag-front.webp"></div><span class="fitCaption"></span>';
+    const scene=card.firstChild,tag=scene.lastChild;
+    scene.style.setProperty('--offset',-(i*512+3)/1536*100+'%');
+    tag.style.left=(x-i*512-3)/506*100+'%';tag.style.top=y/1024*100+'%';tag.style.width=h*.875/506*100+'%';
+    rail.append(card);
+   });
+   function localize(){
+    const title=t('佩戴效果參考','Compare the fit');
+    host.querySelector('b').textContent=title;buttons.setAttribute('aria-label',title);
+    host.querySelector('small').textContent=t('狗牌約 10 克','Tag weight ≈ 10 g');
+    host.querySelector('.fitFoot').textContent=t('左右滑動比較體型 · 模擬佩戴，僅供參考','Swipe to compare. Simulated fit for illustration only.');
+    breeds.forEach(([z,e,bz,be,kg],i)=>{
+     buttons.children[i].textContent=t(z,e);
+     rail.children[i].lastChild.textContent=t(bz,be)+' · '+t('約 ','~')+kg+' kg';
+    });
+   }
+   localize();mark(0);
+   new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+   rail.onscroll=()=>{if(rail.clientWidth)mark(Math.max(0,Math.min(2,Math.round(rail.scrollLeft/(rail.children[0].offsetWidth+10)))))};
+   box.append(host);
+   if(window.ResizeObserver)new ResizeObserver(()=>{if(rail.clientWidth)go(active,false)}).observe(rail);
+   guides.push(host);
+  }
+  if(direct){
+   const focus=()=>{
+    const first=guides.find(el=>el.closest('footer')?.getClientRects().length)||guides[0];
+    if(!first)return;
+    for(let p=first.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+    requestAnimationFrame(()=>first.scrollIntoView({block:'center',behavior:'instant'}));
+   };
+   window.addEventListener('load',focus,{once:true});
+  }
+ }
+ const direct=process.env.VERCEL_ENV==='preview'?"(typeof tsunHomeEntry==='undefined'?new URL(location.href):tsunHomeEntry).searchParams.get('fit')==='1'":"false";
+ const pos=page.lastIndexOf('</body>');
+ if(pos<0||!page.includes('lucky-faq-size'))throw Error('Size FAQ missing');
+ write('index.html',page.slice(0,pos).replace('</head>',css+'</head>')+'<script>('+initFit+')('+direct+');</script>'+page.slice(pos));
+}
