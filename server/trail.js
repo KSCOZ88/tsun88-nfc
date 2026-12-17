@@ -47,6 +47,7 @@ module.exports=async(req,res)=>{
     check(typeof data.photo==='string'&&data.photo.length<=190000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(data.photo));
     info.photo=data.photo;
    }
+   info.found=data.found===true;
    info.received=Date.now();
    const [ok]=await db`update tsun_trail_preview.cases set tips=tips||${JSON.stringify([info])}::jsonb
     where id=${id} and active and created>now()-interval '48 hours' and jsonb_array_length(tips)<16

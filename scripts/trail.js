@@ -60,7 +60,7 @@ window.Trail=(()=>{
   const own=read();if(!own||!report.active)return;
   const link=url(own.id,locale()),name=pet.pet_name||'Lucky';
   const el=document.createElement('div');el.className='trail';
-  el.innerHTML='<div class="duo"><button type="button"></button><button type="button">'+t('分享尋狗資訊','Share alert')+'</button></div><a target="_blank" rel="noopener" class="action" href="'+esc(link)+'">'+t('試用目擊上報 ↗','Try reporting ↗')+'</a><small role="status"></small>';
+  el.innerHTML='<div class="duo"><button type="button"></button><button type="button">'+t('分享尋狗資訊','Share alert')+'</button></div><a target="_blank" rel="noopener" class="action" href="'+esc(link)+'">'+t('預覽尋狗頁面 ↗','Preview lost dog page ↗')+'</a><small role="status"></small>';
   box.append(el);
   const [inbox,share]=el.querySelectorAll('button'),status=el.querySelector('small');
   const label=n=>inbox.textContent=t('線索與地圖','Tips & map')+(n?' · '+n:'');
@@ -82,11 +82,11 @@ window.Trail=(()=>{
     tips.sort((a,b)=>b.seen.localeCompare(a.seen));
     const points=tips.flatMap((tip,i)=>tip.point?[{...tip.point,number:i+1}]:[]);
     root.innerHTML='<div class="map"></div><small>'+t('僅主人可見。地圖只標示有座標的線索，並非即時追蹤。','Only you can see these reports. Pins show submitted locations, not live tracking.')+'</small>';
-    if(!total)root.insertAdjacentHTML('beforeend','<article>'+t('暫未收到線索。試試「試用目擊上報」，再回來查看。','No sightings yet. Try reporting one and come back here.')+'</article>');
+    if(!total)root.insertAdjacentHTML('beforeend','<article>'+t('暫未收到線索。有人透過尋狗頁面提供消息後，線索會在這裡顯示。','No sightings yet. Reports from the lost dog page will appear here.')+'</article>');
     const focus=points.length&&map(root.firstChild,points,t);
     tips.forEach((tip,i)=>{
      const p=points.find(p=>p.number===i+1),a=document.createElement('article');
-     a.innerHTML='<b>'+(i+1)+' · '+esc(tip.area||t('目擊位置','Sighting'))+'</b><br>'+esc(tip.seen.replace('T',' '))+' '+t('當地時間','local time')+'<br>'+esc(tip.note);
+     a.innerHTML=(tip.found?'<div class="notice">'+t('有人表示已找到牠','Someone reports having the dog')+'</div>':'')+'<b>'+(i+1)+' · '+esc(tip.area||t('目擊位置','Sighting'))+'</b><br>'+esc(tip.seen.replace('T',' '))+' '+t('當地時間','local time')+'<br>'+esc(tip.note);
      if(tip.photo){const pic=new Image();pic.src=tip.photo;pic.alt=t('目擊照片','Sighting photo');a.append(pic)}
      if(p){
       const b=document.createElement('button');b.textContent=t('在地圖查看','Show on map')+(p.accuracy?' · ±'+p.accuracy+' m':'');
@@ -135,25 +135,39 @@ window.Trail=(()=>{
     if(mode!=='init')return;
     mode='open';
     root.innerHTML=portrait+'<h1>'+t('請幫忙尋找 '+name,'Help find '+name)+'</h1><p>'+[info.breed,info.area&&'📍 '+info.area,info.seen&&info.seen.replace('T',' ')].filter(Boolean).map(esc).join(' · ')+'</p>'+
-     (info.note?'<p class="notice">'+esc(info.note)+'</p>':'')+'<button class="primary" id="start">'+t('我見過牠','I’ve spotted this dog')+'</button>'+trial;
-    root.querySelector('#start').onclick=e=>{e.target.remove();form()};
+     (info.note?'<p class="notice">'+esc(info.note)+'</p>':'')+
+     '<div id="choices"><p class="gentle">'+t('即使只是遠遠看見牠，也可以告訴我們。請勿追趕牠。','Even a brief sighting can help. Please don’t chase.')+'</p>'+
+     '<button class="primary" id="start">'+t('我見過牠','I’ve spotted this dog')+'<span>'+t('告訴主人在哪裡、何時見過牠','Tell the owner where and when')+'</span></button>'+
+     '<button id="found">'+t('我已找到牠','I’ve found this dog')+'<span>'+t('牠在我身邊，我想聯絡主人','The dog is with me. Contact the owner')+'</span></button></div>'+trial;
+    root.querySelector('#start').onclick=()=>form(false);
+    root.querySelector('#found').onclick=()=>form(true);
    }catch(e){if(mode==='init'||e.message==='404')root.textContent=t('此連結已失效或暫時無法開啟。','This link has expired or is unavailable.')}
   }
-  function form(){
+  function form(found){
+   const choices=root.querySelector('#choices');choices.hidden=true;
+   const step=document.createElement('section');choices.after(step);
+   step.innerHTML='<button class="back" type="button">'+t('‹ 返回選擇','‹ Back')+'</button><h2>'+ (found?t('我已找到牠','I’ve found this dog'):t('我見過牠','I’ve spotted this dog'))+'</h2>';
+   step.querySelector('button').onclick=()=>{step.remove();choices.hidden=false};
+   if(found){
+    const contact=document.createElement('div');
+    contact.innerHTML='<button type="button" class="primary">'+t('致電主人（示範）','Call owner (demo)')+'</button><p role="status"></p><small>'+t('也可以把你和牠所在的位置傳給主人。只有主人確認後，尋狗頁面才會關閉。','You can also send your location below. Only the owner can close the alert.')+'</small>';
+    contact.querySelector('button').onclick=()=>contact.querySelector('p').textContent=t('示範號碼 1234 5678 · 不會撥出電話','Sample number 1234 5678 · No call will be placed');
+    step.append(contact);
+   }
    const f=document.createElement('form');
-   f.innerHTML='<label>'+t('目擊時間（當地）','Time seen (local)')+'<input name="seen" type="datetime-local" required></label>'+
-    '<label>'+t('目擊地點','Where did you see them?')+'<input name="area" maxlength="48" placeholder="'+t('例如：九龍公園北門','e.g. Kowloon Park, north gate')+'"></label>'+
+   f.innerHTML='<label>'+(found?t('找到牠的時間（當地）','Time found (local)'):t('目擊時間（當地）','Time seen (local)'))+'<input name="seen" type="datetime-local" required></label>'+
+    '<label>'+(found?t('你和牠現在在哪裡？','Where are you with the dog?'):t('目擊地點','Where did you see them?'))+'<input name="area" maxlength="48" placeholder="'+t('例如：九龍公園北門','e.g. Kowloon Park, north gate')+'"></label>'+
     '<small>'+t('填寫地點或標記地圖。只有主人可查看線索。','Enter a place or pin the map. Only the owner can view reports.')+'</small>'+
     '<div class="duo"><button type="button">'+t('地圖選點','Drop a pin')+'</button><button type="button">'+t('用目前位置','Use my location')+'</button></div><div id="map"></div><small role="status"></small><button hidden type="button">'+t('移除位置','Remove pin')+'</button>'+
-    '<label>'+t('補充留言（選填）','Note (optional)')+'<textarea name="note" maxlength="260" rows="2" placeholder="'+t('牠往哪個方向走？','Which way did they go?')+'"></textarea></label>'+
+    '<label>'+t('補充留言（選填）','Note (optional)')+'<textarea name="note" maxlength="260" rows="2" placeholder="'+(found?t('例如：我和牠在入口等候。','We’re waiting by the entrance.'):t('牠往哪個方向走？','Which way did they go?'))+'"></textarea></label>'+
     '<label>'+t('現場照片（選填）','Photo (optional)')+'<input type="file" accept="image/*"></label><img hidden id="previewPic" alt="">'+
-    '<small>'+t('按提交才會傳送。預覽測試會暫存最多 48 小時，請勿上傳私人資料。','Sent only when you submit. Preview access lasts up to 48 hours. Use sample data only.')+'</small><div role="alert"></div><button class="primary" type="submit">'+t('提交線索','Send sighting')+'</button>';
-   root.append(f);
+    '<small>'+t('按提交才會傳送。預覽測試會暫存最多 48 小時，請勿上傳私人資料。','Sent only when you submit. Preview access lasts up to 48 hours. Use sample data only.')+'</small><div role="alert"></div><button class="primary" type="submit">'+(found?t('通知主人','Notify owner'):t('提交線索','Send sighting'))+'</button>';
+   step.append(f);step.scrollIntoView({block:'start'});
    const [pin,gps,remove,send]=[...f.querySelectorAll('button')],pane=f.querySelector('#map'),msg=f.querySelector('[role=status]'),err=f.querySelector('[role=alert]'),file=f.querySelector('[type=file]'),pic=f.querySelector('img');
    const now=new Date();f.elements.seen.value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
    let point=null,photo='',version=0;
    function choose(p){
-    point=p;remove.hidden=!p;msg.textContent=p?t('已標記，點地圖可調整。','Pinned. Tap the map to adjust.')+(p.accuracy?' ±'+Math.round(p.accuracy)+' m':''):t('輕點目擊地點。','Tap the sighting location.');
+    point=p;remove.hidden=!p;msg.textContent=p?t('已標記，點地圖可調整。','Pinned. Tap the map to adjust.')+(p.accuracy?' ±'+Math.round(p.accuracy)+' m':''):t('輕點地圖選擇位置。','Tap the map to select a location.');
     map(pane,p?[p]:[],t,choose);
    }
    pin.onclick=()=>choose(point);remove.onclick=()=>{point=null;pane.replaceChildren();msg.textContent='';remove.hidden=true};
@@ -170,12 +184,12 @@ window.Trail=(()=>{
    };
    f.onsubmit=async e=>{
     e.preventDefault();if(mode!=='open'||send.disabled)return;
-    const data={area:f.elements.area.value.trim(),note:f.elements.note.value.trim(),seen:f.elements.seen.value,point,photo};
+    const data={found,area:f.elements.area.value.trim(),note:f.elements.note.value.trim(),seen:f.elements.seen.value,point,photo};
     if(!data.area&&!point){err.textContent=t('請填寫地點或在地圖選點。','Enter a place or drop a pin.');return}
-    send.disabled=true;
+    send.disabled=true;step.querySelector('.back').disabled=true;
     try{await api('tip',{id,data});if(mode==='closed')return;mode='sent';
      root.innerHTML=portrait+'<h1>'+t('謝謝你的幫忙！','Thank you for helping!')+'</h1><p>'+t('主人已可在「線索與地圖」查看你的消息。','The owner can now see your report in Tips & map.')+'</p>'+trial;
-    }catch{await refresh();send.disabled=false;err.textContent=t('未能提交。請稍後再試，示範最多 16 條線索。','Please retry shortly. Demo limit is 16 reports.')}
+    }catch{await refresh();send.disabled=false;step.querySelector('.back').disabled=false;err.textContent=t('未能提交。請稍後再試，示範最多 16 條線索。','Please retry shortly. Demo limit is 16 reports.')}
    };
   }
   timer=setInterval(refresh,15000);window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh);refresh();

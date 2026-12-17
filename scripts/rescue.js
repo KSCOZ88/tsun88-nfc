@@ -124,7 +124,7 @@ function mountRescue(demo){
     const area=details.area||t('請幫忙留意','Please keep a lookout');
     line(area,seen?927:949,56,navy);
     if(seen)line(seen,974,36,navy);
-    const note=details.note||t('如有發現，請掃碼聯絡主人。','If spotted, please scan to contact my owner.');
+    const note=details.note||t('即使只是遠遠看見牠，也可以告訴我們。請勿追趕牠。','Even a brief sighting can help. Please don’t chase.');
     const rows=[];let row='';
     ctx.font='bold 34px Arial,sans-serif';
     for(const unit of note.replace(/\s+/g,' ').match(/[a-zA-Z0-9’']{1,15}|./gu)||[]){
@@ -134,9 +134,10 @@ function mountRescue(demo){
     rows.push(row.trim());
     rows.forEach((str,j)=>line(str,1078+(j-(rows.length-1)/2)*40,34,navy));
     fill(navy,0,1134,1080,306);code(34,1152,270);
-    line(t('掃碼聯絡主人','Scan to contact owner'),showPhone?1229:1263,54,'white',346,697,'left');
-    if(showPhone)line(phone,1312,58,sun,346,697,'left');
-    line('8TSUN8'+(demo?t('   ·   示範','   ·   DEMO'):''),showPhone?1386:1350,34,sun,346,684,'left');
+    line(t('掃碼提供線索或聯絡主人','Scan to report a sighting'),showPhone?1211:1246,52,'white',346,697,'left');
+    if(t(false,true))line('or contact the owner',showPhone?1265:1306,49,'white',346,697,'left');
+    if(showPhone)line(phone,1328,51,sun,346,697,'left');
+    line('8TSUN8'+(demo?t('   ·   示範','   ·   DEMO'):''),showPhone?1390:1373,34,sun,346,684,'left');
    }
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error();
    if(!d.open)return;

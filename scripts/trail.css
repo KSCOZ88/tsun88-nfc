@@ -25,3 +25,10 @@
 .trail [role=alert]{color:#a13030}
 .trail button:disabled{opacity:.55}
 .trail [hidden]{display:none!important}
+.sighting #choices button{padding:15px 12px;font-size:19px;border-radius:18px;margin-top:14px}
+.sighting #choices span{display:block;font-size:14px;font-weight:450;margin-top:3px}
+.sighting .gentle{font-size:15px;line-height:1.6;text-wrap:balance;color:#435e69;margin:18px auto}
+.sighting button.back{background:transparent;text-align:left;padding:8px 0;margin:0}
+.sighting section h2{font-size:21px;margin:0 0 10px}
+.sighting section{scroll-margin-top:10px}
+.sighting section p[role=status]{color:#274f59;font-size:15px}

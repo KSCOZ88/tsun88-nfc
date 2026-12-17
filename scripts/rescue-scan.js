@@ -43,7 +43,7 @@ window.rescueScan=async function(pet,slug){
      if(own){
       const a=document.createElement('a');a.href='/trail.html?id='+encodeURIComponent(own.id)+'&lang='+(en?'en':'zh-Hant');
       a.style.cssText='display:block;text-align:center;padding:14px;background:#24645c;color:white;font-weight:bold;border-radius:22px;margin:10px auto';
-      a.textContent=en?'I’ve spotted this dog':'我見過牠';panel.append(a);
+      a.textContent=en?'Report a sighting or contact the owner':'提供線索或聯絡主人';panel.append(a);
      }
     }
   }
