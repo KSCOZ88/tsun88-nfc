@@ -136,10 +136,10 @@ progress.before(controls);controls.append(progress,pause);
  const page=read('dist/index.html'),pos=page.lastIndexOf('</body>');
  if(pos===-1)throw Error('Missing home');
  write('index.html',page.slice(0,pos)+`<script>
- (()=>{const target=document.querySelector('.lostPetsEntry')||document.querySelector('#luckyTry')||document.querySelector('.ts-journey-opening');if(!target)return;
+ (()=>{const target=document.querySelector('#feedback-dialog .feedback-header');if(!target)return;
  const a=document.createElement('a');a.translate=false;
- a.style.cssText='display:block;width:fit-content;max-width:95%;margin:16px auto 22px;padding:12px 16px;color:#245f5b;font-size:16px;text-align:center;font-weight:650;position:relative;z-index:1';
- function sync(){const en=document.documentElement.lang.startsWith('en');a.textContent=en?'8TSUN8 Family · Customer reviews →':'8TSUN8 Family · 毛孩用家評價 →';a.href='/family.html?lang='+(en?'en':'zh-Hant')}
+ a.style.cssText='display:flex;align-items:center;min-height:44px;width:fit-content;color:#23615c;font-size:14px;font-weight:650;text-underline-offset:3px';
+ function sync(){const en=document.documentElement.lang.startsWith('en');a.textContent=en?'View public reviews →':'查看公開評價 →';a.href='/family.html?lang='+(en?'en':'zh-Hant')}
  sync();window.addEventListener('tsun-language-change',sync);target.after(a)})();
  </script>`+page.slice(pos));
 }
