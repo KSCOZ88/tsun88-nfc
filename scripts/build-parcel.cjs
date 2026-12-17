@@ -314,3 +314,34 @@ if(fs.existsSync('dist/privacy.html') && read('dist/index.html').includes('/asse
  if(pos<0||!page.includes('lucky-faq-size'))throw Error('Size FAQ missing');
  write('index.html',page.slice(0,pos).replace('</head>',css+'</head>')+'<script>('+initFit+')('+direct+');</script>'+page.slice(pos));
 }
+
+// The complete sandbox and all shortcuts are excluded from production builds.
+if(process.env.VERCEL_ENV==='preview'){
+ const theme=read('dist/owner.html').match(/<style>([\s\S]*?)<\/style>/)[1];
+ const care=read('scripts/care-preview.html').replace('/*OWNER*/',()=>theme);
+ write('care-preview.html',care);
+ write('care-desk.html',care);
+ const page=read('dist/index.html');
+ const link=`<script>
+ (()=>{
+ const panel=document.getElementById('tsOwnerPanel');
+ const order=panel.querySelector('[data-owner-view="order"]');
+ const a=order.cloneNode(true);a.removeAttribute('data-owner-view');
+ a.querySelector('.ts-start-zh').textContent='8TSUN8 Care · 售後服務';
+ a.querySelector('.ts-start-en').textContent='8TSUN8 Care';
+ a.querySelector('svg').innerHTML='<path d="M12 21 3.5 12.6C-2 6.5 6 0 12 6.5 18 0 26 6.5 20.5 12.6Z"/><path d="M8.5 12h7M12 8.5v7"/>';
+ function sync(){a.href='/care-preview.html?lang='+(document.documentElement.lang.startsWith('zh')?'zh-Hant':'en')}
+ sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});order.after(a);
+ })();
+ </script>`;
+ const pos=page.lastIndexOf('</body>');
+ write('index.html',page.slice(0,pos)+link+page.slice(pos));
+ const portal=read('dist/merchant-portal.html');
+ write('merchant-portal.html',portal.replace('<a id="familyDesk"', '<a href="/care-desk.html" id="careDesk">8TSUN8 Care</a><a id="familyDesk"'));
+ const ownerJs=read('dist/owner.js');
+ write('owner.js',ownerJs.replace('if(tab===1)return progress(order);',`if(tab===1){
+ progress(order);
+ if(!admin)ui.insertAdjacentHTML('beforeend','<a class="button full" href="/care-preview.html?lang='+locale()+'">'+t('8TSUN8 Care · 售後服務（示例）','8TSUN8 Care · Demo')+'</a>');
+ return;
+ }`));
+}

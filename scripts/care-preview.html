@@ -1,0 +1,209 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>8TSUN8 Care</title>
+<style>/*OWNER*/
+.demo{background:#fff1d9;color:#774516;text-align:center;border-radius:12px;font-size:13px;padding:8px 9px}
+.hero img{width:24%;max-width:90px}.hero{padding:16px 21px}.hero p{font-size:13px}
+.pick{width:100%;border-radius:0;background:transparent;display:grid;grid-template-columns:1fr auto 10px;gap:10px;text-align:left;padding:15px 0;align-items:center;border-top:1px solid var(--line);color:#193f48}
+.pick small{display:block;font-weight:400;margin-top:3px;line-height:1.35}.pick strong{white-space:nowrap;color:#106559;font-size:15px}.pick i{font:24px system-ui;color:#648583}
+.pick:first-of-type{border-top:0}.choices{padding:15px 16px 5px}.choices h2{margin:0 0 3px}
+.notice{background:#eef6f5;color:#355c61;font-size:14px;padding:12px;border-radius:12px;margin:10px 0}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.item b{text-align:right;overflow-wrap:anywhere}.check{display:flex;gap:9px;align-items:flex-start;font-weight:500}.check input{appearance:auto;width:20px;height:20px;min-height:20px;flex:none;margin:1px 0;accent-color:#106559}
+.back{padding:0 2px;background:transparent;font-size:14px}.error{color:#a33025;font-size:14px}.ok{font-size:32px;color:#106559}
+footer{text-align:center;padding:2px 6px}.plain{color:#106559}
+.demo{margin-bottom:14px}.samples{padding:0 12px 14px;background:#e6f2f0;border-radius:16px;display:flow-root}
+#links{display:flex;justify-content:space-between;gap:6px;margin-top:14px}#links a{color:#195e55}
+#alert:not(:empty){padding:12px;background:#fff0df;border-radius:12px;margin-bottom:12px}
+#view .plain.full{margin-top:6px}#view .access{padding-bottom:12px}
+button.pick:disabled{opacity:.7}button.pick:disabled strong{color:#6a6255}
+</style></head><body><main><header><strong>8TSUN8</strong><button id="lang"></button></header><div class="demo"></div><div id="alert" role="alert" class="error"></div><div id="view"></div><footer id="links"></footer></main>
+<script>
+const $=s=>document.querySelector(s),t=(z,e)=>en?e:z;
+let en=new URLSearchParams(location.search).get('lang')==='en',step=0,kind='',number='',pause=false,profile='1234 5678',paused=false;
+const fee={profile:0,phone:168,lost:228,again:388};
+const title=()=>({profile:t('更新 NFC 電話','Update NFC number'),phone:t('更改電話並重製','Reprint with a new number'),lost:t('遺失補購','Replace a lost tag'),again:t('按原設計再訂一枚','Order the same design')});
+const price=k=>fee[k]?'HK$'+fee[k]:t('免費','Free');
+const line=(a,b)=>'<div class="item"><span>'+a+'</span><b>'+b+'</b></div>';
+const btn=(id,label,cls='primary full')=>'<button class="'+cls+'" data-action="'+id+'">'+label+'</button>';
+const note=s=>'<p class="notice">'+s+'</p>';
+function row(k,desc){return '<button class="pick" data-action="'+k+'"><span>'+title()[k]+'<small>'+desc+'</small></span><strong>'+price(k)+'</strong><i aria-hidden="true">›</i></button>'}
+const key='8tsun8-care-demo-v2',mail='lucky@example.com',desk=location.pathname.endsWith('care-desk.html');
+const samples=['DEMO-01','SHOP-02','USED-03','REFUND-04','CANCEL-05','TEST-06','WAIT-07','SHOP-08'];
+const pets=['Lucky','Peppa','Milo','Cookie','Bobo','Toby','Coco','REX'];
+let idx=0,screen=desk?'desk':'login',email=mail,order=samples[0],challenge=null,verified=null,typed='',error='',filter='all',caseID='',busy=false;
+const statuses=()=>en?['Paid','Offline · activated','Discount used','Refunded','Cancelled','Test order','Unpaid','Offline · not activated']:['已付款','線下已售 · 已激活','已用補購優惠','已全額退款','已取消','測試訂單','未付款','線下未激活'];
+const stages=()=>en?['New','In progress','Completed']:['待處理','處理中','已完成'];
+const language=()=>en?'en':'zh-Hant';
+function read(){
+ try{return JSON.parse(localStorage.getItem(key))||{cases:[{id:'CARE-0001',original:'USED-03',kind:'lost',price:228,status:2,off:false}]}}
+ catch{return null}
+}
+const used=(db,id)=>db.cases.some(c=>c.original===id&&c.kind==='lost');
+const allowed=(i,db)=>i>=0&&(i<3||(i===7&&db.active));
+const session=()=>verified&&verified.exp>Date.now()&&verified.ids.includes(order);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const link=(path,label)=>'<a class="plain" href="/'+path+'?lang='+language()+'">'+label+'</a>';
+const example=()=>'<div class="samples"><label>'+t('切換示例訂單','Try another order')+'<select id="sampleOrder">'+samples.map((id,i)=>'<option value="'+i+'" '+(idx===i?'selected':'')+'>'+id+' · '+statuses()[i]+'</option>').join('')+'</select></label></div>';
+function issue(recover){
+ const i=samples.indexOf(order);
+ if(email.trim().toLowerCase()!==mail||(!recover&&i<0)){error=t('未能核對，請使用示例電郵和訂單。','Check the sample email and order.');return}
+ challenge={recover,code:String(crypto.getRandomValues(new Uint32Array(1))[0]%90000000+10000000),exp:Date.now()+600000,tries:0,ids:recover?samples.filter((id,j)=>j!==5):[order]};
+ screen='otp';typed='';
+}
+function verify(){
+ const c=challenge;
+ if(!c||Date.now()>=c.exp||c.tries>=5){error=t('請重新發送驗證碼。','Request a new code.');return}
+ if(typed!==c.code){c.tries++;error=t('驗證碼錯誤，請再試。','Incorrect code. Try again.');return}
+ verified={ids:c.ids,exp:Date.now()+1800000};screen=c.recover?'orders':'care';challenge=null;typed='';idx=samples.indexOf(order);step=0;
+}
+function card(c,merchant){
+ const ix=samples.indexOf(c.original);
+ let h='<section><div class="row"><b>'+esc(c.id)+'</b><small>'+stages()[c.status]+'</small></div>'+line(t('原訂單','Original order'),esc(c.original)+' · '+pets[ix])+line(t('服務','Service'),title()[c.kind])+line(t('費用','Price'),price(c.kind));
+ if(c.price)h+=line(t('新訂單','New order'),esc(c.id.replace('CARE','DEMO-R')))+line(t('優惠金額','Discount'),'HK$'+(388-c.price));
+ if(c.kind==='lost')h+=line(t('舊牌連結','Old link'),c.off?t('已停用','Disabled'):t('保留','Active'));
+ if(c.number)h+=line(t('新電話','New number'),esc(c.number));
+ if(merchant&&c.status<2)h+=btn('move:'+c.id,c.status?t('標記為已完成','Mark complete'):t('開始處理','Start processing'));
+ return h+'</section>'
+}
+function page(db){
+ const h1=(a,b)=>'<h1>'+t(a,b)+'</h1>';
+ const back=btn('login',t('‹ 返回登入','‹ Back to sign in'),'back');
+ const input='<label>'+t('下單電郵','Order email')+'<input type="email" id="email" autocomplete="off" value="'+esc(email)+'"></label>';
+ if(screen==='desk'){
+ const cases=db.cases.filter(c=>filter==='all'||String(c.status)===filter);
+ return h1('售後管理','Care requests')+'<p class="sub">'+t('只顯示本瀏覽器的示例資料。','Sample data in this browser only.')+'</p><label>'+t('處理進度','Status')+'<select id="status">'+[t('全部紀錄','All requests'),...stages()].map((x,i)=>'<option value="'+(i?i-1:'all')+'" '+(filter===String(i?i-1:'all')?'selected':'')+'>'+x+' · '+db.cases.filter(c=>!i||c.status===i-1).length+'</option>').join('')+'</select></label><br>'+cases.map(c=>card(c,true)).join('')+(!cases.length?note(t('未有相符紀錄','No matching requests')):'')+btn('reset',t('重設本機示例','Reset demo data'),'plain');
+ }
+ if(screen==='orders')return back+h1('我的訂單','My orders')+verified.ids.map(id=>btn('choose:'+id,id+' · '+pets[samples.indexOf(id)]+' · '+statuses()[samples.indexOf(id)],'full')).join('');
+ if(screen==='detail')return back+'<section>'+h1('訂單詳情','Order details')+line(t('原訂單','Original order'),order)+line(t('狀態','Status'),statuses()[idx])+line(t('寵物','Pet'),pets[idx])+btn('open','8TSUN8 Care')+'</section>';
+ if(screen==='mail')return back+'<section><div class="over">8TSUN8 PET TAG</div>'+h1('訂單確認電郵示例','Sample confirmation email')+line(t('訂單編號','Order ID'),'DEMO-01')+line(t('收件人','To'),mail)+btn('mailopen',t('8TSUN8 Care · 售後服務','8TSUN8 Care'))+'</section>';
+ if(screen==='otp')return back+'<section>'+h1('驗證電郵','Verify email')+'<p class="sub">'+mail+' · '+t('10 分鐘內有效','Valid for 10 minutes')+'</p><label>'+t('8 位驗證碼','8-digit code')+'<input id="code" inputmode="numeric" maxlength="8" autocomplete="off" value="'+esc(typed)+'"></label>'+btn('verify',t('驗證並開啟','Verify and open'))+btn('resend',t('重新發送','Resend'),'plain')+'<div class="notice">'+t('模擬收件箱','Demo inbox')+'<div class="row"><b style="letter-spacing:2px">'+challenge.code+'</b>'+btn('fill',t('填入驗證碼','Fill code'),'plain')+'</div></div></section>';
+ if(screen==='recover')return back+'<section>'+h1('找回訂單編號','Find your orders')+'<p class="sub">'+t('驗證下單電郵後查看相關訂單。','Verify your original email to see matching orders.')+'</p>'+input+btn('recoverCode',t('發送驗證碼','Send code'))+'</section>';
+ if(screen==='history')return btn('open',t('‹ 返回售後服務','‹ Back to Care'),'back')+h1('售後紀錄','Request history')+(db.cases.filter(c=>c.original===order).map(c=>card(c,false)).join('')||note(t('未有紀錄','No requests yet')));
+ if(screen==='care'&&!allowed(idx,db))return back+'<section>'+h1('暫不符合資格','Not eligible')+line(order,statuses()[idx])+note(idx===7?t('請先用商家邀請連結激活並綁定電郵。','Activate your tag with the merchant invitation first.'):t('只適用於已付款或已確認售出的有效訂單。','Only valid paid or verified offline sales qualify.'))+(idx===7?btn('activate',t('模擬完成邀請激活','Simulate invitation activation')):'')+'</section>';
+ return '<section class="access"><div class="over">'+t('我的訂單','MY ORDERS')+'</div><h1>8TSUN8 Care</h1><p class="sub">'+t('驗證原訂單，更新電話或補購名牌。','Verify your order to update a number or replace a tag.')+'</p><label>'+t('訂單編號','Order ID')+'<input id="oid" value="'+esc(order)+'" autocomplete="off"></label>'+input+btn('send',t('發送驗證碼','Send code'))+btn('forgot',t('忘記訂單編號？','Forgot your order number?'),'plain full')+'</section>'+example()+btn('mail',t('查看訂單確認電郵示例','Sample confirmation email'),'plain full');
+}
+function show(){
+ document.documentElement.lang=language();$('#lang').textContent=t('English','中文');
+ $('.demo').textContent=t('預覽 · 僅用示例資料，不寄信、不扣款','Demo only · Sample data, no email or payment');
+ const db=read();
+ if(!db){$('#view').textContent=t('請允許本機儲存後重試。','Allow local storage and retry.');return}
+ if(['orders','detail','care','history'].includes(screen)&&(!verified||verified.exp<=Date.now()||(screen!=='orders'&&!session())))screen='login';
+ if(screen==='care'&&allowed(idx,db)){
+ const rows=db.cases.filter(c=>c.original===order);
+ paused=rows.some(c=>c.off);
+ profile=rows.find(c=>c.kind==='profile')?.number||'1234 5678';
+ service(db);
+ }else $('#view').innerHTML=page(db);
+ $('#alert').textContent=error;
+ if(error)$('#alert').scrollIntoView({block:'nearest'});
+ $('#links').innerHTML=link('',t('返回首頁','Home'))+link(desk?'care-preview.html':'care-desk.html',desk?t('客戶預覽','Customer preview'):t('商家後台示例','Merchant demo'));
+}
+function persist(fn){
+ const db=read();if(!db)return false;
+ if(!fn(db))return false;
+ try{localStorage.setItem(key,JSON.stringify(db));return true}catch{error=t('無法儲存示例，請重試。','Unable to save demo. Retry.');return false}
+}
+function finish(){
+ let id;
+ if(!persist(db=>{
+ if(!session()||!allowed(idx,db)||step!==2||!Object.hasOwn(fee,kind)){screen='login';return false}
+ if(kind==='lost'&&used(db,order)){step=0;error=t('此牌已用過遺失優惠。','Discount already used.');return false}
+ if(['profile','phone'].includes(kind)&&!/^\d{4} \d{4}$/.test(number))return false;
+ id='CARE-'+String(db.cases.length+1).padStart(4,'0');
+ db.cases.unshift({id,original:order,kind,price:fee[kind],number:kind==='profile'||kind==='phone'?number:'',off:kind==='lost'&&pause,status:kind==='profile'?2:0});return true;
+ }))return;
+ caseID=id;step=3;
+}
+$('#view').onchange=e=>{
+ if(e.target.id==='sampleOrder'){idx=Number(e.target.value);order=samples[idx];email=mail;error='';show()}
+ if(e.target.id==='status'){filter=e.target.value;show()}
+};
+$('#view').addEventListener('input',e=>{
+ if(e.target.id==='oid')order=e.target.value.trim().toUpperCase();
+ if(e.target.id==='email')email=e.target.value;
+ if(e.target.id==='code')typed=e.target.value.trim();
+});
+function flow(a){
+ if(a==='login'){verified=challenge=null;step=0;screen='login';idx=samples[idx]?idx:0;order=samples[idx];email=mail}
+ else if(a==='forgot')screen='recover';
+ else if(a==='mail')screen='mail';
+ else if(a==='mailopen'){screen='login';order=samples[0];idx=0;email=mail}
+ else if(a==='send'||a==='recoverCode'||a==='resend')issue(a==='recoverCode'||(a==='resend'&&challenge.recover));
+ else if(a==='fill')typed=challenge.code;
+ else if(a==='verify')verify();
+ else if(a.startsWith('choose:')&&verified.ids.includes(a.slice(7))){order=a.slice(7);idx=samples.indexOf(order);screen='detail'}
+ else if(a==='activate'&&idx===7&&session())persist(db=>db.active=true);
+ else if(a==='open'){step=0;screen='care'}
+ else if(a==='history')screen='history';
+ else if(a==='detail')screen='detail';
+ else if(desk&&a.startsWith('move:'))persist(db=>{const c=db.cases.find(c=>c.id===a.slice(5));if(!c||c.status>=2)return false;c.status++;return true});
+ else if(desk&&a==='reset'){if(confirm(t('清除本機示例紀錄？','Reset sample records on this device?'))){localStorage.removeItem(key);filter='all'}}
+ else return false;
+ return true;
+}
+window.addEventListener('pageshow',show);
+window.addEventListener('storage',e=>{if(e.key===key)show()});
+function service(db){
+ const home=step===0,edit=kind==='phone'||kind==='profile',lost=kind==='lost',free=kind==='profile';
+ let h='<div class="hero"><div><div class="over">'+t('我的訂單','MY ORDERS')+' · '+order+'</div><h1>'+pets[idx]+'</h1><p>'+(idx===0?t('唐狗 · 綠藍 · 6 個背面配飾','Mixed breed · Green & blue · 6 charms'):statuses()[idx])+'</p></div>'+(idx===0?'<img src="/assets/lucky-custom-pet-tag-front.webp" alt="Lucky">':'')+'</div>';
+ if(home){
+ h+='<section class="choices"><h2>8TSUN8 Care</h2>'+row('profile',t('只更新網上檔案，實體牌不變','Change the online profile only'))+row('phone',t('保留原設計，印上新電話','Keep the design and print a new number'))+(used(db,order)?'<button class="pick" disabled><span>'+title().lost+'</span><strong>'+t('優惠已用','Used')+'</strong></button>':row('lost',t('補發新牌，可選擇停用舊牌連結','Replace the tag and optionally disable its old link')))+row('again',t('沿用原來的名字、頭像、配色及配飾','Keep the name, portrait, colours and charms'))+'</section>';
+ h+='<div class="row">'+btn('detail',t('訂單詳情','Order details'),'plain')+btn('history',t('售後紀錄','History'),'plain')+btn('login',t('登出','Sign out'),'plain')+'</div>';
+ h+='<details><summary>'+t('收到錯貨或印製有誤？','Wrong item or printing error?')+'</summary>'+note(t('如成品與確認的設計不符，請保留相片及訂單號碼，聯絡客服免費更正，毋須付費補購。','If your tag differs from the confirmed design, keep a photo and your order number. Contact support for a free correction.'))+'</details>';
+ }else if(step===3){
+ h+='<section><div class="ok">✓</div><h2>'+t('模擬完成','Preview complete')+'</h2>'+note(free?t('示例 NFC 電話已更新，實體牌不變。','Demo NFC number updated. The printed tag is unchanged.'):t('已模擬確認重製，沒有建立訂單或收款。','Reorder simulated. No order or charge was created.'))+(lost?line(t('舊牌連結（示例）','Old link (demo)'),paused?t('已停用','Disabled'):t('仍然有效','Active')):'')+line(t('售後編號','Care ID'),caseID)+btn('history',t('查看售後紀錄','View history'),'full')+btn('home',t('返回我的訂單','Back to my order'))+'</section>';
+ }else{
+ h+=btn('back',step===2?t('‹ 返回修改','‹ Edit'):t('‹ 我的訂單','‹ My order'),'back')+'<section><h2>'+(step===1?title()[kind]:t('核對資料','Review details'))+'</h2>';
+ if(step===1){
+ if(edit){
+ h+=line(t('牌上電話','Printed number'),'+852 1234 5678')+line(t('NFC 電話','NFC number'),'+852 '+profile);
+ if(!free)h+=btn('profile',t('只需更改 NFC？免費更新','Only need an NFC change? Update free'),'plain');
+ h+=note(free?t('掃描狗牌會看到新號碼，已印的電話不會改變。','Scans will show the new number. The printed number stays the same.'):t('新電話會印在新牌上，NFC 電話可另行免費更新。','The new number will be printed on the tag. Update the NFC number separately for free.'));
+ h+='<label>'+t('新電話（香港示例）','New number (Hong Kong demo)')+'<input type="tel" inputmode="numeric" id="number" autocomplete="off" maxlength="9" placeholder="8765 4321"></label>'+btn('sample',t('使用示例號碼','Use sample number'),'plain')+'<div class="error" role="alert"></div>';
+ }else{
+ h+=line(t('牌上姓名','Printed name'),'SIMON')+line(t('牌上電話','Printed number'),'+852 1234 5678');
+ if(lost)h+=note(t('新牌使用新連結，沿用原有檔案。若狗狗也走失了，請先保留舊牌連結，方便拾獲者聯絡你。','The new tag links to the same profile with a new URL. If your dog is also missing, keep the old link active so finders can reach you.'))+'<label class="check"><input id="pause" type="checkbox">'+t('確認補購後停用舊牌連結。舊牌將無法開啟檔案，牌上印字仍可見。','Disable the old link after confirmation. The old tag will no longer open the profile. Printed details remain visible.')+'</label>';
+ else h+=note(t('按原設計製作，原有狗牌仍可使用。','Same design. Your current tag stays active.'));
+ }
+ }else{
+ h+=line(t('服務','Service'),title()[kind])+line(t('名牌','Tag'),pets[idx])+line(free?t('新 NFC 電話','New NFC number'):t('新牌電話','Printed number'),'+852 '+(edit?number:'1234 5678'));
+ if(lost)h+=line(t('舊牌連結','Old link'),pause?t('確認後停用','Disable on confirmation'):t('保留','Keep active'));
+ if(!free)h+=line(t('香港配送（示例）','Hong Kong shipping (demo)'),t('免費','Free'));
+ }
+ h+=line(t('預覽金額','Preview total'),price(kind))+btn(step===1?'next':'finish',step===1?t('下一步','Continue'):t('模擬確認','Simulate confirmation'))+'</section>';
+ }
+ $('#view').innerHTML=h+'<footer>'+t('僅供試用，請使用示例資料。','Preview only. Use sample details.')+'</footer>';
+ if($('#number'))$('#number').value=number;
+ if($('#pause')){$('#pause').checked=pause;$('#pause').disabled=paused}
+}
+$('#view').addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
+ const action=screen==='otp'?'verify':screen==='login'?'send':screen==='recover'?'recoverCode':null;
+ if(action){e.preventDefault();document.querySelector('[data-action="'+action+'"]').click()}
+});
+$('#lang').onclick=()=>{en=!en;show()};
+$('#view').oninput=e=>{if(e.target.id==='number')number=e.target.value;if(e.target.id==='pause')pause=e.target.checked};
+$('#view').onclick=e=>{
+ const a=e.target.closest('[data-action]')?.dataset.action;if(!a||busy)return;
+ error='';
+ if(flow(a)){show();if(a!=='fill')window.scrollTo(0,0);return}
+ if(!session()){screen='login';show();return}
+ if(Object.hasOwn(fee,a)){step=1;kind=a;number='';pause=paused}
+ if(a==='home')step=0;
+ if(a==='back')step--;
+ if(a==='sample'){number=kind==='profile'&&profile==='8765 4321'?'5432 8765':'8765 4321';$('#number').value=number;$('#view .error').textContent='';return}
+ if(a==='next'){
+ if(['profile','phone'].includes(kind)){
+ const n=number.replace(/\s/g,'');
+ if(!/^\d{8}$/.test(n)||n===(kind==='phone'?'12345678':profile.replace(/\s/g,''))){$('#view .error').textContent=t('請輸入不同的 8 位數字。','Enter a different 8-digit number.');return}
+ number=n.slice(0,4)+' '+n.slice(4);
+ }
+ step=2;
+ }
+ if(a==='finish'){
+ if(navigator.locks){busy=true;navigator.locks.request(key,finish).finally(()=>{busy=false;show();window.scrollTo(0,0)});return}
+ finish()
+ }
+ show();window.scrollTo(0,0);
+};
+show();
+</script></body></html>
