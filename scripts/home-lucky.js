@@ -68,25 +68,117 @@
  document.addEventListener('visibilitychange',scheduleGuide);
  win.addEventListener('close',scheduleGuide);
  if(tsunHomeEntry.searchParams.get('show')==='lost-guide')window.addEventListener('load',()=>requestAnimationFrame(()=>card.scrollIntoView({block:'center'})),{once:true});
+ let stage=0,shot='',place='',time='',note='';
+ function clearCase(){
+  if(shot)URL.revokeObjectURL(shot);
+  stage=0;shot=place=time=note='';
+ }
+ function openCase(){
+  clearCase();active=true;show(3);
+ }
+ function walk(body){
+  const panel=document.createElement('section');
+  panel.className='lWalk';panel.tabIndex=-1;
+  body.replaceChildren(panel);
+  const add=(tag,text='',cls='',parent=panel)=>{
+   const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
+  };
+  const action=(label,fn,cls='primary')=>{
+   const b=add('button',label,cls);b.type='button';b.onclick=fn;return b;
+  };
+  const go=n=>{stage=n;show(3)};
+  const titles=[t('在官網發佈尋狗啟事','Post a lost dog alert'),t('官網上的尋狗啟事','Public listing'),t('我見過 Lucky','I spotted Lucky'),t('線索已送達主人','Sighting sent to the owner'),t('主人收到的線索','Owner’s inbox'),t('確認已找回 Lucky？','Is Lucky home safe?'),t('Lucky 已回家','Lucky is home')];
+  const step=[1,1,2,2,3,4,4][stage];
+  const head=add('div',step+' / 4  ·  '+[t('主人刊登','Post'),t('路人上報','Report'),t('主人查看','Review'),t('找回下架','Remove')][step-1],'phase');
+  const track=add('div','','track');
+  for(let i=1;i<=4;i++)add('span','',i<=step?'done':'',track);
+  const title=add('h3',titles[stage]);panel.setAttribute('aria-label',title.textContent);
+  const report=sampleReport();
+  function dog(){
+   const row=add('div','','dog');
+   const img=add('img','','',row);img.alt='Lucky';img.src=faceURL;
+   const info=add('div','','',row);
+   add('strong',t('Lucky · 唐狗','Lucky · Mixed breed'),'',info);
+   add('div',t('油尖旺 · ','Yau Tsim Mong · ')+report.area+' · '+report.seen,'',info);
+   add('div',report.note,'',info);
+  }
+  if(stage===0){
+   dog();
+   const label=add('label','','agree'),box=add('input','','',label);
+   box.type='checkbox';box.autocomplete='off';box.checked=false;
+   add('span',t('同時在 8TSUN8 官網發佈尋狗啟事','Also post on the 8TSUN8 website'),'',label);
+   add('p',t('正式刊登後，訪客可看到走失資訊及主人電話。即使無法靠近 Lucky，也能提供線索。','A real listing shows the alert and owner’s phone number. People can report a sighting even from a distance.'));
+   const publish=action(t('模擬刊登並預覽','Simulate posting'),()=>{if(box.checked)go(1)});
+   publish.disabled=true;box.onchange=()=>publish.disabled=!box.checked;
+   action(t('暫不刊登，查看拾獲者畫面','Skip and see finder view'),()=>show(0),'minor');
+  }else if(stage===1){
+   add('div',t('尋找走失毛孩  /  已刊登（示範）','Lost Pets  /  Listed (demo)'),'status');
+   dog();add('p',t('主人電話 · 1234 5678（示範）','Owner · 1234 5678 (sample)'));
+   action(t('以路人身份上報線索 →','Report as a passer-by →'),()=>go(2));
+   action(t('以主人身份查看線索（0）','Owner’s inbox (0)'),()=>go(4),'minor');
+  }else if(stage===2){
+   const field=(label,value,type,limit)=>{
+    const wrap=add('label',label),input=add('input','','',wrap);
+    input.type=type;input.value=value;input.maxLength=limit;input.autocomplete='off';return input;
+   };
+   const where=field(t('目擊地點','Where'),place||t('九龍公園東門','Kowloon Park, east gate'),'text',80);
+   const when=field(t('目擊時間','Time'),time||'15:45','time',5);
+   const msg=field(t('補充說明（選填）','Note (optional)'),note||t('牠正往噴水池方向走。','Heading towards the fountain.'),'text',160);
+   const upload=add('label',t('加入相片（選填，僅在本頁預覽）','Add photo (optional, stays on this page)'));
+   const file=add('input','','',upload);file.type='file';file.accept='image/jpeg,image/png,image/webp';
+   const photo=add('img','','shot');photo.hidden=!shot;if(shot)photo.src=shot;
+   const error=add('div','','error');error.setAttribute('role','alert');
+   file.onchange=()=>{
+    const f=file.files[0];if(!f)return;
+    if(shot)URL.revokeObjectURL(shot);shot='';photo.hidden=true;
+    if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760){
+     file.value='';error.textContent=t('請選擇 10 MB 以內的 JPG、PNG 或 WebP。','Choose JPG, PNG or WebP up to 10 MB.');return;
+    }
+    error.textContent='';photo.src=shot=URL.createObjectURL(f);photo.hidden=false;
+   };
+   action(t('模擬送出線索','Send sample sighting'),()=>{
+    if(!where.value.trim()||!when.value){error.textContent=t('請填寫目擊地點及時間。','Enter a location and time.');return}
+    place=where.value.trim();time=when.value;note=msg.value.trim();go(3);
+   });
+  }else if(stage===3){
+   add('p',t('示範完成後不會保留資料。現在換到主人畫面，看看剛才的線索。','Switch to the owner’s view to see the report. Nothing is saved after the demo.'));
+   action(t('切換至主人畫面 · 1 則新線索','View as owner · 1 new sighting'),()=>go(4));
+  }else if(stage===4){
+   if(place){
+    add('strong',time+' · '+place);if(note)add('p',note);
+    if(shot){const img=add('img','','shot');img.src=shot;img.alt=t('目擊相片','Sighting photo')}
+    add('p',t('假設你已在附近找到 Lucky，現在可以撤下啟事。','Imagine you found Lucky nearby. You can now take down the alert.'));
+   }else{
+    add('p',t('暫時沒有線索。','No sightings yet.'));
+    action(t('返回啟事，試試上報線索','Return and report a sighting'),()=>go(1),'minor');
+   }
+   action(t('已找回 Lucky','Lucky is home'),()=>go(5));
+  }else if(stage===5){
+   add('p',t('確認後會關閉走失模式，並從官網撤下尋狗啟事。已分享的海報需自行移除。','This turns off Lost Mode and removes the listing. Remove any posters you shared separately.'));
+   action(t('確認找回並下架','Confirm and remove listing'),()=>{clearCase();active=false;go(6)});
+   action(t('繼續尋找','Keep looking'),()=>go(4),'minor');
+  }else{
+   add('div',t('✓ 走失模式已關閉 · 官網啟事已下架','✓ Lost Mode off · Listing removed'),'status');
+   action(t('查看恢復正常的檔案','See the normal profile'),()=>show(0));
+   action(t('重新體驗','Try again'),openCase,'minor');
+  }
+  add('div',t('僅供示範，不會真正刊登、上傳或發送通知。','Demo only. No real posts, uploads or notifications.'),'hint');
+  panel.focus({preventScroll:true});
+ }
  function openDemo(on){
+  clearCase();
   active=on;
   win.innerHTML='<div class="luckyTop"><button type="button" class="tagClose" aria-label="'+t('關閉','Close')+'">×</button><small>'+t('示範 · 樣本資料','DEMO · SAMPLE DATA')+'</small><h2 id="luckyTitle">Lucky</h2><button type="button" role="switch" class="luckySwitch"><span>'+t('走失模式','Lost Mode')+'</span><i aria-hidden="true"></i></button><div class="luckyTabs"></div></div><div class="luckyContent"></div>';
   win.querySelector('.tagClose').onclick=()=>win.close();
   const toggle=win.querySelector('.luckySwitch');
-  toggle.onclick=()=>{active=!active;show(0)};
+  toggle.onclick=()=>{if(active){clearCase();active=false;show(0)}else openCase()};
   const tabs=win.querySelector('.luckyTabs');
-  [t('拾獲者畫面','Finder view'),t('生成海報','Make poster'),t('檔案二維碼','Profile QR')].forEach((name,i)=>{
-    const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>show(i);tabs.append(b);
+  [t('拾獲者畫面','Finder view'),t('生成海報','Make poster'),t('檔案二維碼','Profile QR'),t('尋狗啟事','Lost alert')].forEach((name,i)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>i===3&&!active&&stage!==6?openCase():show(i);tabs.append(b);
   });
-  if(location.hostname.endsWith('.vercel.app')){
-   const trial=document.createElement('a');trial.href='/owner-sample.html?lang='+(english()?'en':'zh-Hant')+'#rescue';
-   trial.textContent=t('試用上報、地圖與分享 →','Try reports, map & sharing →');
-   trial.style.cssText='display:block;text-align:center;padding:12px;color:#195950;font-weight:650;background:#e5f4f2';
-   tabs.after(trial);
-  }
   win.showModal();scheduleGuide();show(0);
  }
- win.onclose=()=>{version++;win.replaceChildren()};
+ win.onclose=()=>{clearCase();version++;win.replaceChildren()};
  function loadQR(){
    if(!ready)ready=new Promise((ok,fail)=>{
     const script=document.createElement('script');script.src='/pet-qr.js';script.onload=ok;script.onerror=()=>{ready=null;fail()};document.head.append(script);
@@ -102,6 +194,7 @@
   [...win.querySelector('.luckyTabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
   win.scrollTop=0;
   const report=sampleReport();
+  if(index===3){walk(body);return}
   if(index){
    body.textContent=t('正在製作…','Preparing…');
    const url=location.origin+'/?lang='+lang+'&show='+(active?'lucky-lost':'lucky-profile');
@@ -123,6 +216,9 @@
    const placeholder=document.createComment('demo');
    __ALERT__
   }
+  const entry=document.createElement('button');entry.type='button';entry.className='walkEntry';
+  entry.textContent=active?(stage?t('繼續尋狗啟事示範 →','Continue lost alert demo →'):t('模擬在官網刊登尋狗啟事 →','Try posting a lost alert →')):t('體驗刊登、上報與找回 →','Try posting, reporting & finding Lucky →');
+  entry.onclick=()=>active?show(3):openCase();body.prepend(entry);
  }
  async function art(poster,url,details){
    const petName='Lucky',demo=true,photo=()=>faceURL,showPhone=false;
