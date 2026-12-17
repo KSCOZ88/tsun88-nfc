@@ -27,7 +27,8 @@ function mountRescue(demo){
    const body=dialog.querySelector('.rbody');
    const list=document.createElement('ol');list.className='rescueSteps';body.append(list);
    for(const [title,copy] of [
-    [t('開啟走失模式','Turn on Lost mode'),t('點「開啟」，可填寫最後出現地點、時間及留言，再點「確認開啟走失模式」。資料會公開，請勿填寫住址。','Tap Turn on. Add the last known location, time and a note if you wish. Select Turn on lost mode to confirm. These details are public. Omit your home address.')],
+    [t('開啟走失模式','Turn on Lost mode'),t('點「開啟」，可填寫最後出現地點、時間及留言。掃描名牌或開啟尋狗連結的人可查看這些資料，請勿填寫住址。','Tap Turn on. You can add the last known location, time and a note. Anyone who scans the tag or opens the alert link can see these details. Leave out your home address.')],
+    [t('在官網發佈尋狗啟事（選填）','Post on the 8TSUN8 website (optional)'),t('如想公開求助，請勾選「同時在 8TSUN8 官網發佈尋狗啟事」並選擇地區。訪客可查看走失資訊及你的電話號碼。預設不勾選，不會在官網列表刊登。最後點「確認開啟走失模式」。','To make the alert public, tick “Also post on the 8TSUN8 website” and choose a district. Visitors can see the alert and your phone number. The box is off by default. Leave it unticked to stay off the public list. Then tap Turn on lost mode.')],
     [t('生成尋狗海報','Create a poster'),t('點「尋狗海報」即可生成。需要修改時，點「補充時間、地點及電話」。這些修改只影響海報。','Tap Lost dog poster. Use Edit time, place & phone to change just the poster.')],
     [t('分享或儲存','Share or save'),t('點「分享海報」，或用「儲存圖片」下載，再發佈到 WhatsApp、Instagram 或 Facebook。','Tap Share poster, or choose Save image and post it on WhatsApp, Instagram or Facebook.')],
     [t('找回毛孩後','Once your pet is home'),t('點「已找回」再確認，並自行撤回已分享的海報。','Tap Found safe and confirm. Remove any posters you shared separately.')]
@@ -49,7 +50,7 @@ function mountRescue(demo){
  }
  function fields(d,poster){
   const body=d.querySelector('.rbody');
-  body.innerHTML='<small>'+ (poster?t('只修改海報，不會更改公開檔案。','These edits affect only the poster.'):t('開啟後，掃描名牌會優先顯示求助資訊、致電及分享位置按鈕。以下選填資料會公開，請勿填寫住址。','Show the alert, call and location buttons first. Optional details below will be public. Avoid home addresses.'))+'</small>'+
+  body.innerHTML='<small>'+ (poster?t('只修改海報，不會更改公開檔案。','These edits affect only the poster.'):t('掃描名牌或開啟尋狗連結的人可查看以下資料，請勿填寫住址。只有勾選下方選項，才會在官網列表刊登。','Anyone who scans the tag or opens the alert link can see these details. Leave out your home address. Your alert appears in the public list only if you tick the box below.'))+'</small>'+
    '<label>'+t('最後出現地點','Last seen near')+'<input maxlength="48" id="rarea" placeholder="'+t('例如：九龍公園','e.g. Kowloon Park')+'"></label>'+
    '<label>'+t('走失時間（當地）','Last seen (local time)')+'<input type="datetime-local" id="rseen"></label>'+
    '<label>'+t('給拾獲者的留言','Message to finder')+'<textarea rows="2" maxlength="90" id="rnote"></textarea></label>'+
@@ -59,14 +60,14 @@ function mountRescue(demo){
   for(const k of ['area','seen','note'])d.querySelector('#r'+k).value=(poster?details:report)[k]||'';
   if(!poster&&window.Trail&&window.LostDistricts){
    const block=document.createElement('div');block.className='listingChoice';
-   block.innerHTML='<label class="rescueCheck"><input type="checkbox" id="rlisted" autocomplete="off"><span>'+t('我同意在「尋找走失毛孩」公開展示','List my dog publicly in Lost Pets')+'</span></label>'+
-    '<small>'+t('訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言，也可在詳情頁查看你的電話號碼並致電給你。請勿填寫住址。','Visitors can see the photo, name, breed, district, place, time and note. They can also see your phone number on the detail page and call you. Omit your home address.')+'</small>'+
+   block.innerHTML='<label class="rescueCheck"><input type="checkbox" id="rlisted" aria-describedby="listingHint" autocomplete="off"><span>'+t('同時在 8TSUN8 官網發佈尋狗啟事','Also post on the 8TSUN8 website')+'</span></label>'+
+    '<small id="listingHint">'+t('讓更多人協助尋找你的毛孩。勾選後，「尋找走失毛孩」的訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言，也可在詳情頁查看你的電話號碼並致電給你。請勿填寫住址。','Help more people find your dog. If you opt in, visitors to Lost Pets can see the photo, name, breed, district, place, time and note. They can also see your phone number on the detail page and call you. Omit your home address.')+'</small>'+
     '<label id="listRegion">'+t('最後出現的地區','Last seen in')+'<select id="rdistrict"><option value="">'+t('選擇地區','Choose a district')+'</option>'+
       window.LostDistricts.map(([code,zh,en])=>'<option value="'+code+'">'+t(zh,en)+'</option>').join('')+'</select></label>'+
     '<small>'+t('取消勾選並儲存即可下架，已分享的連結仍然有效。','Untick and save to unlist. Shared links will still work.')+'</small>';
    body.querySelector('button').before(block);
    const consent=d.querySelector('#rlisted'),district=d.querySelector('#rdistrict');
-   consent.checked=report.listed===true;district.value=report.district||'';
+   consent.checked=report.active===true&&report.listed===true;district.value=report.district||'';
    consent.onchange=()=>{d.querySelector('#listRegion').hidden=!consent.checked;district.required=consent.checked;d.querySelector('[role=alert]').textContent=''};
    consent.onchange();
   }
