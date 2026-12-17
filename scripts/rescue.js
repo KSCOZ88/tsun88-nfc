@@ -3,6 +3,7 @@ function mountRescue(demo){
  const pet=state.pet, petName=pet.pet_name||name(), phone=pet.owner_phone||'', esc=escapeHtml;
  const storage='rescue.lucky', box=document.createElement('div');
  let report=(demo?JSON.parse(localStorage.getItem(storage)||'null'):state.missing)||{active:false};
+ if(demo&&window.Trail&&report.active&&!Trail.read())report={active:false};
  let details={...report}, showPhone=false;
  const link=()=>demo?new URL('/owner-result.html?lang='+locale()+'&lost='+Number(report.active),location.origin).href:
    state.links.find(item=>item.slug===state.slug).url;
@@ -15,7 +16,7 @@ function mountRescue(demo){
    '<button class="alarm" type="button">'+(report.active?t('已找回','Found safe'):t('開啟','Turn on'))+'</button></div>'+
    '<div class="rgrid">'+[qrTitle,posterTitle].map((title,i)=>'<button type="button"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="'+(i?'M4 2h16v20H4zM7 6h10v7H7zM7 16h10M7 19h6':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 19v2h3M21 20v2')+'"/></svg>'+title+'</button>').join('')+'</div>'+
    (report.active?'<button type="button" class="plain">'+t('修改求助資訊','Edit alert')+'</button>':'')+
-   (demo?'<small>'+t('Lucky 示範 · 僅在此瀏覽器儲存，請勿輸入真實資料。','Lucky demo · Saved in this browser only. Use sample details.')+'</small>':'');
+   (demo?'<small>'+t('Lucky 示範 · 預覽有效期最多 48 小時，請使用模擬資料。','Lucky demo · Preview available up to 48 hours. Use sample details.')+'</small>':'');
   box.querySelectorAll('button').forEach((b,i)=>b.onclick=[()=>report.active?found():editor(),()=>art(false),()=>art(true),()=>editor()][i]);
   const help=document.createElement('button');help.type='button';help.className='rescueHelp';
   help.textContent=t('如何使用？','How to use');help.setAttribute('aria-haspopup','dialog');
@@ -33,6 +34,10 @@ function mountRescue(demo){
     const item=document.createElement('li'),heading=document.createElement('b');heading.textContent=title;item.append(heading,document.createTextNode(copy));list.append(item);
    }
   };
+  if(demo&&window.Trail){
+   Trail.mount({box,modal,t,locale,pet,report});
+   if(location.hash==='#rescue')requestAnimationFrame(()=>box.scrollIntoView({block:'center'}));
+  }
   if(demo&&$('#scan'))$('#scan').href=link();
  }
  function modal(title){
@@ -66,9 +71,14 @@ function mountRescue(demo){
  async function update(d,data){
   d.querySelectorAll('button').forEach(b=>b.disabled=true);d.oncancel=e=>e.preventDefault();
   try{
+   if(demo&&window.Trail&&Trail.read()&&!data.active)localStorage.lastTrail=Trail.read().id;
+   if(demo&&window.Trail)await Trail.update(data,pet,report.active);
    if(demo)localStorage.setItem(storage,JSON.stringify(data));
    report=demo?data:await request('missing',{data});
    state.missing=report;details={...report};showPhone=false;draw();d.close();
+   if(demo&&window.Trail&&!report.active&&localStorage.lastTrail){
+    const a=document.createElement('a');a.className='button';a.textContent=t('查看平安回家感謝頁','View thank-you page');a.href=Trail.url(localStorage.lastTrail,locale());a.target='_blank';a.rel='noopener';box.append(a);
+   }
    toast(report.active?t('求助資訊已更新','Alert updated'):t('歡迎回家！','Welcome home!'));
   }catch{
    d.oncancel=null;d.querySelectorAll('button').forEach(b=>b.disabled=false);
@@ -79,7 +89,7 @@ function mountRescue(demo){
   const title=poster?posterTitle:qrTitle,d=modal(title),body=d.querySelector('.rbody');
   body.textContent=t('正在製作…','Preparing…');
   try{
-   const url=link(),qr=qrcode(0,'M');qr.addData(url);qr.make();
+   const url=demo&&poster&&report.active&&window.Trail&&Trail.read()?Trail.url(Trail.read().id,locale()):link(),qr=qrcode(0,'M');qr.addData(url);qr.make();
    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=poster?1440:1080;
    const ctx=canvas.getContext('2d'),ink='#163e46',green='#146b5f';
    function fill(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -135,7 +145,7 @@ function mountRescue(demo){
    d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(objectUrl),30000));
    body.innerHTML='<img alt="'+title+'">'+(poster?'<button class="wide">'+t('補充時間、地點及電話','Edit time, place & phone')+'</button>':'')+
     '<small>'+t('掃碼可查看公開資料及聯絡電話。','Scanning reveals public details and contact numbers.')+
-    (demo?t(' 跨裝置只示範 Lucky 和產生時的模式。',' Other devices show sample Lucky and the mode at creation.'):t(' 開啟檔案可能觸發掃描通知。',' Opening may trigger a scan alert.'))+'</small>'+
+    (demo?t(' 示範連結需要預覽權限。',' Demo links require preview access.'):t(' 開啟檔案可能觸發掃描通知。',' Opening may trigger a scan alert.'))+'</small>'+
     '<div class="rgrid"><button>'+t('儲存圖片','Save image')+'</button><button class="go">'+(poster?t('分享海報','Share poster'):t('分享檔案','Share profile'))+'</button></div><a rel="noreferrer">'+t('查看公開檔案','View public profile')+' ↗</a>';
    body.querySelector('img').src=objectUrl;
    body.querySelector('a').href=url;

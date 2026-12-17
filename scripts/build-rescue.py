@@ -22,3 +22,8 @@ if os.environ.get('VERCEL_ENV')=='preview':
     wire('owner-sample','owner-result.html',True)
     patch('owner-result.html',"sample.profile_language = saved.profile_language || prefs;", """sample.profile_language = profileParams.get('lang') || saved.profile_language || prefs;
 if (sample.pet_name==='Lucky') sample.breed=sample.profile_language==='en'?'Mixed breed':'唐狗';""")
+
+    for asset in ('trail.js','trail.css','trail.html'):
+        copyfile(Path('scripts')/asset,out/asset)
+    patch('owner-sample.html','</head>','<link rel="stylesheet" href="/trail.css"></head>')
+    patch('owner-sample.html','<script src="/rescue.js">','<script src="/trail.js"></script><script src="/rescue.js">')

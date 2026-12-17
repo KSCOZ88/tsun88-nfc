@@ -1,0 +1,27 @@
+.sighting{margin:0;background:linear-gradient(145deg,#e1f6ed,#e5f1ff) fixed;color:#203f4d;font:16px/1.55 system-ui,sans-serif;min-height:100vh}
+.sighting header,.sighting main{width:calc(100% - 32px);max-width:490px;margin:auto;box-sizing:border-box}
+.sighting header{display:flex;justify-content:space-between;align-items:center;padding:18px 4px;letter-spacing:3px}
+.sighting main{background:white;border-radius:28px;padding:22px 20px;text-align:center;box-shadow:0 14px 36px #214e5a0c;margin-bottom:32px}
+.sighting h1{font-size:25px;margin:8px 0;line-height:1.25}
+.sighting p{margin:8px 0;white-space:pre-line}
+.sighting form{text-align:left}
+.sighting label{font-weight:650;display:block;margin:14px 0 4px}
+.sighting input,.sighting textarea,.trail textarea{display:block;box-sizing:border-box;color:#203f4d;font:400 16px/1.5 system-ui;background:white;border:1px solid #c8dbdf;border-radius:14px;padding:10px;width:100%;min-width:0;max-width:100%;margin:6px 0}
+.sighting input[type=datetime-local]{appearance:none;min-height:46px}
+.sighting button,#rescue .trail button,.rbox .trail button,.trail a.action{cursor:pointer;text-align:center;display:block;box-sizing:border-box;background:#e5f4f2;color:#195950;font:bold 15px/1.4 system-ui;padding:12px;border:0;border-radius:22px;margin:9px 0 0;width:100%;text-decoration:none;min-height:44px}
+.sighting header button{width:auto;margin:0;background:#fff;padding:9px 18px}
+.sighting button.primary,#rescue .trail button.primary,.rbox .trail button.primary,.trail a.action{background:#24645c;color:white}
+.trail *{overflow-wrap:anywhere}
+.trail .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trail small,.sighting small{display:block;color:#526f79;font:13px/1.5 system-ui;margin:9px 0}
+.trail .notice{background:#fff5dc;color:#774626;padding:12px;border-radius:16px;font-weight:600;white-space:pre-line}
+.trail article{padding:14px;background:#f0f7fa;border-radius:16px;margin-top:10px;white-space:pre-line;text-align:left}
+.trail article img,#previewPic{display:block;width:100%;max-height:330px;object-fit:contain;margin:8px auto;border-radius:10px}
+.trail .geo{height:240px;position:relative;overflow:hidden;isolation:isolate;border-radius:15px;background:#dbeaf1;margin:10px 0}
+.trail .geo img{position:absolute;width:256px!important;max-width:none!important;height:256px!important;margin:0!important;border-radius:0!important}
+.trail .geo .pin{position:absolute;transform:translate(-50%,-50%);background:#184e59;border:3px solid white;box-shadow:0 2px 6px #2345;color:white;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:bold}
+.trail .geo a{position:absolute;right:0;bottom:0;background:#fffe;font-size:11px;color:#275458;padding:2px 4px}
+.trail .geo .selected{background:#b53731;z-index:1}
+.trail [role=alert]{color:#a13030}
+.trail button:disabled{opacity:.55}
+.trail [hidden]{display:none!important}

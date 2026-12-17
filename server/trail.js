@@ -1,0 +1,69 @@
+'use strict';
+const {randomBytes,createHash}=require('node:crypto');
+const {postgres}=require('./postgres');
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const key=()=>randomBytes(24).toString('hex');
+let init;
+async function setup(db){
+ await db`create schema if not exists tsun_trail_preview`;
+ await db`create table if not exists tsun_trail_preview.cases(
+ id text primary key, owner_hash text not null, created timestamptz default now(),
+ active boolean default true, info jsonb not null, tips jsonb default '[]'::jsonb)`;
+}
+function check(ok,status=422){if(!ok)throw Object.assign(Error(),{status})}
+function str(v,n){check(typeof v==='string'&&v.length<=n);return v.trim()}
+module.exports=async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ try{
+  check(process.env.VERCEL_ENV==='preview',404);
+  check(req.method==='POST'&&req.headers.origin==='https://'+req.headers.host&&/^application\/json\b/.test(req.headers['content-type']||''),403);
+  const {action,id,secret,data}=req.body||{};
+  const db=postgres(process.env.DATABASE_URL||process.env.POSTGRES_URL);
+  await (init ||= setup(db).catch(e=>{init=null;throw e}));
+  if(action!=='start')check(typeof id==='string'&&/^[a-f0-9]{48}$/.test(id));
+  const auth=hash(typeof secret==='string'?secret:'');
+  if(['start','edit','tip'].includes(action)){
+   const info={area:str(data?.area,48),note:str(data.note,action==='tip'?260:90),seen:str(data.seen,16)};
+   check(!info.seen||/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(info.seen)&&Number.isFinite(Date.parse(info.seen)));
+   if(action==='start'){
+    info.name=str(data.name,48)||'Lucky';info.breed=str(data.breed||'',64);
+    const token=key(),code=key();
+    await db`delete from tsun_trail_preview.cases where created < now()-interval '48 hours'`;
+    const [ok]=await db`insert into tsun_trail_preview.cases(id,owner_hash,info)
+      select ${code},${hash(token)},${JSON.stringify(info)}::jsonb where (select count(*) from tsun_trail_preview.cases)<300 returning id`;
+    check(ok,429);return res.json({id:code,secret:token});
+   }
+   if(action==='edit'){
+    const [ok]=await db`update tsun_trail_preview.cases set info=info||${JSON.stringify(info)}::jsonb where id=${id} and owner_hash=${auth} and active returning id`;
+    check(ok,409);return res.json({ok:true});
+   }
+   if(data.point!=null){
+    const {lat,lng,accuracy}=data.point;
+    check([lat,lng].every(Number.isFinite)&&Math.abs(lat)<=85&&Math.abs(lng)<=180);
+    info.point={lat,lng,accuracy:Number.isFinite(accuracy)?Math.abs(Math.round(accuracy)):null};
+   }
+   check(info.seen&&(info.area||info.point));
+   if(data.photo){
+    check(typeof data.photo==='string'&&data.photo.length<=190000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(data.photo));
+    info.photo=data.photo;
+   }
+   info.received=Date.now();
+   const [ok]=await db`update tsun_trail_preview.cases set tips=tips||${JSON.stringify([info])}::jsonb
+    where id=${id} and active and created>now()-interval '48 hours' and jsonb_array_length(tips)<16
+    and coalesce((tips->-1->>'received')::bigint,0)<${Date.now()-3000} returning id`;
+   check(ok,409);return res.json({ok:true});
+  }
+  if(action==='close'){
+   const [ok]=await db`update tsun_trail_preview.cases set active=false,info=jsonb_build_object('name',info->>'name'),tips='[]'::jsonb where id=${id} and owner_hash=${auth} returning id`;
+   check(ok,403);return res.json({ok:true});
+  }
+  check(['public','count','list'].includes(action));
+  const [row]=await db`select active, info, owner_hash=${auth} as mine,
+    case when owner_hash=${auth} and ${action}::text='list' then tips end as tips,
+    case when owner_hash=${auth} then jsonb_array_length(tips) end as total
+    from tsun_trail_preview.cases where id=${id} and created>now()-interval '48 hours'`;
+  check(row,404);
+  if(action==='public')return res.json({active:row.active,info:row.info});
+  check(row.mine,403);return res.json({active:row.active,tips:row.tips,total:row.total});
+ }catch(e){if(!e.status)console.error('Trail preview',e.code||'error');return res.status(e.status||503).json({error:true})}
+};

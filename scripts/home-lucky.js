@@ -78,6 +78,12 @@
   [t('拾獲者畫面','Finder view'),t('生成海報','Make poster'),t('檔案二維碼','Profile QR')].forEach((name,i)=>{
     const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>show(i);tabs.append(b);
   });
+  if(location.hostname.endsWith('.vercel.app')){
+   const trial=document.createElement('a');trial.href='/owner-sample.html?lang='+(english()?'en':'zh-Hant')+'#rescue';
+   trial.textContent=t('試用上報、地圖與分享 →','Try reports, map & sharing →');
+   trial.style.cssText='display:block;text-align:center;padding:12px;color:#195950;font-weight:650;background:#e5f4f2';
+   tabs.after(trial);
+  }
   win.showModal();scheduleGuide();show(0);
  }
  win.onclose=()=>{version++;win.replaceChildren()};
