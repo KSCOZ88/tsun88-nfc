@@ -171,6 +171,30 @@
   }
   const pet={profile_language:lang,pet_name:'Lucky',photo_data:faceURL,base_variant:'pink3',breed:t('唐狗','Mixed breed'),gender:'male',coat_marks:t('紅棕色','Red-brown')};
   const root=renderScanPreview(body,pet,{sample:true});
+  const finderStyle=document.createElement('style');
+  finderStyle.textContent=`
+   :host{display:block;contain:layout;overflow-wrap:anywhere}
+   .luckyAlert{padding:10px!important}
+   .luckyAlert>.card{margin:0;padding:0;background:transparent;box-shadow:none}
+   .luckyAlert .lost-banner{margin:0;padding:12px 14px;border-radius:14px;border-width:1px}
+   .luckyAlert .lb-title{font-size:18px!important}
+   .luckyAlert .lb-sub{font-size:14px!important;line-height:1.4!important;margin:5px 0!important}
+   .lost-banner #lostAction,.lost-banner #share-scan button{
+    min-height:44px;padding:10px 6px;font-size:14px;line-height:1.35;box-shadow:none;
+    border-radius:11px;display:flex;align-items:center;justify-content:center;
+   }
+   .lost-banner #lostAction,.lost-banner #share-scan{margin-top:7px}
+   .scan-body .hero{padding:18px 12px 54px;border-radius:0 0 22px 22px}
+   .scan-body .luckyAlert+.hero{padding-bottom:16px}
+   :host([data-pet-palette]) .scan-body .hero{background:linear-gradient(var(--pet-accent) 7px,var(--pet-primary) 7px)}
+   .hero .badge-qr{margin-bottom:8px;font-size:11px;padding:4px 9px}
+   .hero .avatar{width:76px;height:76px;margin:0 auto 6px;border:0;box-shadow:none;background:transparent;overflow:visible}
+   .hero .avatar #avatarImage{object-fit:contain;border-radius:0}
+   .hero #heroTitle{font-size:19px;line-height:1.35}
+   .hero .tags{margin-top:4px}
+   .wrap .section{margin-top:14px}
+  `;
+  root.append(finderStyle);
   if(active){
    const banner=root.querySelector('.lost-banner'),hero=root.querySelector('header.hero')||root.querySelector('.hero');
    const title=banner.querySelector('.lb-title'),sub=banner.querySelector('.lb-sub');
@@ -178,6 +202,9 @@
    let alertPanel;
    const placeholder=document.createComment('demo');
    __ALERT__
+   // The alert now precedes the hero. Remove the profile's overlapping card offset.
+   alertPanel.classList.add('luckyAlert');
+   sub.textContent=[report.area+' · '+report.seen,report.note,t('僅供示範','Demo only')].join('\n');
   }
 
  }
