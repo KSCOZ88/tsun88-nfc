@@ -32,3 +32,11 @@
 .sighting section h2{font-size:21px;margin:0 0 10px}
 .sighting section{scroll-margin-top:10px}
 .sighting section p[role=status]{color:#274f59;font-size:15px}
+#rescue .directoryStatus,.sighting .backDirectory{display:block;font-size:15px;font-weight:650;color:#1f6158;letter-spacing:0;text-decoration:underline;text-underline-offset:4px;text-align:center;padding:12px 0}
+.rbox .listingChoice{border:1px solid #c9e0db;border-radius:15px;background:#eff8f6;padding:12px;margin:15px 0 6px;color:#214e50}
+.rbox .listingChoice label{margin:0;font-weight:650;line-height:1.5}
+.rbox .listingChoice small{display:block;margin-top:6px;font-size:13px;line-height:1.45;color:#416466}
+.rbox .listingChoice select{display:block;width:100%;max-width:100%;min-height:44px;border-radius:12px;background:#fff;color:#183f48;border:1px solid #9bbdbb;font-size:16px;margin-top:5px;padding:8px}
+.rbox .listingChoice #listRegion{margin-top:12px}
+.rbox #listRegion[hidden]{display:none}
+.sighting .lostPhoto{display:block;width:min(100%,230px);height:auto;max-height:250px;object-fit:contain;border-radius:18px;margin:auto}

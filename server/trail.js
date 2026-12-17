@@ -3,6 +3,8 @@ const {randomBytes,createHash}=require('node:crypto');
 const {postgres}=require('./postgres');
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const key=()=>randomBytes(24).toString('hex');
+const districts=new Set(require('../scripts/lost-districts.js').map(d=>d[0]));
+const scope=hash(process.env.VERCEL_URL||process.env.VERCEL_GIT_COMMIT_SHA||'local');
 let init;
 async function setup(db){
  await db`create schema if not exists tsun_trail_preview`;
@@ -20,13 +22,39 @@ module.exports=async(req,res)=>{
   const {action,id,secret,data}=req.body||{};
   const db=postgres(process.env.DATABASE_URL||process.env.POSTGRES_URL);
   await (init ||= setup(db).catch(e=>{init=null;throw e}));
+  if(action==='directory'){
+   // Only the public summary for explicitly listed, active reports in this preview.
+   const pets=await db`select id,info->>'name' as name,info->>'breed' as breed,
+     info->>'district' as district,info->>'area' as area,info->>'seen' as seen,
+     info->>'thumb' as photo
+    from tsun_trail_preview.cases
+    where active and created>now()-interval '48 hours' and info->'listed'='true'::jsonb
+    and info->>'directoryScope'=${scope}
+    order by nullif(info->>'seen','') desc nulls last,created desc limit 300`;
+   return res.json({pets});
+  }
   if(action!=='start')check(typeof id==='string'&&/^[a-f0-9]{48}$/.test(id));
   const auth=hash(typeof secret==='string'?secret:'');
   if(['start','edit','tip'].includes(action)){
    const info={area:str(data?.area,48),note:str(data.note,action==='tip'?260:90),seen:str(data.seen,16)};
    check(!info.seen||/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(info.seen)&&Number.isFinite(Date.parse(info.seen)));
-   if(action==='start'){
+   if(action!=='tip'){
     info.name=str(data.name,48)||'Lucky';info.breed=str(data.breed||'',64);
+    info.listed=data.listed===true;
+    info.district=info.listed?str(data.district,32):'';
+    info.directoryScope=info.listed?scope:'';
+    info.thumb='';info.image='';
+    if(info.listed){
+     check(districts.has(info.district));
+     for(const [k,max] of [['thumb',11500],['image',175000]]){
+      if(!data[k])continue;
+      const img=str(data[k],max);
+      check(/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(img));
+      info[k]=img;
+     }
+    }
+   }
+   if(action==='start'){
     const token=key(),code=key();
     await db`delete from tsun_trail_preview.cases where created < now()-interval '48 hours'`;
     const [ok]=await db`insert into tsun_trail_preview.cases(id,owner_hash,info)
@@ -34,7 +62,7 @@ module.exports=async(req,res)=>{
     check(ok,429);return res.json({id:code,secret:token});
    }
    if(action==='edit'){
-    const [ok]=await db`update tsun_trail_preview.cases set info=info||${JSON.stringify(info)}::jsonb where id=${id} and owner_hash=${auth} and active returning id`;
+    const [ok]=await db`update tsun_trail_preview.cases set info=info||${JSON.stringify(info)}::jsonb where id=${id} and owner_hash=${auth} and active and created>now()-interval '48 hours' returning id`;
     check(ok,409);return res.json({ok:true});
    }
    if(data.point!=null){
@@ -59,12 +87,15 @@ module.exports=async(req,res)=>{
    check(ok,403);return res.json({ok:true});
   }
   check(['public','count','list'].includes(action));
-  const [row]=await db`select active, info, owner_hash=${auth} as mine,
+  const [row]=await db`select active, case when ${action}::text='public' then info-'thumb'-'directoryScope' end as info, owner_hash=${auth} as mine,
     case when owner_hash=${auth} and ${action}::text='list' then tips end as tips,
     case when owner_hash=${auth} then jsonb_array_length(tips) end as total
     from tsun_trail_preview.cases where id=${id} and created>now()-interval '48 hours'`;
   check(row,404);
-  if(action==='public')return res.json({active:row.active,info:row.info});
+  if(action==='public'){
+   if(req.body.fromDirectory===true&&row.active)check(row.info.listed===true,404);
+   return res.json({active:row.active,info:row.info});
+  }
   check(row.mine,403);return res.json({active:row.active,tips:row.tips,total:row.total});
  }catch(e){if(!e.status)console.error('Trail preview',e.code||'error');return res.status(e.status||503).json({error:true})}
 };

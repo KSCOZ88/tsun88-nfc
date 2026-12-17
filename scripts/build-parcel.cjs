@@ -111,5 +111,12 @@ progress.before(controls);controls.append(progress,pause);
  const anchor="q('.ts-journey-opening').after(demo);";
  swap(anchor,anchor+'\n'+sample+'\n');
  swap('#lt-demo{padding:48px',read('scripts/home-lucky.css')+'\n#lt-demo{padding:48px');
+ if(process.env.VERCEL_ENV==='preview'){
+  const directory=read('scripts/lost-home.js');
+  new Function(directory);
+  const pos=page.lastIndexOf('</body>');
+  if(pos<0)throw Error('Missing storefront body');
+  page=page.slice(0,pos)+'<script>'+directory+'</script>'+page.slice(pos);
+ }
  write('index.html',page);
 }

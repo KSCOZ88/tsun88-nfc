@@ -10,8 +10,28 @@ window.Trail=(()=>{
  const update=async(data,pet,active)=>{
   let own=read();
   if(!data.active){if(own)await api('close',own);localStorage.removeItem(slot);return}
-  if(active&&own)await api('edit',{...own,data});
-  else{own=await api('start',{data:{...data,name:pet.pet_name||'Lucky',breed:pet.breed||''}});localStorage.setItem(slot,JSON.stringify(own))}
+  const details={...data,name:pet.pet_name||'Lucky',breed:pet.breed||''};
+  if(data.listed&&/^data:image\/(png|webp|jpeg);base64,/i.test(pet.photo_data||'')){
+   const image=new Image();image.src=pet.photo_data;await image.decode();
+   // Re-encode only the pet portrait. Never forward the profile or original file metadata.
+   function jpeg(sizes,max){
+    const canvas=document.createElement('canvas');
+    for(const edge of sizes){
+     const ratio=Math.min(1,edge/Math.max(image.width,image.height));
+     canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+     for(const quality of [.84,.65,.46,.28]){
+      const s=canvas.toDataURL('image/jpeg',quality);
+      if(s.length<=max)return s;
+     }
+    }
+    throw Error('photo');
+   }
+   details.thumb=jpeg([200,148,110,70],11500);
+   details.image=jpeg([600,424,278],175000);
+  }
+  if(active&&own)await api('edit',{...own,data:details});
+  else{own=await api('start',{data:details});localStorage.setItem(slot,JSON.stringify(own))}
  };
  function map(root,points,t,selectable=false){
   let center=points.at(-1)||{lat:22.3004,lng:114.1691},zoom=15,selected=center;
@@ -61,6 +81,10 @@ window.Trail=(()=>{
   const link=url(own.id,locale()),name=pet.pet_name||'Lucky';
   const el=document.createElement('div');el.className='trail';
   el.innerHTML='<div class="duo"><button type="button"></button><button type="button">'+t('分享尋狗資訊','Share alert')+'</button></div><a target="_blank" rel="noopener" class="action" href="'+esc(link)+'">'+t('預覽尋狗頁面 ↗','Preview lost dog page ↗')+'</a><small role="status"></small>';
+  const directory=document.createElement('a');
+  directory.className='directoryStatus';directory.href='/lost-pets.html?lang='+locale()+(report.listed?'&district='+encodeURIComponent(report.district):'');
+  directory.textContent=report.listed?t('已在「尋找走失毛孩」展示 →','Listed in Lost Pets →'):t('未在「尋找走失毛孩」展示','Not listed in Lost Pets');
+  el.append(directory);
   box.append(el);
   const [inbox,share]=el.querySelectorAll('button'),status=el.querySelector('small');
   const label=n=>inbox.textContent=t('線索與地圖','Tips & map')+(n?' · '+n:'');
@@ -120,28 +144,38 @@ window.Trail=(()=>{
   const params=new URLSearchParams(location.search),id=params.get('id'),en=params.get('lang')==='en';
   const t=(a,b)=>en?b:a,root=document.querySelector('main'),lang=document.querySelector('#language');
   document.documentElement.lang=en?'en':'zh-Hant';lang.textContent=t('EN','中文');
-  lang.onclick=()=>location.replace(url(id,en?'zh-Hant':'en'));
-  const portrait='<img src="/owner-face.webp" width="94" height="94" style="object-fit:contain" alt="">';
+  const fromDirectory=params.get('from')==='directory';
+  const back=document.createElement('a');
+  back.href='/lost-pets.html?lang='+document.documentElement.lang;back.className='backDirectory';
+  back.textContent=t('‹ 尋找走失毛孩','‹ Lost Pets');
+  if(fromDirectory)document.querySelector('header b').replaceWith(back);
+  lang.onclick=()=>location.replace(url(id,en?'zh-Hant':'en')+(fromDirectory?'&from=directory':''));
+  let portrait='<img src="/owner-face.webp" width="94" height="94" style="object-fit:contain" alt="">';
   const trial='<small>'+t('8TSUN8 示範 · 請使用模擬資料','8TSUN8 demo · Use sample details')+'</small>';
   let mode='init',timer;
   async function refresh(){
    if(document.hidden||mode==='closed')return;
    try{
-    const {active,info}=await api('public',{id}),name=esc(info.name);
+    const {active,info}=await api('public',{id,fromDirectory}),name=esc(info.name);
+    if(active&&info.image&&mode==='init')portrait='<img class="lostPhoto" alt="'+name+'" src="'+esc(info.image)+'">';
+    if(!active)portrait='';
     if(!active){
      mode='closed';clearInterval(timer);
      root.innerHTML=portrait+'<h1>'+name+t(' 已經平安回家了！',' is home safe!')+' ❤️</h1><p>'+t('謝謝每一位幫忙尋找、分享消息和關心 '+name+' 的朋友。','Thank you to everyone who looked for '+name+', shared the news or sent a kind word.')+'</p>'+trial;return;
     }
     if(mode!=='init')return;
     mode='open';
-    root.innerHTML=portrait+'<h1>'+t('請幫忙尋找 '+name,'Help find '+name)+'</h1><p>'+[info.breed,info.area&&'📍 '+info.area,info.seen&&info.seen.replace('T',' ')].filter(Boolean).map(esc).join(' · ')+'</p>'+
+    const district=window.LostDistricts.find(d=>d[0]===info.district)?.[en?2:1];
+    const breed=['唐狗','Mixed breed'].includes(info.breed)?t('唐狗','Mixed breed'):info.breed;
+    root.innerHTML=portrait+'<h1>'+t('請幫忙尋找 '+name,'Help find '+name)+'</h1><p>'+[breed,district,info.area&&'📍 '+info.area,info.seen&&info.seen.replace('T',' ')].filter(Boolean).map(esc).join(' · ')+'</p>'+
      (info.note?'<p class="notice">'+esc(info.note)+'</p>':'')+
      '<div id="choices"><p class="gentle">'+t('即使只是遠遠看見牠，也可以告訴我們。請勿追趕牠。','Even a brief sighting can help. Please don’t chase.')+'</p>'+
      '<button class="primary" id="start">'+t('我見過牠','I’ve spotted this dog')+'<span>'+t('告訴主人在哪裡、何時見過牠','Tell the owner where and when')+'</span></button>'+
      '<button id="found">'+t('我已找到牠','I’ve found this dog')+'<span>'+t('牠在我身邊，我想聯絡主人','The dog is with me. Contact the owner')+'</span></button></div>'+trial;
     root.querySelector('#start').onclick=()=>form(false);
     root.querySelector('#found').onclick=()=>form(true);
-   }catch(e){if(mode==='init'||e.message==='404')root.textContent=t('此連結已失效或暫時無法開啟。','This link has expired or is unavailable.')}
+   }catch(e){if(e.message==='404'){mode='closed';clearInterval(timer);root.textContent=t('這則尋狗資訊已下架或已過期。','This listing has been withdrawn or expired.');return}
+    if(mode==='init')root.textContent=t('此連結已失效或暫時無法開啟。','This link has expired or is unavailable.')}
   }
   function form(found){
    const choices=root.querySelector('#choices');choices.hidden=true;

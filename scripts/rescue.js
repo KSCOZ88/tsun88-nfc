@@ -55,9 +55,29 @@ function mountRescue(demo){
    (poster&&phone?'<label><input type="checkbox" id="rphone"> '+t('在海報上印出 ','Print on poster ')+esc(phone)+'</label>':'')+
    '<button class="go wide">'+(poster?t('更新海報','Update poster'):report.active?t('儲存求助資訊','Save alert'):t('確認開啟走失模式','Turn on lost mode'))+'</button>';
   for(const k of ['area','seen','note'])d.querySelector('#r'+k).value=(poster?details:report)[k]||'';
+  if(!poster&&demo&&window.Trail&&window.LostDistricts){
+   const block=document.createElement('div');block.className='listingChoice';
+   block.innerHTML='<label><input type="checkbox" id="rlisted"> '+t('我同意在「尋找走失毛孩」公開展示','List my dog publicly in Lost Pets')+'</label>'+
+    '<small>'+t('訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言。請勿填寫私人資料。','Visitors can see the pet photo, name, breed, district, place, time and note. Omit personal details.')+'</small>'+
+    '<label id="listRegion">'+t('最後出現的地區','Last seen in')+'<select id="rdistrict"><option value="">'+t('選擇地區','Choose a district')+'</option>'+
+      window.LostDistricts.map(([code,zh,en])=>'<option value="'+code+'">'+t(zh,en)+'</option>').join('')+'</select></label>'+
+    '<small>'+t('取消勾選並儲存即可下架，已分享的連結仍然有效。','Untick and save to unlist. Shared links will still work.')+'</small>';
+   body.querySelector('button').before(block);
+   const consent=d.querySelector('#rlisted'),district=d.querySelector('#rdistrict');
+   consent.checked=report.listed===true;district.value=report.district||'';
+   consent.onchange=()=>{d.querySelector('#listRegion').hidden=!consent.checked;district.required=consent.checked;d.querySelector('[role=alert]').textContent=''};
+   consent.onchange();
+  }
   if(d.querySelector('#rphone'))d.querySelector('#rphone').checked=showPhone;
   body.querySelector('button').onclick=()=>{
    const data={active:true};for(const k of ['area','seen','note'])data[k]=d.querySelector('#r'+k).value.trim();
+   if(d.querySelector('#rlisted')){
+    data.listed=d.querySelector('#rlisted').checked;data.district=data.listed?d.querySelector('#rdistrict').value:'';
+    if(data.listed&&!data.district){
+     d.querySelector('[role=alert]').textContent=t('請選擇最後出現的地區。','Choose the district where your dog was last seen.');
+     d.querySelector('#rdistrict').focus();return;
+    }
+   }
    if(!poster)return update(d,data);
    showPhone=!!d.querySelector('#rphone')?.checked;details=data;d.close();art(true);
   };

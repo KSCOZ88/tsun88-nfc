@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f8fbfc">
+<title>8TSUN8 · 尋找走失毛孩</title>
+<link rel="stylesheet" href="/lost-pets.css">
+<script defer src="/lost-districts.js"></script>
+<script defer src="/lost-pets.js"></script>
+</head>
+<body>
+<header>
+ <a id="home" href="/">
+  <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><ellipse cx="5" cy="13" rx="3" ry="4.5" transform="rotate(-25 5 13)"/><ellipse cx="12" cy="7" rx="3.2" ry="4.6"/><ellipse cx="21" cy="7" rx="3.2" ry="4.6"/><ellipse cx="27" cy="13" rx="3" ry="4.5" transform="rotate(25 27 13)"/><path d="M16 14C10 14 3 23 7 27c3 3 6 0 9 0s6 3 9 0c4-4-3-13-9-13"/></svg>
+  8 TSUN 8
+ </a>
+ <a id="language" href="?lang=en" lang="en">EN</a>
+</header>
+<main>
+ <section class="intro" aria-labelledby="heading">
+  <small id="demo"></small>
+  <h1 id="heading"></h1>
+  <p id="lead"></p>
+  <div class="filters" role="search">
+   <label class="district">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    <select id="district"></select>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+   </label>
+   <label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+    <input id="search" type="search" maxlength="80" enterkeyhint="search" autocomplete="off">
+   </label>
+  </div>
+ </section>
+ <div class="result-head">
+  <h2 id="count" role="status" aria-live="polite"></h2>
+  <button id="reset" type="button" hidden></button>
+ </div>
+ <div id="results"></div>
+ <div id="empty" hidden><p id="message"></p><button id="retry" type="button" hidden></button></div>
+ <footer>
+  <a id="manage" href="/owner-sample.html#rescue"></a>
+  <a id="back" href="/"></a>
+ </footer>
+ <noscript>請開啟 JavaScript · Please enable JavaScript.</noscript>
+</main>
+<template id="entry">
+ <a class="pet">
+  <img loading="lazy" alt="">
+  <div class="detail">
+   <h3></h3>
+   <div class="breed"></div>
+   <div class="where">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    <span></span>
+   </div>
+   <time></time>
+   <strong></strong>
+  </div>
+ </a>
+</template>
+</body>
+</html>
