@@ -122,7 +122,13 @@ progress.before(controls);controls.append(progress,pause);
  write('index.html',page);
 }
 if(process.env.VERCEL_ENV==='preview'){
- for(const f of ['family-preview.html','family-preview.js'])write(f,read('scripts/'+f));
+ const template=read('scripts/family-preview.html');
+ const desk='desk-e3cad9dd32d9b5addba3e89153072597.html';
+ const invite='invite-53c640fa2a14a6cf9be11257.html';
+ for(const [name,view] of [[desk,'merchant'],[invite,'welcome'],['family.html','family']]){
+  write(name,template.replace('<body>','<body data-view="'+view+'"'+(view==='merchant'?' data-link="/'+invite+'"':'')+'>'));
+ }
+ write('family-preview.js',read('scripts/family-preview.js'));
  const html=read('dist/index.html'),pos=html.lastIndexOf('</body>');
  write('index.html',html.slice(0,pos)+'<script src="/family-preview.js"></script>'+html.slice(pos));
  const sample=read('dist/owner-sample.js');
