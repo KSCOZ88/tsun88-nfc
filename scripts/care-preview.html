@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>8TSUN8 Care</title>
+<style>/*OWNER*/
+.demo{background:#fff1d9;color:#774516;text-align:center;border-radius:12px;font-size:13px;padding:8px 9px}
+.hero img{width:24%;max-width:90px}.hero{padding:16px 21px}.hero p{font-size:13px}
+.pick{width:100%;border-radius:0;background:transparent;display:grid;grid-template-columns:1fr auto 10px;gap:10px;text-align:left;padding:15px 0;align-items:center;border-top:1px solid var(--line);color:#193f48}
+.pick small{display:block;font-weight:400;margin-top:3px;line-height:1.35}.pick strong{white-space:nowrap;color:#106559;font-size:15px}.pick i{font:24px system-ui;color:#648583}
+.pick:first-of-type{border-top:0}.choices{padding:15px 16px 5px}.choices h2{margin:0 0 3px}
+.notice{background:#eef6f5;color:#355c61;font-size:14px;padding:12px;border-radius:12px;margin:10px 0}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.item b{text-align:right;overflow-wrap:anywhere}.check{display:flex;gap:9px;align-items:flex-start;font-weight:500}.check input{appearance:auto;width:20px;height:20px;min-height:20px;flex:none;margin:1px 0;accent-color:#106559}
+.back{padding:0 2px;background:transparent;font-size:14px}.error{color:#a33025;font-size:14px}.ok{font-size:32px;color:#106559}
+footer{text-align:center;padding:2px 6px}.plain{color:#106559}
+</style></head><body><main><header><strong>8TSUN8</strong><button id="lang"></button></header><div class="demo"></div><div id="view"></div></main>
+<script>
+const $=s=>document.querySelector(s),t=(z,e)=>en?e:z;
+let en=new URLSearchParams(location.search).get('lang')==='en',step=0,kind='',number='',pause=false,profile='1234 5678',paused=false;
+const fee={profile:0,phone:168,lost:228,again:388};
+const title=()=>({profile:t('更新 NFC 電話','Update NFC number'),phone:t('更改電話並重製','Reprint with a new number'),lost:t('遺失補購','Replace a lost tag'),again:t('按原設計再訂一枚','Order the same design')});
+const price=k=>fee[k]?'HK$'+fee[k]:t('免費','Free');
+const line=(a,b)=>'<div class="item"><span>'+a+'</span><b>'+b+'</b></div>';
+const btn=(id,label,cls='primary full')=>'<button class="'+cls+'" data-action="'+id+'">'+label+'</button>';
+const note=s=>'<p class="notice">'+s+'</p>';
+function row(k,desc){return '<button class="pick" data-action="'+k+'"><span>'+title()[k]+'<small>'+desc+'</small></span><strong>'+price(k)+'</strong><i aria-hidden="true">›</i></button>'}
+function show(){
+ document.documentElement.lang=en?'en':'zh-Hant';$('#lang').textContent=t('English','中文');
+ $('.demo').textContent=t('示例訂單 · 價格待定 · 不會扣款或更改真實檔案','Demo order · Draft prices · No charges or live changes');
+ const home=step===0,edit=kind==='phone'||kind==='profile',lost=kind==='lost',free=kind==='profile';
+ let h='<div class="hero"><div><div class="over">'+t('我的訂單','MY ORDERS')+' · DEMO-01</div><h1>Lucky</h1><p>'+t('唐狗 · 綠藍 · 6 個背面配飾','Mixed breed · Green & blue · 6 charms')+'</p></div><img src="/assets/lucky-custom-pet-tag-front.webp" alt="Lucky"></div>';
+ if(home){
+ h+='<section class="choices"><h2>8TSUN8 Care</h2>'+row('profile',t('只更新網上檔案，實體牌不變','Change the online profile only'))+row('phone',t('保留原設計，印上新電話','Keep the design and print a new number'))+row('lost',t('補發新牌，可選擇停用舊牌連結','Replace the tag and optionally disable its old link'))+row('again',t('沿用原來的名字、頭像、配色及配飾','Keep the name, portrait, colours and charms'))+'</section>';
+ h+='<details><summary>'+t('收到錯貨或印製有誤？','Wrong item or printing error?')+'</summary>'+note(t('如成品與確認的設計不符，請保留相片及訂單號碼，聯絡客服免費更正，毋須付費補購。','If your tag differs from the confirmed design, keep a photo and your order number. Contact support for a free correction.'))+'</details>';
+ }else if(step===3){
+ h+='<section><div class="ok">✓</div><h2>'+t('模擬完成','Preview complete')+'</h2>'+note(free?t('示例 NFC 電話已更新，實體牌不變。','Demo NFC number updated. The printed tag is unchanged.'):t('已模擬確認重製，沒有建立訂單或收款。','Reorder simulated. No order or charge was created.'))+(lost?line(t('舊牌連結（示例）','Old link (demo)'),paused?t('已停用','Disabled'):t('仍然有效','Active')):'')+btn('home',t('返回我的訂單','Back to my order'))+'</section>';
+ }else{
+ h+=btn('back',step===2?t('‹ 返回修改','‹ Edit'):t('‹ 我的訂單','‹ My order'),'back')+'<section><h2>'+(step===1?title()[kind]:t('核對資料','Review details'))+'</h2>';
+ if(step===1){
+ if(edit){
+ h+=line(t('牌上電話','Printed number'),'+852 1234 5678')+line(t('NFC 電話','NFC number'),'+852 '+profile);
+ if(!free)h+=btn('profile',t('只需更改 NFC？免費更新','Only need an NFC change? Update free'),'plain');
+ h+=note(free?t('掃描狗牌會看到新號碼，已印的電話不會改變。','Scans will show the new number. The printed number stays the same.'):t('新電話會印在新牌上，NFC 電話可另行免費更新。','The new number will be printed on the tag. Update the NFC number separately for free.'));
+ h+='<label>'+t('新電話（香港示例）','New number (Hong Kong demo)')+'<input type="tel" inputmode="numeric" id="number" autocomplete="off" maxlength="9" placeholder="8765 4321"></label>'+btn('sample',t('使用示例號碼','Use sample number'),'plain')+'<div class="error" role="alert"></div>';
+ }else{
+ h+=line(t('牌上姓名','Printed name'),'SIMON')+line(t('牌上電話','Printed number'),'+852 1234 5678');
+ if(lost)h+=note(t('新牌使用新連結，沿用 Lucky 的檔案。若狗狗也走失了，請先保留舊牌連結，方便拾獲者聯絡你。','The new tag links to Lucky’s profile with a new URL. If Lucky is also missing, keep the old link active so finders can reach you.'))+'<label class="check"><input id="pause" type="checkbox">'+t('確認補購後停用舊牌連結。舊牌將無法開啟檔案，牌上印字仍可見。','Disable the old link after confirmation. The old tag will no longer open the profile. Printed details remain visible.')+'</label>';
+ else h+=note(t('按原設計製作，原有狗牌仍可使用。','Same design. Your current tag stays active.'));
+ }
+ }else{
+ h+=line(t('服務','Service'),title()[kind])+line(t('名牌','Tag'),'Lucky')+line(free?t('新 NFC 電話','New NFC number'):t('新牌電話','Printed number'),'+852 '+(edit?number:'1234 5678'));
+ if(lost)h+=line(t('舊牌連結','Old link'),pause?t('確認後停用','Disable on confirmation'):t('保留','Keep active'));
+ if(!free)h+=line(t('香港配送（示例）','Hong Kong shipping (demo)'),t('免費','Free'));
+ }
+ h+=line(t('預覽金額','Preview total'),price(kind))+btn(step===1?'next':'finish',step===1?t('下一步','Continue'):t('模擬確認','Simulate confirmation'))+'</section>';
+ }
+ $('#view').innerHTML=h+'<footer>'+t('僅供試用，請使用示例資料。','Preview only. Use sample details.')+'</footer>';
+ if($('#number'))$('#number').value=number;
+ if($('#pause')){$('#pause').checked=pause;$('#pause').disabled=paused}
+}
+$('#lang').onclick=()=>{en=!en;show()};
+$('#view').oninput=e=>{if(e.target.id==='number')number=e.target.value;if(e.target.id==='pause')pause=e.target.checked};
+$('#view').onclick=e=>{
+ const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
+ if(Object.hasOwn(fee,a)){step=1;kind=a;number='';pause=paused}
+ if(a==='home')step=0;
+ if(a==='back')step--;
+ if(a==='sample'){number=kind==='profile'&&profile==='8765 4321'?'5432 8765':'8765 4321';$('#number').value=number;$('.error').textContent='';return}
+ if(a==='next'){
+ if(['profile','phone'].includes(kind)){
+ const n=number.replace(/\s/g,'');
+ if(!/^\d{8}$/.test(n)||n===(kind==='phone'?'12345678':profile.replace(/\s/g,''))){$('.error').textContent=t('請輸入不同的 8 位數字。','Enter a different 8-digit number.');return}
+ number=n.slice(0,4)+' '+n.slice(4);
+ }
+ step=2;
+ }
+ if(a==='finish'){if(kind==='profile')profile=number;if(kind==='lost')paused=pause;step=3}
+ show();window.scrollTo(0,0);
+};
+show();
+</script></body></html>

@@ -314,3 +314,9 @@ if(fs.existsSync('dist/privacy.html') && read('dist/index.html').includes('/asse
  if(pos<0||!page.includes('lucky-faq-size'))throw Error('Size FAQ missing');
  write('index.html',page.slice(0,pos).replace('</head>',css+'</head>')+'<script>('+initFit+')('+direct+');</script>'+page.slice(pos));
 }
+
+if(process.env.VERCEL_ENV==='preview'){
+ const theme=read('dist/owner.html').match(/<style>([\s\S]*?)<\/style>/);
+ if(!theme)throw Error('Missing owner theme');
+ write('care-preview.html',read('scripts/care-preview.html').replace('/*OWNER*/',()=>theme[1]));
+}
