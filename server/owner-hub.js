@@ -124,7 +124,7 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   if(slug)ensure(links.some(x=>x.slug===slug),403,'denied');
   if(['sightingCount','sightingList'].includes(action)){
    ensure(slug&&b.slug===slug&&!admin&&typeof b.trail==='string'&&/^[0-9a-f]{48}$/.test(b.trail),403,'denied');
-   const [summary]=await sql`select m.active,(select count(*)::int from tsun_hub.lost_tips t where t.trail_id=m.trail_id) as total
+   const [summary]=await sql`select m.active,(select status from tsun_hub.ig_requests where id=m.trail_id) as ig_status,(select count(*)::int from tsun_hub.lost_tips t where t.trail_id=m.trail_id) as total
     from tsun_hub.missing_pet m where m.slug=${slug} and m.trail_id=${b.trail} and m.active`;
    if(!summary)return res.json({active:false,total:0,tips:[]});
    if(action==='sightingCount')return res.json(summary);
@@ -145,16 +145,17 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
    ensure(!thumb||/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(thumb));
    if(d.id!=null)ensure(typeof d.id==='string'&&/^[0-9a-f]{48}$/.test(d.id));
    const newId=require('node:crypto').randomBytes(24).toString('hex');
-   const [report]=d.id?await sql`update tsun_hub.missing_pet set active=${d.active},area=${area},seen=${seen},note=${note},
+   const save=require("./instagram-review").save(sql,{area,note,seen,instagram:d.active&&d.instagram===true,igPhoto:d.igPhoto});
+   const [report]=d.id?await save`update tsun_hub.missing_pet set active=${d.active},area=${area},seen=${seen},note=${note},
     listed=${listed},district=${district},thumbnail=${thumb} where slug=${slug} and active and trail_id=${d.id}
-    returning active,area,seen,note,listed,district,trail_id as id`:
-    d.active?await sql`insert into tsun_hub.missing_pet as m(slug,active,area,seen,note,listed,district,thumbnail,trail_id)
+    returning slug,active,area,seen,note,listed,district,trail_id as id`:
+    d.active?await save`insert into tsun_hub.missing_pet as m(slug,active,area,seen,note,listed,district,thumbnail,trail_id)
     values(${slug},true,${area},${seen},${note},${listed},${district},${thumb},${newId})
     on conflict(slug) do update set active=true,area=excluded.area,seen=excluded.seen,note=excluded.note,
     listed=excluded.listed,district=excluded.district,thumbnail=excluded.thumbnail,trail_id=excluded.trail_id,opened_at=now()
-    where not m.active returning active,area,seen,note,listed,district,trail_id as id`:[];
+    where not m.active returning slug,active,area,seen,note,listed,district,trail_id as id`:[];
    ensure(report,409,'stale');
-   return res.json(report);
+   delete report.slug;report.instagram=report.ig_status!=="withdrawn";return res.json(report);
   }
   if(['notify','save'].includes(action)){
    ensure(slug&&validMail(mail(b.email)));
@@ -174,7 +175,8 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
   const [pet]=slug?await sql`select public.get_pet_profile(${slug}) as data,tsun_hub.recipient(${id},${slug}) as address`:[];
   if(order)await require('./dispatch').annotate(sql,id,order,admin);
   if(order&&!admin&&order.stage<4){order.carrier='';order.number=''}
-  const [missing]=slug?await sql`select active,area,seen,note,listed,district,trail_id as id from tsun_hub.missing_pet where slug=${slug} and active`:[];
+  const [missing]=slug?await sql`select active,area,seen,note,listed,district,trail_id as id,(select status from tsun_hub.ig_requests where id=m.trail_id) as ig_status from tsun_hub.missing_pet m where slug=${slug} and active`:[];
+  if(missing)missing.instagram=!!missing.ig_status&&missing.ig_status!=="withdrawn";
   return res.json({missing,links,slug,offline,order:order||{stage:0,carrier:'',number:''},pet:pet?.data,email:pet?.address||email});
  }catch(e){if(!e.reason)console.error('Owner hub',String(e.code||'error').slice(0,30));
  return res.status(e.reason?e.status:503).json({error:e.reason||'unavailable'})}

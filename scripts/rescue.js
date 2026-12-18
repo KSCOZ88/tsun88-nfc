@@ -29,8 +29,9 @@ function mountRescue(demo){
    for(const [title,copy] of [
     [t('開啟走失模式','Turn on Lost mode'),t('點「開啟」，可填寫城市及最後出現地點、時間及留言。掃描名牌或開啟尋狗連結的人可查看這些資料，請勿填寫住址。','Tap Turn on. You can add the last known location, time and a note. Anyone who scans the tag or opens the alert link can see these details. Leave out your home address.')],
     [t('在官網發佈尋狗啟事（選填）','Post on the 8TSUN8 website (optional)'),t('如想公開求助，請勾選「同時在 8TSUN8 官網發佈尋狗啟事」並選擇地區。訪客可查看走失資訊及你的電話號碼。預設不勾選，不會在官網列表刊登。最後點「確認開啟走失模式」。','To make the alert public, tick “Also post on the 8TSUN8 website” and choose a country or region. Visitors can see the alert and your phone number. The box is off by default. Leave it unticked to stay off the public list. Then tap Turn on lost mode.')],
+    [t('申請 Instagram 協助（選填）','Instagram assistance (optional)'),t('勾選「申請 8TSUN8 官方 Instagram 協助發布」並儲存。無需在官網刊登。審核通過後由團隊手動發布。','Tick the Instagram request and save. A website listing is not required. Our team reviews requests and posts manually.')],
     [t('生成尋狗海報','Create a poster'),t('點「尋狗海報」即可生成。需要修改時，點「補充時間、地點及電話」。這些修改只影響海報。','Tap Lost dog poster. Use Edit time, place & phone to change just the poster.')],
-    [t('分享或儲存','Share or save'),t('點「分享海報」，或用「儲存圖片」下載，再發佈到 WhatsApp、Instagram 或 Facebook。','Tap Share poster, or choose Save image and post it on WhatsApp, Instagram or Facebook.')],
+    [t('自行分享','Share it yourself'),t('點「分享海報」選擇手機上的應用程式，或儲存後上傳到 WhatsApp、Facebook、Instagram、Threads、小紅書或微信朋友圈。','Tap Share poster to choose an app, or save the image for WhatsApp, Facebook, Instagram, Threads, Xiaohongshu or WeChat Moments.')],
     [t('找回毛孩後','Once your pet is home'),t('點「已找回」再確認，並自行撤回已分享的海報。','Tap Found safe and confirm. Remove any posters you shared separately.')]
    ]){
     const item=document.createElement('li'),heading=document.createElement('b');heading.textContent=title;item.append(heading,document.createTextNode(copy));list.append(item);
@@ -61,12 +62,15 @@ function mountRescue(demo){
   if(!poster&&window.Trail&&window.LostDistricts){
    const block=document.createElement('div');block.className='listingChoice';
    block.innerHTML='<label class="rescueCheck"><input type="checkbox" id="rlisted" aria-describedby="listingHint" autocomplete="off"><span>'+t('同時在 8TSUN8 官網發佈尋狗啟事','Also post on the 8TSUN8 website')+'</span></label>'+
-    '<small id="listingHint">'+t('讓更多人協助尋找你的毛孩。勾選後，「尋找走失毛孩」的訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言，也可在詳情頁查看你的電話號碼並致電給你。請勿填寫住址。','Help more people find your dog. If you opt in, visitors to Lost Pets can see the photo, name, breed, region, place, time and note. They can also see your phone number on the detail page and call you. Omit your home address.')+'</small>'+
+    '<small id="listingHint">'+t('訪客可查看走失資料及主人電話。取消勾選並儲存即可下架。','Visitors can view the alert and your phone number. Untick and save to unlist.')+'</small>'+
     '<div id="listRegion"></div><input type="hidden" id="rdistrict">'+
-    '<small>'+t('取消勾選並儲存即可下架，已分享的連結仍然有效。','Untick and save to unlist. Shared links will still work.')+'</small>';
+    '<label class="rescueCheck"><input type="checkbox" id="rig" autocomplete="off" aria-describedby="igHint"><span>'+t('申請 8TSUN8 官方 Instagram 協助發布','Request a post on 8TSUN8’s Instagram')+'</span></label>'+
+    '<small id="igHint">'+t('團隊會先審核。發布後，任何人都可看到海報並透過連結查看你的電話。取消勾選並儲存可撤回，已發帖文需人手移除。','Our team reviews requests first. A public post shares the poster and a link to your phone number. Untick and save to withdraw. Published posts are removed manually.')+'</small>'+
+    '<small>'+t('兩項均為自選。你隨時可以自行分享海報。','Both options are voluntary. You can always share the poster yourself.')+'</small>';
    body.querySelector('button').before(block);
    const consent=d.querySelector('#rlisted'),district=d.querySelector('#rdistrict');
    consent.checked=report.active===true&&report.listed===true;district.value=report.district||'';
+   d.querySelector('#rig').checked=report.active===true&&report.instagram===true;
    const country=window.LostRegionPicker(d.querySelector('#listRegion'),window.LostDistricts,t,district.value,id=>{district.value=id;d.querySelector('[role=alert]').textContent=''});
    consent.onchange=()=>{d.querySelector('#listRegion').hidden=!consent.checked;country.required=consent.checked;d.querySelector('[role=alert]').textContent=''};
    consent.onchange();
@@ -76,7 +80,8 @@ function mountRescue(demo){
    const data={active:true};for(const k of ['area','seen','note'])data[k]=d.querySelector('#r'+k).value.trim();
    if(d.querySelector('#rlisted')){
     data.listed=d.querySelector('#rlisted').checked;data.district=data.listed?d.querySelector('#rdistrict').value:'';
-    if(data.listed&&!data.area){
+    data.instagram=d.querySelector('#rig').checked;
+    if((data.listed||data.instagram)&&!data.area){
      d.querySelector('[role=alert]').textContent=t('請填寫城市及地標。','Enter the city and landmark.');
      d.querySelector('#rarea').focus();return;
     }
@@ -92,7 +97,7 @@ function mountRescue(demo){
  function editor(){fields(modal(t('走失模式','Lost mode')),false)}
  function found(){
   const d=modal(t('已經找到牠了嗎？','Back home safely?'));
-  d.querySelector('.rbody').innerHTML='<p>'+t('關閉後會清除求助資訊，原有檔案和二維碼繼續有效。已分享的海報需自行撤回。','Turning off clears the alert. The profile and QR still work. Remove any shared posters separately.')+'</p><button class="go wide">'+t('確認已找回','Turn off lost mode')+'</button>';
+  d.querySelector('.rbody').innerHTML='<p>'+t('關閉後會清除求助資訊，原有檔案和二維碼繼續有效。官網啟事會下架，官方 Instagram 帖文由團隊手動移除。自行分享的海報請自行撤回。','Turning off clears the alert. The profile and QR still work. Remove any shared posters separately.')+'</p><button class="go wide">'+t('確認已找回','Turn off lost mode')+'</button>';
   d.querySelector('.go').onclick=()=>update(d,{active:false});
  }
  async function update(d,data){
@@ -177,6 +182,7 @@ function mountRescue(demo){
    body.innerHTML='<img alt="'+title+'">'+(poster?'<button class="wide">'+t('補充時間、地點及電話','Edit time, place & phone')+'</button>':'')+
     '<small>'+(publicId?t('掃碼可查看尋狗資訊、提供線索或致電主人。','Scan to see the alert, report a sighting or call the owner.'):t('掃碼可查看公開檔案及聯絡電話。','Scan to see the public profile and contact numbers.'))+
     (demo?t(' 示範連結需要預覽權限。',' Demo links require preview access.'):publicId?'':t(' 開啟檔案可能觸發掃描通知。',' Opening may trigger a scan alert.'))+'</small>'+
+    (poster?'<small>'+t('自行分享到 WhatsApp、Facebook、Instagram 等。找不到應用程式？儲存圖片後再上傳。','Share to WhatsApp, Facebook, Instagram or other apps. If an app is missing, save the image and upload it there.')+'</small>':'')+
     '<div class="rgrid"><button>'+t('儲存圖片','Save image')+'</button><button class="go">'+(poster?t('分享海報','Share poster'):t('分享檔案','Share profile'))+'</button></div><a rel="noreferrer" target="_blank">'+(publicId?t('預覽尋狗頁面','Preview lost dog page'):t('查看公開檔案','View public profile'))+' ↗</a>';
    body.querySelector('img').src=objectUrl;
    body.querySelector('a').href=url;

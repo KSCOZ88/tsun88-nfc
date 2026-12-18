@@ -7,7 +7,7 @@
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  const letters=/*__LETTERS__*/{};
- let active=false,listed=false,version=0,ready,stage='intro',imageKey='',imageJob;
+ let instagram=false,active=false,listed=false,version=0,ready,stage='intro',imageKey='',imageJob;
  const view=tsunHomeEntry.searchParams.get('show');
  function sampleReport(){
   return {area:t('九龍公園','Kowloon Park'),seen:'15:30',
@@ -37,7 +37,7 @@
   };
   const summary=report.area+' · '+report.seen;
   const title=msg=>{panel.setAttribute('aria-label',msg);add('h3',msg)};
-  const restart=()=>{active=listed=false;go('intro')};
+  const restart=()=>{instagram=active=listed=false;go('intro')};
   const row=(n,name,copy)=>{
    const el=add('div','','storyRow');
    add('span',n,'num',el);
@@ -91,14 +91,19 @@
    const label=add('label','','agree'),box=add('input','','',label);
    box.type='checkbox';box.checked=listed;box.onchange=()=>{listed=box.checked};
    add('span',t('同時在官網刊登尋狗啟事','Also list Lucky on the website'),'',label);
-   hint(t('勾選後，訪客可查看啟事及電話。不勾選也能分享海報。','Listing makes the alert and phone number public. You can share a poster either way.'));
+   const igLabel=add('label','','agree'),ig=add('input','','',igLabel);
+   ig.type='checkbox';ig.checked=instagram;ig.onchange=()=>{instagram=ig.checked};
+   add('span',t('申請官方 Instagram 協助發布','Request an official Instagram post'),'',igLabel);
+   hint(t('兩項均為自選。公開後訪客可查看電話。Instagram 需先審核。','Both are optional. Public notices reveal your phone number. Instagram requests require review.'));
    action(t('確認開啟走失模式 →','Turn on Lost Mode →'),()=>{active=true;go('poster')});
    previous('intro');
   }else if(stage==='poster'){
-   title(listed?t('官網已刊登，分享海報吧','Listed online. Share the poster'):t('未在官網刊登，仍可分享海報','Unlisted. You can still share a poster'));
+   title(t('你可以自行分享海報','Share the poster yourself'));
+   if(listed)add('div',t('✓ 官網已刊登','✓ Listed on the website'),'phase');
+   if(instagram)add('div',t('Instagram · 已申請，待審核','Instagram · Pending review'),'phase');
    showPoster(panel);
-   info(t('點「尋狗海報」生成這張圖，再分享到 WhatsApp 群組。海報上的二維碼會打開 Lucky 的尋狗啟事。','Tap Lost dog poster, then share it with a local WhatsApp group. The QR code opens Lucky’s notice.'));
-   action(t('模擬分享至 WhatsApp 群組 →','Simulate sharing to WhatsApp →'),()=>go('story'));
+   info(t('點「分享海報」傳到 WhatsApp、Facebook 或 Instagram，也可儲存圖片再發布。','Share to WhatsApp, Facebook or Instagram, or save the poster and post it yourself.'));
+   action(t('模擬分享給街坊 →','Simulate sharing locally →'),()=>go('story'));
    previous('edit');
   }else if(stage==='story'){
    title(t('一位路人認出了 Lucky','A neighbour recognises Lucky'));
@@ -131,6 +136,7 @@
    title(t('Lucky 平安回家了！','Lucky is home safe!'));
    const img=add('img','','safeDog');img.src=faceURL;img.alt='Lucky';
    info(listed?t('確認找回後，官網啟事已下架。海報連結會顯示 Lucky 已回家。','The listing is removed. The poster link now says Lucky is home.'):t('走失模式已關閉。海報連結會顯示 Lucky 已回家，停止接收線索。','Lost Mode is off. The poster link now says Lucky is home and stops accepting reports.'));
+   if(instagram)hint(t('申請已結束。如已發布，團隊會手動撤下官方 Instagram 帖文。','Request closed. Our team manually removes any official Instagram post.'));
    action(t('再看一次','Replay'),restart);
   }else if(stage==='finder'){
    title(t('掃描名牌後的畫面','After a tag scan'));

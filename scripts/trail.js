@@ -11,12 +11,12 @@ window.Trail=(()=>{
   let own=read();
   if(!data.active){if(own)await api('close',own);localStorage.removeItem(slot);return}
   const details=await prepare(data,pet,true);
-  if(active&&own)await api('edit',{...own,data:details});
-  else{own=await api('start',{data:details});localStorage.setItem(slot,JSON.stringify(own))}
+  if(active&&own)data.ig_status=(await api('edit',{...own,data:details})).ig_status;
+  else{own=await api('start',{data:details});data.ig_status=own.ig_status;localStorage.setItem(slot,JSON.stringify(own))}
  };
  async function prepare(data,pet,demo=false){
   const details=demo?{...data,name:pet.pet_name||'Lucky',breed:pet.breed||''}:{...data};
-  if(data.listed&&/^data:image\/(png|webp|jpeg);base64,/i.test(pet.photo_data||'')){
+  if((data.listed||data.instagram)&&(demo&&pet.photo_data==='/owner-face.webp'||/^data:image\/(png|webp|jpeg);base64,/i.test(pet.photo_data||''))){
    const image=new Image();image.src=pet.photo_data;await image.decode();
    // Re-encode only the pet portrait. Never forward the profile or original file metadata.
    function jpeg(sizes,max){
@@ -33,7 +33,8 @@ window.Trail=(()=>{
     throw Error('photo');
    }
    details.thumb=jpeg([200,148,110,70],11500);
-   if(demo)details.image=jpeg([600,424,278],175000);
+   if(data.instagram)details.igPhoto=jpeg([720,600,424,278],175000);
+   if(demo&&data.listed)details.image=details.igPhoto||jpeg([600,424,278],175000);
   }
   return details;
  };
@@ -106,6 +107,12 @@ window.Trail=(()=>{
   directory.className='directoryStatus';directory.href='/lost-pets.html?lang='+locale()+(report.listed?'&district='+encodeURIComponent(report.district):'');
   directory.textContent=report.listed?t('已在「尋找走失毛孩」展示 →','Listed in Lost Pets →'):t('未在「尋找走失毛孩」展示','Not listed in Lost Pets');
   el.append(directory);
+  const ig=document.createElement('small');el.append(ig);
+  function displayIg(value){
+   const labels={pending:t('待審核','Pending review'),approved:t('已通過，待人手發布','Approved · awaiting post'),posted:t('已發布','Posted'),declined:t('未獲通過','Declined')};
+   ig.textContent=labels[value]?'Instagram · '+labels[value]:'';
+  }
+  displayIg(report.ig_status);
   box.append(el);
   const [inbox,share]=el.querySelectorAll('button'),status=el.querySelector('small');
   const label=n=>inbox.textContent=t('線索與地圖','Tips & map')+(n?' · '+n:'');
@@ -114,7 +121,7 @@ window.Trail=(()=>{
    if(!el.isConnected){clearInterval(interval);window.removeEventListener('focus',refresh);return}
    if(document.hidden)return;
    try{
-    const {total,active}=await counts();label(total);
+    const {total,active,ig_status}=await counts();label(total);displayIg(ig_status);
     const count=total-Number(localStorage.getItem('seen.'+own.id)||0);
     status.textContent=!active?t('已平安回家，請重新整理。','Home safe. Refresh this page.'):count>0?t('有 '+count+' 條新線索，點上方查看。',count+' new sighting(s). Open Tips & map.'):'';
    }catch{status.textContent=t('暫時未能更新，請稍後重試。','Unable to refresh. Try again shortly.')}

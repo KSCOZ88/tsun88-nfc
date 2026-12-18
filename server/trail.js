@@ -22,6 +22,9 @@ module.exports=async(req,res)=>{
   const {action,id,secret,data}=req.body||{};
   const db=postgres(process.env.DATABASE_URL||process.env.POSTGRES_URL);
   await (init ||= setup(db).catch(e=>{init=null;throw e}));
+  const ig=require('./instagram-review');
+  if(['igList','igReview','igAsset'].includes(action))return await ig.review(db,req,res);
+  await ig.prepare(db);
   if(action==='directory'){
    // Only the public summary for explicitly listed, active reports in this preview.
    const pets=await db`select id,info->>'name' as name,info->>'breed' as breed,
@@ -57,13 +60,13 @@ module.exports=async(req,res)=>{
    if(action==='start'){
     const token=key(),code=key();
     await db`delete from tsun_trail_preview.cases where created < now()-interval '48 hours'`;
-    const [ok]=await db`insert into tsun_trail_preview.cases(id,owner_hash,info)
+    const [ok]=await ig.save(db,{...info,instagram:data.instagram,igPhoto:data.igPhoto})`insert into tsun_trail_preview.cases(id,owner_hash,info)
       select ${code},${hash(token)},${JSON.stringify(info)}::jsonb where (select count(*) from tsun_trail_preview.cases)<300 returning id`;
-    check(ok,429);return res.json({id:code,secret:token});
+    check(ok,429);return res.json({id:code,secret:token,ig_status:ok.ig_status});
    }
    if(action==='edit'){
-    const [ok]=await db`update tsun_trail_preview.cases set info=info||${JSON.stringify(info)}::jsonb where id=${id} and owner_hash=${auth} and active and created>now()-interval '48 hours' returning id`;
-    check(ok,409);return res.json({ok:true});
+    const [ok]=await ig.save(db,{...info,instagram:data.instagram,igPhoto:data.igPhoto})`update tsun_trail_preview.cases set info=info||${JSON.stringify(info)}::jsonb where id=${id} and owner_hash=${auth} and active and created>now()-interval '48 hours' returning id`;
+    check(ok,409);return res.json({ok:true,ig_status:ok.ig_status});
    }
    if(data.point!=null){
     const {lat,lng,accuracy}=data.point;
@@ -83,7 +86,7 @@ module.exports=async(req,res)=>{
    check(ok,409);return res.json({ok:true});
   }
   if(action==='close'){
-   const [ok]=await db`update tsun_trail_preview.cases set active=false,info=jsonb_build_object('name',info->>'name'),tips='[]'::jsonb where id=${id} and owner_hash=${auth} returning id`;
+   const [ok]=await ig.save(db,{})`update tsun_trail_preview.cases set active=false,info=jsonb_build_object('name',info->>'name'),tips='[]'::jsonb where id=${id} and owner_hash=${auth} returning id`;
    check(ok,403);return res.json({ok:true});
   }
   check(['public','count','list'].includes(action));
@@ -96,6 +99,6 @@ module.exports=async(req,res)=>{
    if(req.body.fromDirectory===true&&row.active)check(row.info.listed===true,404);
    return res.json({active:row.active,info:row.info});
   }
-  check(row.mine,403);return res.json({active:row.active,tips:row.tips,total:row.total});
+  check(row.mine,403);const [igRow]=await db`select status from tsun_trail_preview.ig_requests where id=${id} and scope=${scope}`;return res.json({ig_status:igRow?.status||"withdrawn",active:row.active,tips:row.tips,total:row.total});
  }catch(e){if(!e.status)console.error('Trail preview',e.code||'error');return res.status(e.status||503).json({error:true})}
 };

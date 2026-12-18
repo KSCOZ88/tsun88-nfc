@@ -32,3 +32,15 @@ if preview:
 for f in (['owner-sample.html'] if preview else ['owner.html']):
     patch(f,'</head>','<link rel="stylesheet" href="/trail.css"></head>')
     patch(f,'<script src="/rescue.js">','<script src="/lost-districts.js"></script><script src="/trail.js"></script><script src="/rescue.js">')
+
+# Review assets use the same phone-free artwork as the owner's poster.
+copyfile('scripts/ig-review.html',out/'ig-review.html')
+if preview:
+    patch('ig-review.html','<html ','<html data-preview ')
+art=Path('scripts/rescue.js').read_text().split("qr=qrcode(0,'M')",1)[1].split('const blob=await',1)[0]
+(out/'ig-review.js').write_text(Path('scripts/ig-review.js').read_text().replace('__CANVAS__',"qr=qrcode(0,'M')"+art))
+patch('merchant-portal.html','<nav class="merchant-portal-menu">','<nav class="merchant-portal-menu"><a id="merchantIg" href="/ig-review.html">Instagram 尋狗啟事審核</a>')
+patch('assets/tsun-merchant-portal.js','document.documentElement.lang = locale;',"""document.documentElement.lang = locale;
+    const igLink=document.getElementById('merchantIg');
+    igLink.textContent=local('Instagram 尋狗啟事審核','Instagram requests');
+    igLink.href='/ig-review.html?lang='+locale;""")

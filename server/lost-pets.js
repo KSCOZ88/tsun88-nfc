@@ -40,6 +40,7 @@ async function handler(req,res){
   ensure(req.method==='POST'&&req.headers.origin==='https://'+req.headers.host&&/^application\/json\b/i.test(req.headers['content-type']||''),403);
   const cfg=configuration();ensure(cfg.preview===false,404);
   const sql=postgres(cfg.connection),{action,id,data,page=0,fromDirectory}=req.body||{};
+  if(['igList','igReview','igAsset'].includes(action))return await require('./instagram-review').review(sql,req,res);
   if(action==='directory'){
    ensure(Number.isInteger(page)&&page>=0&&page<50);
    const rows=await sql`with active_list as materialized (
