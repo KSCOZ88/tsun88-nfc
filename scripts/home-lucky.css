@@ -7,7 +7,7 @@
 #luckyTry small{font:700 11px system-ui;letter-spacing:1.6px;color:#356660}
 #luckyTry h2{margin:8px 0 16px;font-size:clamp(20px,4vw,26px)}
 #lt-demo #luckyTry{margin:24px auto 30px;width:100%;max-width:620px}
-#lt-demo #luckyTry h2,#lt-demo h2.ltNotify{font-size:clamp(20px,4vw,27px);line-height:1.35;text-wrap:balance}
+#lt-demo #luckyTry h2{font-size:clamp(20px,4vw,27px);line-height:1.35;text-wrap:balance}
 #lt-demo .lessonControls{display:flex;justify-content:center;align-items:center;gap:6px;max-width:378px;margin:0 auto 5px;position:relative}
 #lt-demo .lessonControls .lt-dots{display:flex;align-items:center;margin:0;flex:1;gap:0;max-width:306px}
 #lt-demo .lessonControls .lt-dots button{display:grid;place-items:center;flex:1;min-width:0;height:46px;padding:0 3px}
@@ -124,3 +124,11 @@ html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑
 #luckyView .storyMap{background:linear-gradient(25deg,transparent 55%,white 55% 61%,transparent 61%),linear-gradient(108deg,#c2e6c9 35%,white 35% 41%,#e7e9e3 41% 73%,#b5deef 73%)}
 #luckyView .storyPin{width:25px;height:25px;background:#bc453e;border:3px solid white;box-shadow:0 2px 6px #14343b30;transform:rotate(-45deg);border-radius:50% 50% 50% 0}
 #luckyView .storyScene span{background:#ffffffdb;border-radius:5px;padding:1px 4px}
+#lt-demo .sampleLinks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 0}
+#lt-demo .sampleLinks button,#lt-demo button.editSample{min-height:44px;font:650 13px/1.35 system-ui;color:#175d56;padding:8px 13px;border-radius:22px;background:#ffffffde}
+#lt-demo button.editSample{background:none;text-decoration:underline;text-underline-offset:3px}
+#lt-demo .luckyEnd{margin:32px auto 0;max-width:620px}
+#lt-demo .luckyEnd img{width:100%;height:auto;display:block;border-radius:24px}
+#lt-demo .luckyEnd h2{margin:22px auto 12px;text-wrap:balance}
+#lt-demo .luckyEnd p{font:15px/1.7 system-ui;white-space:pre-line;max-width:390px;margin:auto;text-wrap:balance}
+#lt-demo .luckyEnd button{margin:20px auto 0;background:#19695d;color:white;border-radius:28px;padding:15px 26px;font:700 16px/1.4 system-ui}

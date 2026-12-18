@@ -3,7 +3,12 @@
  card.id='luckyTry';win.id='luckyView';card.translate=false;
  const eyebrow=document.createElement('small'),heading=document.createElement('h2');
  heading.id='luckyTitle';card.setAttribute('aria-labelledby',heading.id);
- card.append(eyebrow,heading,win);demo.querySelector('.lt-show').after(card);
+ card.append(eyebrow,heading,win);demo.querySelector('.lt-fine').after(card);
+ const end=document.createElement('section');
+ end.className='luckyEnd';end.translate=false;
+ end.innerHTML='<img loading="lazy" width="1100" height="733" src="/assets/lucky-reunion.webp"><h2></h2><p></p><button type="button"></button>';
+ card.after(end);
+ end.querySelector('button').onclick=()=>document.getElementById('tsunEnterBtn').click();
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  const letters=/*__LETTERS__*/{};
@@ -21,7 +26,11 @@
  }
  function mountInline(){
   eyebrow.textContent=t('走失模式 · Lucky 的故事','LOST MODE · LUCKY’S STORY');
-  heading.textContent=t('Lucky 走失了，你會怎樣收到消息？','How would you hear about Lucky?');
+  heading.textContent=t('但如果沒有人能靠近牠呢？','What if no one can get close enough?');
+  end.querySelector('img').alt=t('Lucky 和主人相擁','Lucky reunited with his owner');
+  end.querySelector('h2').textContent=t('給毛孩多一個回家的辦法','One more way home');
+  end.querySelector('p').textContent=t('靠得近，可以掃描名牌聯絡你。\n遠遠看見，也可以把線索傳給你。','Up close, a finder can scan the tag to call you. From a distance, they can still send you a sighting.');
+  end.querySelector('button').textContent=t('為我的毛孩訂製名牌 →','Customise my pet’s tag →');
   render();
  }
  function render(){
@@ -81,9 +90,8 @@
   }
   if(stage==='intro'){
    panel.setAttribute('aria-label',heading.textContent);
-   row('1',t('有人掃描 Lucky 的名牌','Someone scans Lucky’s tag'),t('打開 NFC 檔案，你就會收到電郵。對方還可致電或分享位置。','You get an email when the profile opens. They can call you or share their location.'));
-   row('2',t('路人只在遠處見過 Lucky','Someone spots Lucky from afar'),t('路人從啟事提交線索，你就會收到電郵。相片可選填。','A witness sends a sighting through your notice. That’s when you get an email.'));
-   action(t('看看路人怎樣把相片傳給你 →','See how a photo reaches you →'),()=>go('edit'));
+   info(t('開啟走失模式，一鍵生成尋狗海報。即使只在遠處看見 Lucky，街坊也能透過海報報料，你便會收到電郵。','Turn on Lost Mode to create a poster. Even from a distance, a neighbour who spots Lucky can send a sighting through the poster. You’ll get an email.'));
+   action(t('看看 Lucky 的尋狗海報怎樣幫上忙 →','See how Lucky’s poster helps →'),()=>go('edit'));
   }else if(stage==='edit'){
    title(t('先開啟走失模式','Turn on Lost Mode'));
    info(t('登入「管理 NFC 檔案」，選 Lucky，點「開啟」，填寫走失資料。','Sign in to Manage NFC Profile, select Lucky, tap Turn on and add the last known details.'));
@@ -107,9 +115,9 @@
    previous('edit');
   }else if(stage==='story'){
    title(t('一位路人認出了 Lucky','A neighbour recognises Lucky'));
-   row('1',t('15:45 · 九龍公園東門','15:45 · Kowloon Park, East Gate'),t('路人遠遠拍到 Lucky，沒法靠近掃名牌。','They take a photo from a distance, too far away to scan the tag.'));
-   row('2',t('在群組看見你分享的海報','They see your poster in the group'),t('路人掃海報或點連結打開啟事。此時你還未收到電郵。','They scan the poster or open the link. No email is sent yet.'));
-   row('3',t('路人點「我見過牠」','They tap “I’ve spotted this dog”'),t('附上相片、地點和時間，按「提交線索」。這時系統才會發電郵給你。','They add the photo, place and time. Tapping Send sighting triggers your email.'));
+   row('1',t('15:45 · 九龍公園東門','15:45 · Kowloon Park, East Gate'),t('路人在遠處拍到 Lucky 正往東門走。','They snap a photo of Lucky heading towards the east gate.'));
+   row('2',t('在群組看見你分享的海報','They see your poster in the group'),t('路人掃描海報上的二維碼或點開連結。','They scan the QR code or follow the link.'));
+   row('3',t('路人點「我見過牠」','They tap “I’ve spotted this dog”'),t('填上地點和時間，也可附上相片。提交後，你會收到電郵。','They add the place, time and an optional photo. You get an email when they submit the sighting.'));
    action(t('查看你收到的電郵 →','Open your email →'),()=>go('mail'));
    previous('poster');
   }else if(stage==='mail'){
@@ -134,7 +142,7 @@
    previous('mail');
   }else if(stage==='home'){
    title(t('Lucky 平安回家了！','Lucky is home safe!'));
-   const img=add('img','','safeDog');img.src=faceURL;img.alt='Lucky';
+
    info(listed?t('確認找回後，官網啟事已下架。海報連結會顯示 Lucky 已回家。','The listing is removed. The poster link now says Lucky is home.'):t('走失模式已關閉。海報連結會顯示 Lucky 已回家，停止接收線索。','Lost Mode is off. The poster link now says Lucky is home and stops accepting reports.'));
    if(instagram)hint(t('申請已結束。如已發布，團隊會手動撤下官方 Instagram 帖文。','Request closed. Our team manually removes any official Instagram post.'));
    action(t('再看一次','Replay'),restart);

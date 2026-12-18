@@ -751,12 +751,8 @@ def install_nfc_tour(page):
 .lt-step{margin:19px auto 4px;font-weight:750;font-size:16px}.lt-note{font-size:13px;line-height:1.5;margin:0 auto;max-width:440px;min-height:40px}
 #lt-demo .lt-pause{position:absolute;right:11px;top:13px;background:#ffffffd9;border-radius:50%;width:38px;height:38px;font-size:15px}
 #lt-demo .lt-dots button{padding:10px 3px} .lt-dots button:before{content:'';display:block;border-radius:5px;background:#b0cdda;height:5px;width:25px}.lt-dots button[aria-current=true]:before{background:#24495a}
-.lt-mails{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto}
-.lt-mails article{padding:20px;text-align:left;background:#f1f7fb;border-radius:20px;font-size:14px;line-height:1.55}
-.lt-mails article+article{background:#eaf7f0}.lt-mails b{display:block;margin:9px auto 4px;font-size:17px}
-#lt-demo .lt-mails svg{display:inline-block;vertical-align:middle;margin:0 7px 0 0}
 .lt-fine{font-size:12px;color:#536e79;line-height:1.6;max-width:590px;margin:15px auto}
-@media(max-width:640px){.lt-mails{grid-template-columns:1fr}.lt-row{margin-top:9px}.lt-row svg{width:20px;height:20px;padding:6px}}
+@media(max-width:640px){.lt-row{margin-top:9px}.lt-row svg{width:20px;height:20px;padding:6px}}
 @media(max-width:700px),(pointer:coarse) and (max-height:550px){
 #confirm #tagFinale{min-height:0!important;height:var(--lt-height,calc(100dvh - 152px))!important;overflow:hidden}
 #confirm #tagFinale .finale-heading{top:5%}
@@ -972,7 +968,7 @@ const steps=[
 function present(n){
  const el=q('.lt-phone'),en=document.documentElement.lang.startsWith('en');
  el.className='lt-phone '+(n<2?'tour-shot':n===6?'up-demo':'');
- demo.querySelector('h2').innerHTML=n===6?bi('隨時更新寵物檔案','Update your pet’s profile anytime'):bi('如果有人遇見了你的寵物…','If someone finds your pet…');
+ demo.querySelector('h2').innerHTML=n===6?bi('隨時更新寵物檔案','Update your pet’s profile anytime'):bi('如果有人遇見了你的毛孩…','If someone finds your pet…');
  const keepPhoto=n<2&&el.contains(luckyFrame)&&el.querySelector('.lucky-frame');
  if(keepPhoto){
   el.querySelector('.nfc-alert')?.remove();
@@ -1017,7 +1013,7 @@ function present(n){
  }
  body.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>{paused=true;draw(+btn.dataset.jump)});
 }
-demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的寵物…','If someone finds your pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small></div><br><h2>'+bi('主人會收到甚麼？','What reaches you?')+'</h2><div class="lt-mails"><article>'+icon(4)+'<small>01 · 8TSUN8 PET TAG</small><b>'+bi('有人查看了你家寵物的檔案','Someone viewed your pet’s profile')+'</b>'+bi('有人透過狗牌開啟檔案時，你就會收到電郵，即使對方沒有分享位置。','You get an email when the profile opens, even if the finder chooses not to share a location.')+'</article><article>'+icon(3)+'<small>02 · 8TSUN8 PET TAG</small><b>'+bi('有人分享了大概位置','A finder shared a location')+'</b>'+bi('對方同意分享後，你會再收到一封電郵，內附地圖連結、時間及估計誤差。','With the finder’s permission, a second email includes a map link, time and estimated accuracy.')+'</article></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
+demo.innerHTML='<small>8TSUN8 &nbsp; / &nbsp; NFC</small><h2>'+bi('如果有人遇見了你的毛孩…','If someone finds your pet…')+'</h2><div class="lt-show"><button type="button" class="lt-pause"></button><div class="lt-phone tour-shot"></div><div class="lt-step"></div><div class="lt-note"></div><div class="lt-dots">'+steps.map((s,i)=>'<button type="button" aria-label="Step '+(i+1)+'"></button>').join('')+'</div><small>'+bi('功能示範 · 模擬資料','DEMO · SAMPLE DATA')+'</small><div class="sampleLinks"><button type="button">'+bi('查看掃描電郵','View scan email')+'</button><button type="button">'+bi('查看位置電郵','View location email')+'</button></div><button type="button" class="editSample">'+bi('試試免費更新 NFC 檔案','Try a free NFC profile update')+'</button></div><p class="lt-fine">'+bi('位置來自拾獲者的手機，準確度視乎裝置及周圍環境而定。狗牌不提供即時 GPS 追蹤。','Accuracy depends on the finder’s phone and surroundings. The tag does not provide live GPS tracking.')+'</p>';
 q('.ts-journey-opening').after(demo);
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false,timer;
 const dots=[...demo.querySelectorAll('.lt-dots button')],pause=q('.lt-pause');
@@ -1048,7 +1044,7 @@ function draw(n){
  }else{q('.lt-step').innerHTML=steps[i][1];q('.lt-note').innerHTML=steps[i][2]}dots.forEach((b,j)=>b.setAttribute('aria-current',j===i));pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()}
 function scheduleTour(){
  clearTimeout(timer);
- if(visible&&!paused&&!document.hidden&&(i>1||luckyFrame))timer=setTimeout(()=>draw((i+1)%steps.length),[2700,2900,4800,6500,4300,8500,9000][i]);
+ if(visible&&!paused&&!document.hidden&&(i>1||luckyFrame))timer=setTimeout(()=>draw((i+1)%6),[2700,2900,4800,6500,4300,8500,9000][i]);
 }
 const swipePanel=q('.lt-show');
 function openUpdates(){
@@ -1056,6 +1052,7 @@ function openUpdates(){
  swipePanel.scrollIntoView({block:innerHeight<710?'start':'center',behavior:motionOK()?'smooth':'instant'});
 }
 function motionOK(){return !matchMedia('(prefers-reduced-motion: reduce)').matches}
+q('.editSample').onclick=openUpdates;
 q('.ts-home-tag-price .tag-includes')?.addEventListener('click',openUpdates);
 if(tsunHomeEntry.searchParams.get('show')==='updates')window.addEventListener('load',()=>requestAnimationFrame(openUpdates),{once:true});
 swipePanel.style.scrollMarginTop='76px';swipePanel.style.touchAction='pan-y pinch-zoom';
@@ -1081,7 +1078,9 @@ swipePanel.addEventListener('touchend',e=>{
 },{passive:false});
 pause.onclick=()=>{paused=!paused;pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'播放 Play':'暫停 Pause');scheduleTour()};dots.forEach((b,j)=>b.onclick=()=>{paused=true;draw(j)});
 [...row.children].forEach((b,j)=>b.onclick=()=>{demo.scrollIntoView({block:'start'});draw([0,2,2,4][j])});
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!sceneLoaded)draw(i);else scheduleTour()},{threshold:.25}).observe(q('.lt-show'));new MutationObserver(()=>draw(i)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.addEventListener('visibilitychange',scheduleTour);demo.querySelectorAll('.lt-mails article').forEach((box,j)=>{const btn=document.createElement('button');btn.innerHTML=bi('查看電郵範例 ↗','View sample email ↗');btn.style.cssText='display:block;margin-top:12px;text-decoration:underline;font-weight:bold';btn.onclick=()=>{paused=true;draw(j?5:3);demo.scrollIntoView({block:'start'})};box.append(btn)});draw(0);
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!sceneLoaded)draw(i);else scheduleTour()},{threshold:.25}).observe(q('.lt-show'));new MutationObserver(()=>draw(i)).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.addEventListener('visibilitychange',scheduleTour);demo.querySelectorAll('.sampleLinks button').forEach((btn,j)=>{
+ btn.onclick=()=>{paused=true;draw(j?5:3);swipePanel.scrollIntoView({block:'start'})};
+});draw(0);
 })();
 </script>"""
     import subprocess
