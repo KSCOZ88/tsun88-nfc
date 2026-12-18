@@ -22,18 +22,14 @@ function tip(data){
  return record;
 }
 // Resolve the same verified, non-paused recipient as the existing NFC notifications.
-// Do not send a finder's text, coordinates or photos by email.
-async function notify(slug,receipt,found){
+// Only the text summary is mailed. Photos and coordinates stay behind sign-in.
+async function notify(slug,receipt,record){
  const mailDb=postgres(process.env.PROFILE_SCAN_DATABASE_URL||process.env.PRODUCTION_QUEUE_DATABASE_URL);
  const owner=await require('./profile-scan-alerts').resolveOwner(mailDb,slug,false);
  if(!owner)return;
  const en=owner.lang==='en';
  const url='https://www.8tsun8.com/owner.html?lang='+(en?'en':'zh-Hant')+'&view=profile&order='+encodeURIComponent(owner.order_id)+'#rescue';
- const title=en?(found?'Someone may have found your dog':'New sighting reported'):(found?'有人表示已找到你的狗狗':'收到新的目擊線索');
- const copy=en?'Sign in to your NFC profile and open Tips & map to review the report. Reports are unverified.':'請登入 NFC 檔案，在「線索與地圖」查看詳情。線索由訪客提供，仍需核實。';
- const label=en?'View report':'查看線索';
- const mail={to:[owner.email],subject:'8TSUN8 · '+title,text:title+'\n'+copy+'\n'+url,
- html:'<div style="max-width:480px;margin:auto;padding:26px;background:#e8f5f3;color:#204656;font:16px/1.6 Arial;border-radius:20px"><b>8TSUN8 PET TAG</b><h2>'+title+'</h2><p>'+copy+'</p><a style="display:inline-block;background:#226559;color:#fff;padding:10px 20px;border-radius:24px" href="'+url.replaceAll('&','&amp;')+'">'+label+'</a></div>'};
+ const mail={to:[owner.email],...require('./sighting-mail').sightingMail(owner,record,url)};
  const result=await sendGmail(mail,'tsun-lost-'+receipt);
  if(!result.sent)throw Error('mail');
 }
@@ -71,7 +67,7 @@ async function handler(req,res){
   const [saved]=await sql`select * from tsun_hub.record_sighting(${id},${sender},${JSON.stringify(record)}::jsonb)`;
   ensure(saved?.result==='ok',saved?.result==='slow'?429:409);
   if(saved.notify_slug){
-   const job=notify(saved.notify_slug,saved.receipt,record.found).catch(()=>console.warn('Sighting email not delivered'));
+   const job=notify(saved.notify_slug,saved.receipt,record).catch(()=>console.warn('Sighting email not delivered'));
    try{require('@vercel/functions').waitUntil(job)}catch{await job}
   }
   return res.json({ok:true});
