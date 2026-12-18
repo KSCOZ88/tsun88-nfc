@@ -7,14 +7,16 @@
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  const districts=/*__REGIONS__*/[];
+ /*__PICKER__*/
  const view=tsunHomeEntry.searchParams.get('show');
- let active=false,version=0,ready,stage='intro',back='intro',via='poster';
+ let active=false,version=0,ready,stage='intro',back='intro';
+ let ownerStage='intro',visitorStage='detail';
  let listed=false,district='',shot='',place='',time='',note='',wasPublic=false;
  let draft={},before={},tip={},imageKey='',imageJob;
  function reset(){
   if(shot)URL.revokeObjectURL(shot);
   active=listed=wasPublic=false;district=shot=place=time=note=imageKey='';
-  draft={};before={};tip={};imageJob=null;via='poster';back='intro';
+  draft={};before={};tip={};imageJob=null;ownerStage='intro';visitorStage='detail';back='intro';
  }
  function sampleReport(){
   return {area:draft.area??t('九龍公園','Kowloon Park'),seen:draft.seen??'15:30',
@@ -47,38 +49,37 @@
   const action=(label,fn,cls='primary',parent=panel)=>{
    const b=add('button',label,cls,parent);b.type='button';b.onclick=fn;return b;
   };
-  const step=({intro:1,edit:1,live:2,poster:2,link:2,group:3,directory:3,shared:3,detail:3,report:3,sent:4,inbox:4,confirm:5,home:5,closed:5})[stage];
-  const role=stage==='finder'?'finder':['group','directory','shared','detail','report','closed'].includes(stage)?'neighbour':'owner';
-  const roleLabel={
-   owner:t('你現在是 Lucky 的主人','You’re Lucky’s owner'),
-   neighbour:t('你現在是附近的街坊','You’re a neighbour'),
-   finder:t('你現在是拾獲者','You’re the finder')
-  }[role];
+  const visitor=['detail','report','sent','closed'].includes(stage);
+  const role=stage==='finder'?'finder':visitor?'neighbour':'owner';
+  const roleLabel=visitor?t('路人','Witness'):role==='finder'?t('拾獲者','Finder'):t('主人','Owner');
+  if(stage!=='finder'){
+   if(visitor)visitorStage=stage;else ownerStage=stage;
+   const tabs=add('div','','roleTabs');
+   for(const [label,dest,on] of [[t('我是主人','I’m the owner'),ownerStage,!visitor],[t('我見過 Lucky','I saw Lucky'),visitorStage,visitor]]){
+    const b=action(label,()=>{if(!on)go(dest)},'roleChoice',tabs);
+    b.setAttribute('aria-pressed',String(on));
+   }
+  }
+  const step=({intro:1,edit:1,live:2,poster:2,link:2,inbox:3,confirm:3,home:3,detail:1,report:2,sent:2})[stage];
   const titles={
-   intro:t('如果 Lucky 走失了，第一步做甚麼？','What if Lucky goes missing?'),
+   intro:t('開啟走失模式','Turn on Lost Mode'),
    edit:t('最後在哪裡見到 Lucky？','Where was Lucky last seen?'),
    live:listed?t('已在「尋找走失毛孩」刊登','Listed in Lost Pets'):t('走失模式已開啟，未在官網刊登','Lost Mode on · Not listed'),
    poster:t('把海報傳給附近的街坊','Share the poster with neighbours'),
    link:t('分享尋狗資訊','Share alert'),
-   group:t('街坊在群組看到這張海報','A neighbour sees your poster'),
-   shared:t('街坊收到你分享的連結','A neighbour gets your link'),
-   directory:t('街坊在官網找到 Lucky','A neighbour finds Lucky on the website'),
-   detail:t('你見過 Lucky 嗎？','Have you seen Lucky?'),
-   report:t('告訴主人你在哪裡見過牠','Tell the owner where you saw Lucky'),
-   sent:t('有人提供了新線索','A new sighting for Lucky'),
+   detail:t('Lucky 的尋狗啟事','Lucky’s lost dog notice'),
+   report:t('在哪裡見過 Lucky？','Where did you see Lucky?'),
+   sent:t('線索已送出（示範）','Report sent (demo)'),
    inbox:t('線索與地圖','Tips & map'),
    confirm:t('確認已找回 Lucky？','Is Lucky home safe?'),
    home:t('Lucky 已平安回家！','Lucky is home safe!'),
-   closed:t('謝謝你幫忙尋找 Lucky！','Thank you for helping find Lucky!'),
+   closed:t('Lucky 已平安回家！','Lucky is home safe!'),
    finder:t('拾獲者掃描名牌後','When someone scans the tag'),
    profile:t('檔案二維碼','Profile QR')
   };
-  const head=add('div','','roleBar '+role);
-  add('strong',roleLabel,'',head);
-  add('span',t('示範','Demo')+(step?' · '+step+'/5':''),'',head);
   if(step){
    const track=add('div','','track');
-   for(let n=1;n<=5;n++)add('span','',n<=step?'done':'',track);
+   for(let n=1;n<=(visitor?2:3);n++)add('span','',n<=step?'done':'',track);
   }
   const title=add('h3',titles[stage]);panel.setAttribute('aria-label',roleLabel+' · '+title.textContent);
   const summary=[region(),report.area,report.seen].filter(Boolean).join(' · ');
@@ -106,10 +107,6 @@
   }
   function result(text){
    add('div',text,'receipt');
-  }
-  function previewDogLink(){
-   const item=action('',()=>go('detail'),'listing');
-   dog(item);add('span',t('查看詳情及提供線索 →','View & report →'),'',item);
   }
   function showPoster(parent,canSave){
    const frame=add('div','','printPreview',parent);
@@ -142,10 +139,10 @@
    });
   }
   if(stage==='intro'){
-   info(t('點右上角人像，選「管理 NFC 檔案」。用下單電郵登入，選擇毛孩，在「走失模式」旁點「開啟」。','Tap the profile icon at the top right and choose Manage NFC Profile. Sign in with your order email, select your pet and tap Turn on next to Lost Mode.'));
+   info(t('登入「管理 NFC 檔案」，選擇 Lucky，點「開啟」。','Sign in to Manage NFC Profile, select Lucky and tap Turn on.'));
    const row=dog(panel,true);
    action(t('開啟','Turn on'),()=>go('edit'),'turnOn',row);
-   hint(t('在此用 Lucky 試一次，毋須登入，不會真的刊登。','Try it here with Lucky. No sign-in or real listing.'));
+   hint(t('試試刊登啟事、分享海報和查看線索。','Practise posting, sharing and checking tips.'));
   }else if(stage==='edit'){
    hint(t('可修改示例。請勿填寫住址或私人資料。','Try editing these examples. Leave out personal details.'));
    const fields=add('div','','lastSeen');
@@ -157,29 +154,25 @@
    box.type='checkbox';box.autocomplete='off';box.checked=listed;
    add('span',t('同時在 8TSUN8 官網發佈尋狗啟事','Also post on the 8TSUN8 website'),'',label);
    const explain=add('div','','smallCopy',block);
-   const row=add('label',t('國家或地區','Country or region'),'',block);
-   const select=add('select','','',row);
-   for(const [key,zh,name] of [['','請選擇','Select'],...districts]){
-    add('option',t(zh,name),'',select).value=key;
-   }
-   select.value=district;
+   const row=add('div','','',block);
    const error=add('div','','error');error.setAttribute('role','alert');
-   const refresh=()=>{
-    row.hidden=!box.checked;select.required=box.checked;error.textContent='';
-    explain.textContent=box.checked?t('選擇走失地區，並在上方填寫城市和地標。官網訪客可查看啟事和主人電話。','Choose a region and enter the city and landmark above. Visitors can see the alert and your phone number.'):t('想讓街坊在官網找到 Lucky？勾選後選擇地區。不勾選也能分享連結和海報。','Tick and select a region to appear in Lost Pets. You can still share a link or poster without listing.');
-   };
-   box.onchange=()=>{listed=box.checked;refresh()};
-   select.onchange=()=>{
-    district=select.value;error.textContent='';
-    if(draft.area===undefined&&district&&district!=='yau-tsim-mong'&&district!=='geo-HK'){
+   if(!district&&draft.area===undefined)district='yau-tsim-mong';
+   const select=regionPicker(row,districts,t,district,id=>{
+    district=id;error.textContent='';
+    if(draft.area===undefined&&id&&id!=='yau-tsim-mong'&&id!=='geo-HK'){
      area.value=draft.area='';area.placeholder=t('城市、街道或地標','City, street or landmark');
     }
+   });
+   const refresh=()=>{
+    row.hidden=!box.checked;error.textContent='';
+    explain.textContent=box.checked?t('訪客可查看啟事及主人電話。','Visitors can see the alert and your phone number.'):t('不勾選也可分享海報或連結。','You can still share a poster or link.');
    };
+   box.onchange=()=>{listed=box.checked;refresh()};
    refresh();
    action(active?t('儲存求助資訊','Save alert'):t('確認開啟走失模式','Turn on lost mode'),()=>{
     if(box.checked&&!select.value){error.textContent=t('請選擇國家或地區。','Choose a country or region.');select.focus();return}
     if(box.checked&&!area.value.trim()){error.textContent=t('請填寫城市及地標。','Enter the city and landmark.');area.focus();return}
-    listed=box.checked;district=listed?select.value:'';
+    listed=box.checked;if(!listed)district='';
     for(const [key,input] of Object.entries({area,seen,note:message})){
      if(input.value.trim()!==report[key])draft[key]=input.value.trim();
     }
@@ -189,29 +182,22 @@
    if(active)minor(t('取消修改','Cancel changes'),()=>{listed=before.listed;district=before.district;draft=before.draft;go('live')});else minor(t('取消','Cancel'),clean);
   }else if(stage==='live'){
    dog();
-   info(listed?t('街坊可在官網按地區找到 Lucky。掃描名牌的人也會先看到求助訊息。','Neighbours can find Lucky by region on the website. Anyone scanning the tag sees the alert first.'):t('掃描名牌的人會先看到求助訊息。Lucky 仍有專屬尋狗頁，你可以主動分享連結或海報。','People scanning the tag see the alert first. Lucky still has an alert page you can share directly.'));
-   result(t('下一步，讓附近的人知道。點「尋狗海報」，剛才的資料會自動填入。掃碼就能打開同一個尋狗頁。','Next, reach people nearby. Tap Lost dog poster to use the details you entered. Its QR opens the same alert page.'));
+   info(t('海報二維碼和分享連結都會打開這張啟事，讓路人提供線索。','The poster QR and shared link open this notice so people can send tips.'));
    action(t('尋狗海報 →','Lost dog poster →'),()=>go('poster'));
-   hint(t('由你決定分享給誰，系統不會代發。','You choose who to share with. Nothing is sent automatically.'));
    const options=add('div','','quickLinks');
    action(t('分享尋狗資訊','Share alert'),()=>go('link'),'textLink',options);
-   if(listed)action(t('以街坊身份查看啟事','View listing as neighbour'),()=>{via='directory';go('directory')},'textLink',options);
    const more=add('details','','more');
    add('summary',t('其他操作','More options'),'',more);
    const extra=(label,fn)=>action(label,fn,'minor',more);
-
-
    extra(t('修改求助資訊','Edit alert'),()=>{before={listed,district,draft:{...draft}};go('edit')});
    extra(t('線索與地圖','Tips & map'),()=>go('inbox'));
-   extra(t('拾獲者畫面','Finder view'),()=>side('finder'));
    extra(t('檔案二維碼','Profile QR'),()=>side('profile'));
    extra(t('已找回','Found safe'),()=>side('confirm'));
   }else if(stage==='poster'){
    showPoster(panel,true);
-   info(t('可把海報傳到附近的 WhatsApp 群組，或印出來張貼。街坊掃碼便可提供線索，不用找到狗牌。','Send the poster to a local WhatsApp group or print it. Neighbours can scan the code to report a sighting without the tag.'));
-   action(t('模擬分享到群組，轉到街坊視角 →','Simulate sharing · See as a neighbour →'),()=>{via='group';go('group')});
-   minor(t('改為分享文字及連結','Share text and a link instead'),()=>go('link'));
-   hint(t('示範海報含試填文字。跨裝置掃碼只顯示 Lucky 的範例資料。','The image includes your sample text. A scan on another device shows the default Lucky example.'));
+   info(t('把海報分享到附近群組。路人掃碼就能提供線索。','Share the poster locally. Anyone can scan it to send a tip.'));
+   action(t('模擬分享海報 →','Simulate sharing →'),()=>go('inbox'));
+   hint(t('示範海報含試填文字，掃碼只顯示範例。','Scans open sample data only.'));
    previous('live',t('返回尋狗頁管理','Back to alert options'));
   }else if(stage==='link'){
    info(t('在檔案內點「分享尋狗資訊」，再選「分享文案及連結」或「複製連結」。收件人可直接開啟尋狗頁。','In the profile, tap Share alert, then Share text & link or Copy link. Recipients can open the alert directly.'));
@@ -219,44 +205,22 @@
    add('strong',t('請幫忙留意 Lucky','Please look out for Lucky'),'',preview);
    add('div',summary,'',preview);add('div',report.note,'',preview);
    add('div',t('8TSUN8 · Lucky 的尋狗頁','8TSUN8 · Lucky’s alert'),'status',preview);
-   action(t('模擬分享連結，轉到街坊視角 →','Simulate sending · See as a neighbour →'),()=>{via='shared';go('shared')});
+   action(t('模擬分享連結 →','Simulate sharing →'),()=>go('inbox'));
    previous('live');
-  }else if(stage==='group'){
-   const chat=add('div','','sharedCard');
-   add('strong',t('WhatsApp · 街坊群組','WhatsApp · Neighbours'),'status',chat);
-   add('div',t('發送者：Lucky 的主人','From Lucky’s owner'),'messageAuthor',chat);
-   add('p',t('「這是我的狗狗 Lucky。有人剛才見過牠嗎？」','“This is my dog, Lucky. Has anyone seen him?”'),'',chat);
-   showPoster(chat,false);
-   info(t('你剛才見過一隻很像 Lucky 的狗。掃描海報，就可以告訴主人。','You just saw a dog like Lucky. Scan the poster to tell the owner.'));
-   action(t('模擬掃碼查看啟事 →','Simulate scanning the poster →'),()=>go('detail'));
-   previous('poster',t('返回主人畫面','Back to owner'));
-  }else if(stage==='shared'){
-   const chat=add('div','','sharedCard');
-   add('strong',t('發送者：Lucky 的主人','From Lucky’s owner'),'status',chat);
-   add('p',t('「你剛才在附近，有沒有見過 Lucky？」','“You were nearby. Did you happen to see Lucky?”'),'',chat);
-   add('div',summary,'',chat);
-   action(t('打開 Lucky 的尋狗連結 →','Open Lucky’s alert link →'),()=>go('detail'));
-   previous('link',t('返回主人畫面','Back to owner'));
-  }else if(stage==='directory'){
-   add('div',t('尋找走失毛孩 · ','Lost Pets · ')+region(),'status');
-   info(t('街坊在官網選擇這個地區，就會看到 Lucky 的啟事。','A neighbour selects this region and sees Lucky’s listing.'));
-   previewDogLink();
-   previous('live',t('返回主人畫面','Back to owner'));
   }else if(stage==='detail'){
    dog();
-   info(t('主人電話 · 1234 5678（示範）','Owner · 1234 5678 (sample)'));
-   info(t('遠遠看到 Lucky？不用靠近或掃狗牌。點「我見過牠」，填寫目擊時間和地點，送出後主人就能查看。','No need to approach Lucky or scan his tag. Tap “I’ve spotted this dog” and send the time and place to his owner.'));
-   action(t('我見過牠 →','I’ve spotted this dog →'),()=>go('report'));
-   if(via!=='direct')previous(via);
-   else minor(t('從主人開啟走失模式開始','Start from the owner’s view'),clean);
+   info(t('從官網、分享連結或海報掃碼打開啟事。遠遠看見牠也能報告，不用靠近或掃狗牌。','Open the notice from the website, a shared link or a poster QR. No need to approach Lucky or scan his tag.'));
+   action(t('提供目擊線索 →','Report a sighting →'),()=>go('report'));
   }else if(stage==='report'){
    const where=field(panel,t('目擊地點（城市、地標）','Where (city, landmark)'),tip.area??(report.area?report.area+t('附近',' (nearby)'):t('公園東門','Park entrance')),'text',48,v=>tip.area=v);
    const minutes=report.seen?Number(report.seen.slice(0,2))*60+Number(report.seen.slice(3,5))+15:945;
    const when=field(panel,t('目擊時間','Time'),tip.time??String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),'time',5,v=>tip.time=v);
-   const msg=field(panel,t('往哪個方向走？（選填）','Which way did Lucky go? (optional)'),tip.note??t('牠正往東門方向走。','Heading towards the east gate.'),'text',160,v=>tip.note=v);
-   const upload=add('label',t('加入相片（選填，僅在本頁預覽）','Add photo (optional, stays on this page)'));
+   const more=add('details','','more');
+   add('summary',t('補充方向或相片（選填）','Add direction or photo (optional)'),'',more);
+   const msg=field(more,t('往哪個方向走？','Which way did Lucky go?'),tip.note??'','text',160,v=>tip.note=v);
+   const upload=add('label',t('相片（只在本頁預覽）','Photo (local preview only)'),' ',more);
    const file=add('input','','',upload);file.type='file';file.accept='image/jpeg,image/png,image/webp';
-   const photo=add('img','','shot');photo.hidden=!shot;if(shot)photo.src=shot;
+   const photo=add('img','','shot',more);if(shot||tip.note)more.open=true;photo.hidden=!shot;if(shot)photo.src=shot;
    const error=add('div','','error');error.setAttribute('role','alert');
    file.onchange=()=>{
     const f=file.files[0];if(!f)return;
@@ -266,45 +230,38 @@
     }
     error.textContent='';photo.src=shot=URL.createObjectURL(f);photo.hidden=false;
    };
-   action(t('模擬送出線索，轉回主人視角 →','Send sample report · Return to owner →'),()=>{
+   action(t('模擬送出線索','Send sample report'),()=>{
     if(!where.value.trim()||!when.value){error.textContent=t('請填寫目擊地點及時間。','Enter a location and time.');return}
     place=where.value.trim();time=when.value;note=msg.value.trim();go('sent');
    });
    previous('detail');
   }else if(stage==='sent'){
-   result(t('街坊已送出線索。系統會向主人發出電郵提醒，只有主人能查看詳情。','A neighbour sent a sighting. The system emails the owner a reminder. Only the owner can see the details.'));
-   info(t('現在回到主人畫面。登入「管理 NFC 檔案」，選擇 Lucky，再點「線索與地圖」。','Back as the owner, sign in to Manage NFC Profile, choose Lucky and tap Tips & map.'));
-   action(t('線索與地圖 · 1 則新線索 →','Tips & map · 1 new sighting →'),()=>go('inbox'));
+   result(t('謝謝你！主人會收到電郵提醒，登入後就能查看線索。','Thank you! The owner gets an email alert and can sign in to view your tip.'));
+   minor(t('再提供一則線索','Report another sighting'),()=>{tip={};if(shot)URL.revokeObjectURL(shot);shot='';go('report')});
   }else if(stage==='inbox'){
-   if(place){
-    const entry=add('div','','sharedCard');
-    add('strong',time+' · '+place,'',entry);if(note)add('p',note,'',entry);
-    if(shot){const img=add('img','','shot',entry);img.src=shot;img.alt=t('目擊相片','Sighting photo')}
-    info(t('這是街坊剛才提交的線索。只有附座標的線索才會在地圖上顯示。','This is the report you just sent. Only reports with coordinates get a map pin.'));
-    info(t('假設你按線索找到 Lucky，現在才點「已找回」。','Imagine you followed the tip and found Lucky. Now tap Found safe.'));
-   }else{
-    info(t('暫時未有線索。你可先把海報傳到附近的群組，再回來查看。','No sightings yet. Share the poster locally and check back here.'));
-    action(t('尋狗海報 →','Lost dog poster →'),()=>go('poster'));
-   }
-   action(t('已找回','Found safe'),()=>side('confirm'),place?'primary':'minor');
+   result(t('新電郵提醒 · 有人見過 Lucky','New email alert · Someone saw Lucky'));
+   info(t('登入「管理 NFC 檔案」，點「線索與地圖」查看。','Open Tips & map in Manage NFC Profile.'));
+   const entry=add('div','','sharedCard');
+   add('strong',place?time+' · '+place:t('目擊線索（示例）','Sample sighting'),'',entry);
+   if(!place)add('p',(report.area||t('公園','Park'))+t('附近，有人看見 Lucky 往東走。',' · Lucky was seen heading east.'),'',entry);
+   if(place&&note)add('p',note,'',entry);
+   if(place&&shot){const img=add('img','','shot',entry);img.src=shot;img.alt=t('目擊相片','Sighting photo')}
+   info(t('確認 Lucky 已平安回家後，才點「已找回」。','Tap Found safe only when Lucky is home.'));
+   action(t('已找回','Found safe'),()=>side('confirm'));
    previous('live',t('返回尋狗頁管理','Back to alert options'));
   }else if(stage==='confirm'){
    info(listed?t('確認後，官網會撤下啟事，尋狗頁會顯示 Lucky 已回家。','Confirming removes the listing and updates the alert page to say Lucky is home.'):t('確認後，走失模式會關閉，尋狗頁會顯示 Lucky 已回家。','This turns off Lost Mode and shows that Lucky is home on the alert page.'));
-   action(t('確認已找回','Turn off lost mode'),()=>{const wasListed=listed;reset();wasPublic=wasListed;go('home')});
+   action(t('確認已找回','Turn off lost mode'),()=>{const wasListed=listed;reset();visitorStage='closed';wasPublic=wasListed;go('home')});
    previous(back,t('繼續尋找','Keep looking'));
   }else if(stage==='home'){
    result(wasPublic?t('走失模式已關閉 · 官網啟事已下架','Lost Mode off · Listing removed'):t('走失模式已關閉 · 尋狗頁已更新','Lost Mode off · Alert updated'));
    info(t('再打開原連結或掃海報，街坊會看到平安消息。請自行撤下紙本海報，並在已分享的群組報平安。','The old link and poster code now show the good news. Take down printed posters and update the groups you shared with.'));
-   action(t('轉到街坊視角，看看掃碼結果 →','See the scan as a neighbour →'),()=>go('closed'));
-   minor(t('重新體驗','Try again'),clean);
+   action(t('重新體驗','Try again'),clean);
   }else if(stage==='closed'){
-   const img=add('img','','safeDog');img.src=faceURL;img.alt='Lucky';
-   result(t('Lucky 已經平安回家了！','Lucky is home safe!'));
-   info(t('尋狗頁已停止接收線索。狗牌的 NFC 檔案仍可正常使用。','This alert no longer accepts sightings. The NFC profile still works.'));
-   action(t('回到主人視角重新體驗','Restart as Lucky’s owner'),clean);
-   minor(t('以拾獲者身份查看檔案','View profile as finder'),()=>side('finder'));
+   info(t('主人已確認找回 Lucky，這張啟事已停止接收線索。','The owner confirmed Lucky is home. This alert is closed.'));
+   action(t('重新體驗','Try again'),()=>{reset();go('detail')});
   }else if(stage==='finder'||stage==='profile'){
-   previous(back,back==='closed'?t('返回街坊視角','Back to neighbour'):t('返回主人視角','Back to owner'));
+   previous(back,t('返回主人畫面','Back to owner'));
    const body=add('div','','finderBody');
    if(stage==='finder')renderFinder(body,report,lang,en);
    else{
@@ -362,14 +319,13 @@
    alertPanel.classList.add('luckyAlert');
    sub.textContent=[[report.area,report.seen].filter(Boolean).join(' · '),report.note,t('僅供示範','Demo only')].filter(Boolean).join('\n');
   }
-
  }
  async function art(poster,url,details){
    const petName='Lucky',demo=true,photo=()=>faceURL,showPhone=false;
    const __CANVAS__
    return canvas.toDataURL('image/png');
  }
- if(view==='lucky-alert'){active=true;via='direct';stage='detail'}
+ if(view==='lucky-alert')stage='detail';
  if(view==='lucky-lost'||view==='lucky-profile'){active=view==='lucky-lost';stage='finder';back=active?'live':'intro'}
  mountInline();
  window.addEventListener('tsun-language-change',mountInline);

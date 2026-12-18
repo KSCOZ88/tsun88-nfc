@@ -100,3 +100,11 @@ html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑
 #luckyView .lWalk .messageAuthor{font:650 14px/1.4 system-ui;color:#16594b;margin-top:7px}
 #luckyView .lWalk .messageAuthor+p{margin-top:3px}
 @media(max-width:365px){#luckyView .lWalk .roleBar{font-size:14px;flex-wrap:wrap}}
+
+#luckyView .roleTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#dfedee;border-radius:15px}
+#luckyView .roleTabs .roleChoice{background:transparent;color:#325860;font:650 14px/1.25 system-ui;padding:6px 3px;border:0;border-radius:12px}
+#luckyView .roleTabs .roleChoice[aria-pressed=true]{background:#20685e;color:white}
+#luckyView .roleTabs .roleChoice:last-child[aria-pressed=true]{background:#295b85}
+#luckyView .lWalk input[type=time]{appearance:none;-webkit-appearance:none;max-width:100%;height:45px}
+#luckyView .lWalk .consentBox label+label{margin-top:8px}
+#luckyView .lWalk select{min-width:0;max-width:100%;text-overflow:ellipsis}

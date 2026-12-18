@@ -27,12 +27,23 @@
  el('retry').textContent=t('重新載入','Retry');
  area.setAttribute('aria-label',t('按地區篩選','Filter by country or region'));
  area.add(new Option(t('所有地區','All regions'),''));
- for(const [code,{label}] of districts)area.add(new Option(label,code));
+ function regions(pets){
+  const selected=area.value;
+  const active=new Set(pets.map(p=>p.district).filter(id=>districts.has(id)).map(id=>id.startsWith('geo-')||id==='other'?id:'geo-HK'));
+  area.length=1;
+  if(selected)active.add(selected);
+  for(const [code,{label}] of districts)if(active.has(code))area.add(new Option(label,code));
+  area.value=selected;
+ }
  const initial=params.get('district');
- if(districts.has(initial))area.value=initial;
+ if(districts.has(initial)){
+  const country=initial.startsWith('geo-')||initial==='other'?initial:'geo-HK';
+  area.add(new Option(districts.get(country).label,country,true,true));
+  if(country!==initial)query.value=districts.get(initial).label.split(' · ').pop();
+ }
  query.placeholder=t('名字、犬種或地點','Name, breed or place');
  query.setAttribute('aria-label',query.placeholder);
- query.value=history.state?.lostQuery||'';
+ query.value=history.state?.lostQuery??query.value;
  let pets=null,failed=false,pending=false;
  const normal=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  const breed=p=>trial&&['唐狗','Mixed breed'].includes(p.breed)?t('唐狗','Mixed breed'):p.breed;
@@ -108,7 +119,7 @@
    }
    const next=[...unique.values()];
    if(!pets||next.length!==pets.length||next.some((p,i)=>['id','name','breed','district','area','seen','photo'].some(key=>p[key]!==pets[i][key]))){
-    failed=false;pets=next;render();
+    failed=false;pets=next;regions(next);render();
    }
   }catch{failed=true;pets=null;render()}
   finally{

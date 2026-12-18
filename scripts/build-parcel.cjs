@@ -105,6 +105,7 @@ const progress=demo.querySelector('.lt-dots');
 progress.before(controls);controls.append(progress,pause);
 `);
  const sample=read('scripts/home-lucky.js')
+  .replace('/*__PICKER__*/',()=>require('./lost-districts.js').picker.toString())
   .replace('/*__REGIONS__*/[]',()=>JSON.stringify(require('./lost-districts.js')))
   .replace("if(location.hostname.endsWith('.vercel.app')){",process.env.VERCEL_ENV==='preview'?'if(true){':'if(false){')
   .replace('__ALERT__',()=>part('rescue-scan.js','card.before(placeholder);','\n  }'))

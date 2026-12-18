@@ -256,6 +256,48 @@
  ["geo-ZW","辛巴威","Zimbabwe"],
  ['other','其他地區','Other areas']
 ]);
-if(typeof module!=='undefined')module.exports=districts;
-else window.LostDistricts=districts;
+function regionPicker(root,rows,t,value,changed){
+ const local=rows.filter(([id])=>!id.startsWith('geo-')&&id!=='other');
+ const isHK=id=>local.some(r=>r[0]===id);
+ const country=document.createElement('select'),sub=document.createElement('select');
+ const label=document.createElement('label'),districtLabel=document.createElement('label');
+ label.textContent=t('國家或地區','Country or region');
+ districtLabel.textContent=t('香港分區（選填）','Hong Kong district (optional)');
+ label.append(country);districtLabel.append(sub);root.append(label,districtLabel);
+ const top=['geo-HK','geo-CN','geo-MO','geo-TW','geo-SG','geo-MY','geo-GB','geo-US'];
+ const option=(s,key,text)=>{const o=document.createElement('option');o.value=key;o.textContent=text;s.append(o)};
+ const search=document.createElement('input');
+ search.type='search';search.placeholder=t('搜尋國家或地區','Search countries and regions');
+ search.setAttribute('aria-label',search.placeholder);search.hidden=true;search.style.display='none';
+ label.before(search);
+ const initial=isHK(value)?'geo-HK':value;
+ function fill(all,current){
+  country.replaceChildren();
+  option(country,'',t('請選擇','Select'));
+  const available=rows.filter(([id])=>id.startsWith('geo-')||id==='other');
+  const short=top.map(key=>available.find(r=>r[0]===key));
+  if(current&&!top.includes(current)&&available.some(r=>r[0]===current))short.unshift(available.find(r=>r[0]===current));
+  for(const [id,z,e] of all?available:short){
+   if(!all||[id.slice(4),z,e].some(v=>v.toLowerCase().includes(search.value.trim().toLowerCase())))option(country,id,t(z,e));
+  }
+  if(search.hidden)option(country,'more',t('顯示所有國家或地區…','Show all countries and regions…'));
+  country.value=current||'';
+ }
+ fill(false,initial);
+ option(sub,'',t('全香港','All Hong Kong'));
+ for(const [id,z,e] of local)option(sub,id,t(z,e).split(' · ').pop());
+ sub.value=isHK(value)?value:'';
+ const sync=()=>{districtLabel.hidden=country.value!=='geo-HK';districtLabel.style.display=districtLabel.hidden?'none':''};
+ sync();
+ country.onchange=()=>{
+  if(country.value==='more'){search.hidden=false;search.style.display='block';fill(true,'');search.focus()}
+  if(country.value){search.hidden=true;search.style.display='none';search.value='';fill(false,country.value)}
+  sub.value='';sync();changed(country.value);
+ };
+ sub.onchange=()=>changed(sub.value||country.value);
+ search.oninput=()=>{fill(true,'');sub.value='';sync();changed('')};
+ return country;
+}
+if(typeof module!=='undefined'){module.exports=districts;module.exports.picker=regionPicker}
+else {window.LostDistricts=districts;window.LostRegionPicker=regionPicker}
 }

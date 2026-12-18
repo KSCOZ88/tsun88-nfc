@@ -62,13 +62,13 @@ function mountRescue(demo){
    const block=document.createElement('div');block.className='listingChoice';
    block.innerHTML='<label class="rescueCheck"><input type="checkbox" id="rlisted" aria-describedby="listingHint" autocomplete="off"><span>'+t('同時在 8TSUN8 官網發佈尋狗啟事','Also post on the 8TSUN8 website')+'</span></label>'+
     '<small id="listingHint">'+t('讓更多人協助尋找你的毛孩。勾選後，「尋找走失毛孩」的訪客可查看毛孩照片、名字、犬種、地區、地點、時間及留言，也可在詳情頁查看你的電話號碼並致電給你。請勿填寫住址。','Help more people find your dog. If you opt in, visitors to Lost Pets can see the photo, name, breed, region, place, time and note. They can also see your phone number on the detail page and call you. Omit your home address.')+'</small>'+
-    '<label id="listRegion">'+t('國家或地區','Country or region')+'<select id="rdistrict"><option value="">'+t('選擇地區','Choose a country or region')+'</option>'+
-      window.LostDistricts.map(([code,zh,en])=>'<option value="'+code+'">'+t(zh,en)+'</option>').join('')+'</select></label>'+
+    '<div id="listRegion"></div><input type="hidden" id="rdistrict">'+
     '<small>'+t('取消勾選並儲存即可下架，已分享的連結仍然有效。','Untick and save to unlist. Shared links will still work.')+'</small>';
    body.querySelector('button').before(block);
    const consent=d.querySelector('#rlisted'),district=d.querySelector('#rdistrict');
    consent.checked=report.active===true&&report.listed===true;district.value=report.district||'';
-   consent.onchange=()=>{d.querySelector('#listRegion').hidden=!consent.checked;district.required=consent.checked;d.querySelector('[role=alert]').textContent=''};
+   const country=window.LostRegionPicker(d.querySelector('#listRegion'),window.LostDistricts,t,district.value,id=>{district.value=id;d.querySelector('[role=alert]').textContent=''});
+   consent.onchange=()=>{d.querySelector('#listRegion').hidden=!consent.checked;country.required=consent.checked;d.querySelector('[role=alert]').textContent=''};
    consent.onchange();
   }
   if(d.querySelector('#rphone'))d.querySelector('#rphone').checked=showPhone;
@@ -82,7 +82,7 @@ function mountRescue(demo){
     }
     if(data.listed&&!data.district){
      d.querySelector('[role=alert]').textContent=t('請選擇最後出現的地區。','Choose the region where your dog was last seen.');
-     d.querySelector('#rdistrict').focus();return;
+     d.querySelector('#listRegion select').focus();return;
     }
    }
    if(!poster)return update(d,data);
