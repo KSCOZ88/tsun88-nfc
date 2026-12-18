@@ -88,6 +88,38 @@
   ],
   "headers": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "paypal_return",
+          "value": "cancelled"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "checkout_resume",
+          "value": ".*"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/assets/store-media/:file",
       "headers": [
         {
