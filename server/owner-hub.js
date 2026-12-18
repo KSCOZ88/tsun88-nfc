@@ -148,14 +148,14 @@ function make({config=configuration,connect=postgres,resolve=lookup,send=sendGma
    const save=require("./instagram-review").save(sql,{area,note,seen,instagram:d.active&&d.instagram===true,igPhoto:d.igPhoto});
    const [report]=d.id?await save`update tsun_hub.missing_pet set active=${d.active},area=${area},seen=${seen},note=${note},
     listed=${listed},district=${district},thumbnail=${thumb} where slug=${slug} and active and trail_id=${d.id}
-    returning slug,active,area,seen,note,listed,district,trail_id as id`:
+    returning slug,active,area,seen,note,listed,district,coalesce(trail_id,${d.id}::text) as id`:
     d.active?await save`insert into tsun_hub.missing_pet as m(slug,active,area,seen,note,listed,district,thumbnail,trail_id)
     values(${slug},true,${area},${seen},${note},${listed},${district},${thumb},${newId})
     on conflict(slug) do update set active=true,area=excluded.area,seen=excluded.seen,note=excluded.note,
     listed=excluded.listed,district=excluded.district,thumbnail=excluded.thumbnail,trail_id=excluded.trail_id,opened_at=now()
     where not m.active returning slug,active,area,seen,note,listed,district,trail_id as id`:[];
    ensure(report,409,'stale');
-   delete report.slug;report.instagram=report.ig_status!=="withdrawn";return res.json(report);
+   delete report.slug;if(!report.active)report.id=null;report.instagram=report.ig_status!=="withdrawn";return res.json(report);
   }
   if(['notify','save'].includes(action)){
    ensure(slug&&validMail(mail(b.email)));
