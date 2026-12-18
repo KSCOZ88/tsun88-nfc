@@ -4,11 +4,6 @@
  const eyebrow=document.createElement('small'),heading=document.createElement('h2');
  heading.id='luckyTitle';card.setAttribute('aria-labelledby',heading.id);
  card.append(eyebrow,heading,win);demo.querySelector('.lt-fine').after(card);
- const end=document.createElement('section');
- end.className='luckyEnd';end.translate=false;
- end.innerHTML='<img loading="lazy" width="1100" height="733" src="/assets/lucky-reunion.webp"><h2></h2><p></p><button type="button"></button>';
- card.after(end);
- end.querySelector('button').onclick=()=>document.getElementById('tsunEnterBtn').click();
  const english=()=>document.documentElement.lang.startsWith('en');
  const t=(zh,en)=>english()?en:zh;
  const letters=/*__LETTERS__*/{};
@@ -27,10 +22,6 @@
  function mountInline(){
   eyebrow.textContent=t('走失模式 · Lucky 的故事','LOST MODE · LUCKY’S STORY');
   heading.textContent=t('但如果沒有人能靠近牠呢？','What if no one can get close enough?');
-  end.querySelector('img').alt=t('Lucky 和主人相擁','Lucky reunited with his owner');
-  end.querySelector('h2').textContent=t('給毛孩多一個回家的辦法','One more way home');
-  end.querySelector('p').textContent=t('靠得近，可以掃描名牌聯絡你。\n遠遠看見，也可以把線索傳給你。','Up close, a finder can scan the tag to call you. From a distance, they can still send you a sighting.');
-  end.querySelector('button').textContent=t('為我的毛孩訂製名牌 →','Customise my pet’s tag →');
   render();
  }
  function render(){

@@ -127,8 +127,3 @@ html:lang(zh) #lt-demo .lessonHint .lessonControls:before{content:"← 左右滑
 #lt-demo .sampleLinks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 0}
 #lt-demo .sampleLinks button,#lt-demo button.editSample{min-height:44px;font:650 13px/1.35 system-ui;color:#175d56;padding:8px 13px;border-radius:22px;background:#ffffffde}
 #lt-demo button.editSample{background:none;text-decoration:underline;text-underline-offset:3px}
-#lt-demo .luckyEnd{margin:32px auto 0;max-width:620px}
-#lt-demo .luckyEnd img{width:100%;height:auto;display:block;border-radius:24px}
-#lt-demo .luckyEnd h2{margin:22px auto 12px;text-wrap:balance}
-#lt-demo .luckyEnd p{font:15px/1.7 system-ui;white-space:pre-line;max-width:390px;margin:auto;text-wrap:balance}
-#lt-demo .luckyEnd button{margin:20px auto 0;background:#19695d;color:white;border-radius:28px;padding:15px 26px;font:700 16px/1.4 system-ui}
