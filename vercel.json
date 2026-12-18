@@ -92,6 +92,27 @@
       "has": [
         {
           "type": "query",
+          "key": "design",
+          "value": "pet-tag"
+        },
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "(en|zh-Hant)"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
           "key": "paypal_return",
           "value": "cancelled"
         }
