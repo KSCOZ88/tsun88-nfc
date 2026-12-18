@@ -44,6 +44,7 @@ function login(){
  if(admin){
   ui.innerHTML='<section><a href="/merchant/orders">'+t('登入商家後台','Merchant sign in')+'</a><p id="error" role="alert"></p></section>';return
  }
+ if(tab===1) $('footer').innerHTML+=`<div><a style="display:inline-block;padding:12px 16px" href="/?lang=${locale()}">${t('返回首頁','Back to home')}</a></div>`;
  ui.innerHTML=`<section><h1>${tab?t('查詢訂單進度','Track my order'):t('管理 NFC 檔案','Manage NFC profile')}</h1>
  <p class="sub">${t('請使用訂單確認信中的訂單編號和下單電郵。','Use the order ID in your confirmation and the original order email.')}</p>
  <form id="access">${field({id},'id',t('訂單編號','Order ID'),'text','required '+(challenge?'readonly':''))}
