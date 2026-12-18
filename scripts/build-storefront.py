@@ -1053,7 +1053,7 @@ function openUpdates(){
 }
 function motionOK(){return !matchMedia('(prefers-reduced-motion: reduce)').matches}
 q('.editSample').onclick=openUpdates;
-q('.ts-home-tag-price .tag-includes')?.addEventListener('click',openUpdates);
+q('.ts-home-tag-price .tag-includes')?.remove();
 if(tsunHomeEntry.searchParams.get('show')==='updates')window.addEventListener('load',()=>requestAnimationFrame(openUpdates),{once:true});
 swipePanel.style.scrollMarginTop='76px';swipePanel.style.touchAction='pan-y pinch-zoom';
 let tourStart=null;
@@ -1259,8 +1259,9 @@ source=source[:start]+source[end:]
 source=replace_once(source,'<button id="tsunWaveToggle"', '<div class="ts-wave-actions">'+actions+'</div><button id="tsunWaveToggle"')
 source=replace_once(source,'</head>',"""<style>
 #tsunEnterGate .ts-home-tag-price{font-size:clamp(21px,2.2vw,27px);margin-top:10px}
-#tsunEnterGate .tag-includes{font:inherit;letter-spacing:0;margin:4px auto 0;padding:4px 5px;background:none;border:0;color:#205f5b;cursor:pointer;pointer-events:auto;font-weight:550;font-size:clamp(12px,3.3vw,15px);line-height:1.45}
-#tsunEnterGate .tag-includes:after{content:' ›';font-weight:bold}
+#tsunEnterGate .ts-home-tag-price .tag-includes{display:none!important}
+/* Temporarily hide the homepage quote only. Checkout still calculates shipping. */
+#contentsDialog #shipQuote{display:none!important}
 #lt-demo .lt-phone.up-demo{width:min(100%,370px);height:auto!important;max-height:none!important;background:white;border:0;padding:0;border-radius:22px;box-shadow:0 7px 22px #19465612}
 #lt-demo .up-demo:before{display:none}
 #lt-demo .up-demo .lt-screen{height:auto;overflow:visible}
